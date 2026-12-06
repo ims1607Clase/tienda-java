@@ -30,6 +30,9 @@ h1{font-size:clamp(42px,8vw,84px);line-height:1;margin:0;font-weight:700;color:v
 .btn.oro{background:linear-gradient(#ffd43b,#f59f00);border-color:#ffe98a #c77700 #a85d00 #ffe98a;color:#3a2700}
 .btn.mor{background:linear-gradient(#5a4bc0,#3f3390);border-color:#8577e6 #2c2370 #2c2370 #8577e6;color:#fff}
 .mini{margin-top:14px;font-size:14px;color:var(--suave)}
+.stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.stats span{background:rgba(26,19,56,.85);border:2px solid var(--borde);border-radius:999px;padding:5px 16px;font-size:15px;color:var(--suave)}
+.stats b{color:var(--oro)}
 section{max-width:1040px;margin:0 auto;padding:54px 20px}
 h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px;text-align:center}
 .lead{text-align:center;color:var(--suave);margin:0 auto 34px;max-width:620px}
@@ -61,6 +64,7 @@ footer a{color:var(--suave)}
     <a class="btn mor" href="jugar/">▶ Jugar en el navegador</a>
   </div>
   <div class="mini">Gratis · Sin registro · Se actualiza solo</div>
+  <div class="stats" id="stats" hidden><span>⬇ <b id="n-desc">0</b> descargas</span><span>🏷 versión <b id="n-ver">-</b></span></div>
 </header>
 
 <section id="instalar">
@@ -109,5 +113,25 @@ footer a{color:var(--suave)}
 </section>
 
 <footer>Reino del Código · hecho para practicar Programación de 1º DAM · <a href="https://github.com/ims1607Clase/tienda-java">código en GitHub</a></footer>
+<script>
+(function () {
+  function pinta(d) {
+    document.getElementById('n-desc').textContent = d.n.toLocaleString('es-ES');
+    document.getElementById('n-ver').textContent = d.v;
+    document.getElementById('stats').hidden = false;
+  }
+  try { var c = JSON.parse(sessionStorage.getItem('rdc-stats')); if (c && Date.now() - c.t < 600000) return pinta(c); } catch (e) {}
+  fetch('https://api.github.com/repos/ims1607Clase/tienda-java/releases?per_page=100')
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+    .then(function (rs) {
+      var n = 0;
+      rs.forEach(function (r) { (r.assets || []).forEach(function (a) { if (/\.exe$/i.test(a.name)) n += a.download_count || 0; }); });
+      var d = { n: n, v: rs.length ? String(rs[0].tag_name).replace(/^v/, '') : '-', t: Date.now() };
+      try { sessionStorage.setItem('rdc-stats', JSON.stringify(d)); } catch (e) {}
+      pinta(d);
+    })
+    .catch(function () { /* sin conexión con GitHub: no se muestra el contador */ });
+})();
+</script>
 </body>
 </html>
