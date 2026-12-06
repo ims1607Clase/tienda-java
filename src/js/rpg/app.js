@@ -63,7 +63,7 @@
         k += 2; txt.textContent = s.slice(0, k);
         if (k % 4 === 0) Audio2.sfx('hablar');
         if (k >= s.length) { clearInterval(tipeo); botonesFin(); }
-      }, 22);
+      }, { lento: 42, normal: 22, rapido: 9 }[Estado.get().ajustes.texto] || 22);
       function botonesFin() {
         txt.textContent = s;
         if (i < lineas.length - 1) cont.appendChild(boton('Siguiente ▶', '', function () { i++; linea(); }));
@@ -291,26 +291,71 @@
   }
 
   /* ---------- Ajustes ---------- */
-  function abrirAjustes(volver) {
-    Retos.panel.abrir(); var S = Estado.get();
+  function abrirAjustes(volver, pestana) {
+    Retos.panel.abrir(); var S = Estado.get(), A = S.ajustes;
     var est = Retos.panel.estructura('⚙ Ajustes', null);
-    function ctl(txt, clave) {
-      var d = el('div', 'ajuste', '<label>' + txt + '</label>'), i = el('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = 0.05; i.value = S.ajustes[clave];
-      i.oninput = function () { S.ajustes[clave] = +i.value; Audio2.ajustar(); Estado.guardar(); }; i.onchange = function () { Audio2.sfx('clic'); };
-      d.appendChild(i); est.cuerpo.appendChild(d);
+    var pest = el('div', 'pestanas'), cont = el('div'), TABS = [['sonido', '🔊 Sonido y música'], ['juego', '🎮 Juego'], ['partida', '💾 Partida'], ['info', 'ℹ Información']], actual = pestana || 'sonido';
+    function deslizador(txt, clave, extra) {
+      var d = el('div', 'ajuste', '<label>' + txt + '</label>'), i = el('input'), v = el('span'); v.style.cssText = 'min-width:44px;text-align:right;font-weight:700';
+      i.type = 'range'; i.min = 0; i.max = 1; i.step = 0.05; i.value = A[clave]; v.textContent = Math.round(A[clave] * 100) + '%';
+      i.oninput = function () { A[clave] = +i.value; v.textContent = Math.round(A[clave] * 100) + '%'; Audio2.ajustar(); Estado.guardar(); };
+      i.onchange = function () { Audio2.sfx(extra || 'clic'); };
+      d.appendChild(i); d.appendChild(v); cont.appendChild(d);
     }
-    ctl('Música', 'musica'); ctl('Efectos', 'sonido');
-    est.cuerpo.appendChild(el('div', 'sub-q', 'Se guarda automáticamente.'));
-    var fila2 = el('div'); fila2.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
-    fila2.appendChild(boton('💾 Exportar partida', '', function () { Extras.exportar(); }));
-    fila2.appendChild(boton('📂 Importar partida', '', function () { Extras.importar(); }));
-    fila2.appendChild(boton('👥 Clasificación', '', function () { Retos.cerrar(); Extras.clasificacion(function () { abrirAjustes(volver); }); }));
-    fila2.appendChild(boton('✨ Novedades', '', function () { Retos.cerrar(); Extras.novedades(true); }));
-    est.cuerpo.appendChild(fila2);
-    est.cuerpo.appendChild(el('div', 'sub-q', '<b>Versión del juego: ' + Extras.version() + '</b>'));
-    est.cuerpo.appendChild(el('div', 'sub-q', 'Exportar guarda tu partida en un archivo (para copiarla a otro PC o tenerla de copia de seguridad). F11 = pantalla completa. Se puede jugar con mando.'));
-    var br = boton('🗑 Borrar partida', '', function (b) { if (b.dataset.seguro) { Estado.reiniciar(); mapas = {}; Retos.cerrar(); mostrarTitulo(); } else { b.dataset.seguro = 1; b.textContent = '¿Seguro? Pulsa otra vez'; } });
-    est.cuerpo.appendChild(br);
+    function interruptor(txt, clave, alCambiar) {
+      var b = boton('', '', function () { A[clave] = !A[clave]; pintaB(); Estado.guardar(); alCambiar && alCambiar(); });
+      function pintaB() { b.textContent = txt + ': ' + (A[clave] ? 'SÍ ✔' : 'NO'); b.className = 'btn' + (A[clave] ? ' ok' : ''); }
+      pintaB(); b.style.margin = '4px 8px 4px 0'; cont.appendChild(b);
+    }
+    function opciones(titulo, clave, lista, alCambiar) {
+      cont.appendChild(el('h5', '', titulo)); var f = el('div', 'pestanas');
+      lista.forEach(function (o) {
+        var b = el('button', '', o[1]); if (A[clave] === o[0]) b.classList.add('sel');
+        b.onclick = function () { A[clave] = o[0]; Estado.guardar(); Array.prototype.forEach.call(f.children, function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); Audio2.sfx('clic'); alCambiar && alCambiar(o[0]); };
+        f.appendChild(b);
+      }); cont.appendChild(f);
+    }
+    function seccion(t) { var h = el('h5', '', t); h.style.cssText = 'margin-top:16px;font-size:17px;color:#ffd43b'; cont.appendChild(h); }
+    function pinta() {
+      cont.innerHTML = '';
+      Array.prototype.forEach.call(pest.children, function (b, k) { b.classList.toggle('sel', TABS[k][0] === actual); });
+      if (actual === 'sonido') {
+        deslizador('Volumen general', 'general'); deslizador('Música', 'musica'); deslizador('Efectos', 'sonido', 'ok');
+        interruptor('🔇 Silenciar todo', 'silencio', function () { Audio2.ajustar(); });
+        seccion('Pista de música');
+        cont.appendChild(el('div', 'sub-q', 'Elige qué música suena siempre, o déjala en automática para que cambie con cada región. El combate contra jefes siempre tiene su propia música.'));
+        var f = el('div', 'pestanas');
+        Audio2.PISTAS.forEach(function (o) {
+          var b = el('button', '', o[1]); if ((A.pista || 'auto') === o[0]) b.classList.add('sel');
+          b.onclick = function () { A.pista = o[0]; Estado.guardar(); Array.prototype.forEach.call(f.children, function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); if (o[0] === 'ninguna') Audio2.refrescar(); else { Audio2.refrescar(); Audio2.musica(o[0] === 'auto' ? (JQ.regionActual ? JQ.regionActual() : 'villa') : o[0]); } };
+          f.appendChild(b);
+        }); cont.appendChild(f);
+      } else if (actual === 'juego') {
+        opciones('Velocidad del texto de los diálogos', 'texto', [['lento', 'Lenta'], ['normal', 'Normal'], ['rapido', 'Rápida']]);
+        seccion('Pantalla');
+        var fs = boton('🖥 Pantalla completa (F11)', '', function () { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} });
+        cont.appendChild(fs);
+        seccion('Controles');
+        cont.appendChild(el('div', 'tarjeta', '<b>Moverse:</b> flechas o WASD · <b>Correr:</b> Shift · <b>Hablar / entrar:</b> E, Espacio o Enter · <b>Menú:</b> Esc<br><b>Mando:</b> palanca o cruceta para moverse, A para hablar, X para correr, Start para el menú.<br><b>Editor de código:</b> escribe <code>sout</code>, <code>for</code>, <code>if</code>, <code>while</code>, <code>main</code> o <code>sc</code> y pulsa Tab.'));
+      } else if (actual === 'partida') {
+        cont.appendChild(el('div', 'sub-q', 'Tu partida se guarda sola en este ordenador. Exporta una copia para tener una copia de seguridad o pasarla a otro PC.'));
+        var f2 = el('div'); f2.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
+        f2.appendChild(boton('💾 Exportar partida', '', function () { Extras.exportar(); }));
+        f2.appendChild(boton('📂 Importar partida', '', function () { Extras.importar(); }));
+        cont.appendChild(f2);
+        seccion('Zona peligrosa');
+        var br = boton('🗑 Borrar partida', '', function (b) { if (b.dataset.seguro) { Estado.reiniciar(); mapas = {}; Retos.cerrar(); mostrarTitulo(); } else { b.dataset.seguro = 1; b.textContent = '¿Seguro? Pulsa otra vez'; } });
+        cont.appendChild(br);
+      } else {
+        cont.appendChild(el('div', 'tarjeta', '<h4>Reino del Código</h4>Versión del juego: <b>' + Extras.version() + '</b><br>Las actualizaciones se descargan solas: la Maestra Main te avisará cuando haya una nueva.'));
+        var f3 = el('div'); f3.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
+        f3.appendChild(boton('✨ Novedades', '', function () { Retos.cerrar(); Extras.novedades(true); }));
+        f3.appendChild(boton('👥 Clasificación', '', function () { Retos.cerrar(); Extras.clasificacion(function () { abrirAjustes(volver, 'info'); }); }));
+        cont.appendChild(f3);
+      }
+    }
+    TABS.forEach(function (t) { var b = el('button', '', t[1]); b.onclick = function () { actual = t[0]; Audio2.sfx('clic'); pinta(); }; pest.appendChild(b); });
+    est.cuerpo.appendChild(pest); est.cuerpo.appendChild(cont); pinta();
     est.pie.appendChild(boton('Cerrar', 'oro', function () { Retos.cerrar(); if (volver) volver(); else Motor.bloquear(!enJuego); }));
   }
 
@@ -387,6 +432,6 @@
     mostrarTitulo();
     document.addEventListener('click', function () { Audio2.init(); }, { once: true });
   }
-  window.JQ = { irA: irA, mapa: mapa, Estado: Estado, empezar: empezar, hablarGuia: hablarGuia, nivelesDe: nivelesDe }; /* ayudas para pruebas */
+  window.JQ = { regionActual: function () { return mapa(regionActual).bioma; }, irA: irA, mapa: mapa, Estado: Estado, empezar: empezar, hablarGuia: hablarGuia, nivelesDe: nivelesDe }; /* ayudas para pruebas */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arranque); else arranque();
 })();
