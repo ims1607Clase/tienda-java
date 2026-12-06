@@ -613,6 +613,14 @@
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     camera.aspect = w / h;
+    if (modoTaller) {
+      camera.position.set(0, 1.25, 3.0);
+      camera.lookAt(0, 0.62, 0);
+      camera.updateProjectionMatrix();
+      luz.position.set(3, 6, 4);
+      luz.target.position.set(0, 0, 0);
+      return;
+    }
     /* encuadre: la cámara mira al centro del mapa (y de la cola de clientes) desde delante y arriba */
     var x0 = -info.cols / 2,
       x1 = info.cols / 2,
@@ -925,6 +933,7 @@
       R.salto = R.tipo === 'coger' || R.tipo === 'entregar' ? Math.sin(u * Math.PI) * 0.16 : R.tipo === 'mover' ? Math.sin(u * Math.PI) * 0.035 : 0;
       if (u >= 1) R.de = null;
     } else R.salto = 0;
+    if (modoTaller) R.ang += dt * 0.0006;
     var ud = R.g.userData,
       mueve = !!R.de && R.tipo === 'mover',
       gira = !!R.de && R.tipo === 'girar',
@@ -1000,7 +1009,7 @@
     for (var k in a) ASPECTO[k] = a[k];
     if (!disponible || !R) return;
     var anterior = R.g,
-      b = bolsaG;
+      ultima = bolsaKey;
     var nuevo = robot();
     nuevo.position.copy(anterior.position);
     nuevo.rotation.copy(anterior.rotation);
@@ -1010,13 +1019,40 @@
     bolsaG = new THREE.Group();
     nuevo.add(bolsaG);
     bolsaKey = '';
-    pintarBolsa(b && b.children.length ? [1] : []);
-    bolsaKey = '';
+    pintarBolsa(ultima ? ultima.split(',').map(Number) : []);
+  }
+  /* Taller: el mismo robot, solo, girando en otro contenedor */
+  var modoTaller = false,
+    ctnJuego = null;
+  function montarTaller(cont) {
+    if (!disponible) return false;
+    ctnJuego = ctnJuego || ctn;
+    ctn = cont;
+    cont.appendChild(renderer.domElement);
+    modoTaller = true;
+    cargar(['...', '...', '...'], 0, { x: 1, y: 1, d: 2 });
+    ajustar();
+    return true;
+  }
+  function salirTaller() {
+    if (!modoTaller) return;
+    modoTaller = false;
+    ctn = ctnJuego;
+    ctn.insertBefore(renderer.domElement, ctn.firstChild);
+    ajustar();
+  }
+  function celebrarTaller() {
+    if (!disponible || !R) return;
+    R.alegre = ahora;
+    emitir(R.x, 1.2, R.z, 40, [0xffd43b, 0xff6b6b, 0x69db7c, 0x4dabf7, 0xcc5de8], 1.4, 2.2, 1.4);
   }
 
   root.Escena = {
     disponible: false,
     celebrar: celebrar,
+    montarTaller: montarTaller,
+    salirTaller: salirTaller,
+    celebrarTaller: celebrarTaller,
     fallo: fallo,
     aspecto: aspecto,
     iniciar: iniciar,

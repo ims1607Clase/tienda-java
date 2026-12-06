@@ -17,12 +17,45 @@
     <img class="titulo-robot" src="icon.png" alt="">
     <h1>Tienda <span>Java</span></h1>
     <p class="sub">Programa tu robot, atiende a los clientes y aprende Java</p>
-    <button class="gbtn grande verde" id="btnJugar">▶ JUGAR</button>
-    <button class="gbtn" id="btnMapa">🗺️ Elegir nivel</button>
+    <div class="chip monedas-chip">🪙 <b class="monedas-v">0</b></div>
+    <button class="gbtn grande verde" id="btnJugar">▶ JUGAR AHORA</button>
+    <div class="menu-fila">
+      <button class="gbtn" id="btnMapa">🗺️ Elegir nivel</button>
+      <button class="gbtn" id="btnLogros">🏆 Logros</button>
+      <button class="gbtn" id="btnTaller">🤖 Taller</button>
+    </div>
+    <div class="menu-fila">
+      <button class="gbtn peq" id="btnAjustes">⚙️ Ajustes</button>
+      <button class="gbtn peq" id="btnStats">📊 Estadísticas</button>
+      <button class="gbtn peq" id="btnCreditos">ℹ️ Créditos</button>
+    </div>
     <div class="rango-titulo" id="rangoTitulo"></div>
     <div class="titulo-pie">Programación · 1º DAM</div>
   </div>
   <button class="sonido" id="btnSonido" title="Sonido">🔊</button>
+</section>
+
+<!-- ================= LOGROS ================= -->
+<section class="pantalla" id="pLogros" hidden>
+  <div class="mapa-cab">
+    <button class="gbtn peq" id="btnLogrosVolver">◀ Menú</button>
+    <h2>🏆 Logros y trofeos</h2>
+    <div class="estrellas-tot" id="logrosCont"></div>
+  </div>
+  <div class="logros-lista" id="logrosLista"></div>
+</section>
+
+<!-- ================= TALLER ================= -->
+<section class="pantalla" id="pTaller" hidden>
+  <div class="mapa-cab">
+    <button class="gbtn peq" id="btnTallerVolver">◀ Menú</button>
+    <h2>🤖 Taller del robot</h2>
+    <div class="chip monedas-chip">🪙 <b class="monedas-v">0</b></div>
+  </div>
+  <div class="taller">
+    <div class="taller-escena" id="tallerEscena"><div class="taller-sin" id="tallerSin" hidden>La vista 3D no está disponible en este equipo.</div></div>
+    <div class="taller-panel" id="tallerPanel"></div>
+  </div>
 </section>
 
 <!-- ================= MAPA DE MUNDOS ================= -->
@@ -58,7 +91,9 @@
         <option value="30">Muy rápida</option>
       </select>
     </label>
+    <div class="chip monedas-chip">🪙 <b class="monedas-v">0</b></div>
     <button class="gbtn peq icono" id="btnSonido2" title="Sonido">🔊</button>
+    <button class="gbtn peq icono" id="btnPausa" title="Pausa (Esc)">⏸</button>
     <button class="gbtn peq icono" id="btnEditor" title="Mostrar / ocultar el código">⌨️</button>
   </div>
 
@@ -118,6 +153,9 @@
   </div>
 </section>
 
+<div class="modal global" id="modalG" hidden><div class="modal-caja" id="modalGCaja"></div></div>
+<div id="toasts"></div>
+
 <script src="js/interprete-java.js"></script>
 <script src="js/vendor/three.min.js"></script>
 <script src="js/mundo.js"></script>
@@ -134,6 +172,7 @@
 <script src="js/niveles/unidad-08.js"></script>
 <script src="js/niveles/pendientes.js"></script>
 <script src="js/niveles/dialogos.js"></script>
+<script src="js/extras.js"></script>
 <script src="js/juego.js"></script>
 </body>
 </html>

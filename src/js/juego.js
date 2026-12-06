@@ -57,23 +57,8 @@
   }
 
   /* ---------- Sonido (sintetizado, sin archivos) ---------- */
-  var audio = null;
   function tono(f, d, tipo, vol, retraso) {
-    if (prog.mute) return;
-    try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      var t = audio.currentTime + (retraso || 0),
-        o = audio.createOscillator(),
-        g = audio.createGain();
-      o.type = tipo || 'square';
-      o.frequency.setValueAtTime(f, t);
-      g.gain.setValueAtTime(vol || 0.05, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g);
-      g.connect(audio.destination);
-      o.start(t);
-      o.stop(t + d + 0.02);
-    } catch (e) {}
+    Extras.tono(f, d, tipo, vol, retraso);
   }
   var SONIDO = {
     click: function () {
@@ -107,6 +92,7 @@
     prog.mute = !prog.mute;
     guardarProg();
     pintarSonido();
+    Extras.refrescarMusica();
     SONIDO.click();
   }
 
@@ -494,12 +480,16 @@
     if (evaluacion.ok) casoVista = 0;
     if (evaluacion.ok) {
       var est = vioSolucion ? 1 : intentos === 1 ? 3 : intentos <= 3 ? 2 : 1;
+      var viejoEst = prog.estrellas[nivel.id] || 0;
       prog.hechos[nivel.id] = true;
-      prog.estrellas[nivel.id] = Math.max(prog.estrellas[nivel.id] || 0, est);
+      prog.estrellas[nivel.id] = Math.max(viejoEst, est);
       guardarProg();
+      monedasGanadas = Extras.victoria(viejoEst, prog.estrellas[nivel.id]);
+      Extras.ejecutar(true);
       robotDice('<span class="ok">✔ ' + esc(evaluacion.mensaje) + '</span> ' + azar(ROBOT_OK));
     } else {
       SONIDO.pierde();
+      Extras.ejecutar(false);
       if (es3d) Escena.fallo();
       robotDice('<span class="mal">✘ ' + esc(evaluacion.mensaje) + '</span> ' + azar(ROBOT_MAL));
       if (intentos >= 3) $('btnSol').hidden = false;
@@ -575,7 +565,10 @@
   });
   $('btnPista').addEventListener('click', function () {
     SONIDO.click();
-    if (pistasVistas < nivel.pistas.length) pistasVistas++;
+    if (pistasVistas < nivel.pistas.length) {
+      pistasVistas++;
+      Extras.pista();
+    }
     robotDice('Te echo una mano:');
     if (pistasVistas >= 2) $('btnSol').hidden = false;
   });
@@ -601,6 +594,7 @@
   $('btnSol').addEventListener('click', function () {
     SONIDO.click();
     vioSolucion = true;
+    Extras.solucion();
     abrirModal(
       '<h3>🧩 Una solución</h3><pre>' + esc(nivel.solucion) + '</pre><p>Intenta entender cada línea antes de copiarla.</p><div class="fila"><button class="gbtn verde" id="mCerrar">Cerrar</button></div>'
     );
@@ -647,6 +641,7 @@
     return NIVELES[indiceNivel(nivel) + 1] || null;
   }
 
+  var monedasGanadas = 0;
   function victoria() {
     SONIDO.gana();
     if (es3d) Escena.celebrar();
@@ -664,6 +659,7 @@
       '<h3>' + (mundoCompleto && sig && sig.unidad !== nivel.unidad ? '¡Mundo ' + nivel.unidad + ' completado!' : '¡Nivel superado!') + '</h3>' +
         '<div class="estr">' + estrellas + '</div>' +
         '<p>' + esc(nivel.titulo) + '</p>' +
+        (monedasGanadas ? '<div class="botin">+' + monedasGanadas + ' 🪙</div>' : '') +
         (nivel.desbloquea ? '<div class="desb">🔓 Has aprendido: ' + esc(nivel.desbloquea) + '</div>' : '') +
         '<div class="fila">' +
         (sig ? '<button class="gbtn verde" id="mSig">' + (sig.unidad !== nivel.unidad ? 'Siguiente mundo ▶' : 'Siguiente nivel ▶') + '</button>' : '') +
@@ -684,10 +680,15 @@
 
   /* ---------- Pantallas ---------- */
   function pantalla(id) {
-    ['pTitulo', 'pMapa', 'pJuego'].forEach(function (p) {
+    ['pTitulo', 'pMapa', 'pJuego', 'pLogros', 'pTaller'].forEach(function (p) {
       $(p).hidden = p !== id;
     });
-    if (id === 'pTitulo') pintaRango();
+    if (id === 'pTitulo') {
+      pintaRango();
+      Extras.menuAbierto();
+  pintaRango();
+      Extras.musica('menu');
+    } else if (id === 'pJuego') Extras.musica('juego');
     if (id === 'pJuego') {
       setTimeout(function () {
         if (es3d) Escena.ajustar();
@@ -890,11 +891,20 @@
 
   /* ---------- 7. Arranque ---------- */
   pintarSonido();
-  window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      if (!$('modal').hidden) cerrarModal();
-      else parar();
+  Extras.init({
+    prog: prog,
+    guardar: guardarProg,
+    clave: CLAVE,
+    NIVELES: NIVELES,
+    pantalla: pantalla,
+    irMapa: irMapa,
+    parar: parar,
+    pintarSonido: pintarSonido,
+    cerrarModal: cerrarModal,
+    reiniciarNivel: function () {
+      if (nivel) abrirNivel(nivel.id);
     }
   });
+  Extras.menuAbierto();
   window.__granja = { abrirNivel: abrirNivel, ejecutar: ejecutar, NIVELES: NIVELES, irMapa: irMapa };
 })();

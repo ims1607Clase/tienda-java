@@ -63,3 +63,10 @@ Para cambiar o añadir niveles lee **`docs/GUIA-NIVELES.md`**. Después de tocar
 Este juego lo ha desarrollado Claude (IA de Anthropic) a petición de un alumno. Es un juego original, inspirado en la idea de
 «programar un robot para llevar un negocio», con el contenido de los apuntes. Los niveles deben revisarse contra los apuntes;
 si algo no coincide con lo que se explica en clase, se corrige en `src/js/niveles/`.
+
+## Menús, logros y taller
+
+- Menú principal (Jugar ahora/Continuar, Elegir nivel, Logros, Taller, Ajustes, Estadísticas, Créditos) y menú de pausa (Esc o botón ⏸ en el juego).
+- Música de fondo y efectos sintetizados (volúmenes en Ajustes), tamaño del código y velocidad por defecto.
+- Monedas por nivel (10 + 10 por estrella, solo la primera vez o al mejorar estrellas), 27 logros con aviso en pantalla y el Taller del robot (colores, sombreros y luces).
+- Todo en `src/js/extras.js`; el robot 3D está en `src/js/escena.js`.
