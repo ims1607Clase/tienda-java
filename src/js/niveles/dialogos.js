@@ -35,7 +35,7 @@ var MUNDOS = {
     icono: '🏬',
     intro: [
       '¡Nuevo mundo! Desde aquí entra la <b>programación orientada a objetos</b>.',
-      'Ahora el robot es un <b>objeto</b> de la clase <code>Robot</code>: lo creas con <code>new</code> y le llamas a sus métodos con un punto.',
+      'Ahora <b>el robot lo programas tú</b>: escribes la clase <code>Robot</code> con sus atributos y métodos y creas objetos con <code>new</code>. Las órdenes básicas (mover, coger…) son el motor que usarás dentro de tus métodos.',
       'Y además usarás todo lo anterior: Unidad 1, Unidad 2 y Unidad 3.'
     ]
   },

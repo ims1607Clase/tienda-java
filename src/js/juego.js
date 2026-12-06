@@ -500,6 +500,7 @@
       robotDice('<span class="ok">✔ ' + esc(evaluacion.mensaje) + '</span> ' + azar(ROBOT_OK));
     } else {
       SONIDO.pierde();
+      if (es3d) Escena.fallo();
       robotDice('<span class="mal">✘ ' + esc(evaluacion.mensaje) + '</span> ' + azar(ROBOT_MAL));
       if (intentos >= 3) $('btnSol').hidden = false;
     }
@@ -648,6 +649,7 @@
 
   function victoria() {
     SONIDO.gana();
+    if (es3d) Escena.celebrar();
     var est = prog.estrellas[nivel.id] || 1;
     var sig = siguienteNivel();
     var delMundo = NIVELES.filter(function (n) {
