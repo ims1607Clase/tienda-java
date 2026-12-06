@@ -1,0 +1,313 @@
+/* ============================================================
+   UNIDAD 07 · POO. Aspectos avanzados
+   Niveles basados en los apartados 1 (Wrappers), 2 (Excepciones), 3 (La API estándar de Java),
+   5 (Expresiones lambda y programación funcional) y 6 (Comparable vs Comparator).
+   Los apartados de reflexión y de módulos son demasiado técnicos para un juego de consola y no tienen nivel.
+   ============================================================ */
+
+consola({
+  id: 'u7-01',
+  unidad: 7,
+  apartado: '1 Wrappers',
+  titulo: 'Wrappers: tipos con clase',
+  desbloquea: 'Integer, Double y autoboxing',
+  teoria:
+    '<p>Cada tipo primitivo tiene una clase <b>wrapper</b>: <code>int → Integer</code>, <code>double → Double</code>, <code>char → Character</code>, <code>boolean → Boolean</code>. Java convierte solo entre uno y otro (<b>autoboxing</b> y <b>unboxing</b>), y las colecciones solo admiten objetos: <code>ArrayList&lt;Integer&gt;</code>.</p>' +
+    '<p>Los wrappers traen métodos útiles: <code>Integer.parseInt("12")</code>, <code>Integer.MAX_VALUE</code>, <code>Integer.compare(a, b)</code>. Para comparar dos objetos wrapper se usa <code>equals</code>, no <code>==</code>.</p>',
+  objetivo: 'Convierte los textos de <code>precios</code> a números con <code>Integer.parseInt</code>, guárdalos en <code>ArrayList&lt;Integer&gt;</code> y escribe su suma (<code>Suma: 21</code>) y si el mayor es igual a 9 con <code>equals</code> (<code>Mayor es 9: true</code>).',
+  pistas: ['<code>lista.add(Integer.parseInt(texto));</code>', 'Con un for-each <code>for (int n : lista)</code> se hace unboxing solo.', '<code>Integer mayor = Integer.valueOf(9);</code> y <code>mayor.equals(max)</code>'],
+  inicio: L([
+    'import java.util.ArrayList;',
+    '',
+    'public class Main {',
+    '    public static void main(String[] args) {',
+    '        String[] precios = {"4", "9", "8"};',
+    '        ArrayList<Integer> lista = new ArrayList<>();',
+    '        // Convierte, guarda y calcula',
+    '',
+    '    }',
+    '}'
+  ]),
+  casos: [{ salida: 'Suma: 21\nMayor es 9: true' }],
+  reglas: [{ re: /Integer\.parseInt\s*\(/, msg: 'Convierte cada texto con Integer.parseInt(...).' }, { re: /\.equals\s*\(/, msg: 'Compara los wrappers con equals.' }],
+  solucion: L([
+    'import java.util.ArrayList;',
+    '',
+    'public class Main {',
+    '    public static void main(String[] args) {',
+    '        String[] precios = {"4", "9", "8"};',
+    '        ArrayList<Integer> lista = new ArrayList<>();',
+    '        for (String p : precios) {',
+    '            lista.add(Integer.parseInt(p));',
+    '        }',
+    '        int suma = 0;',
+    '        Integer max = lista.get(0);',
+    '        for (int n : lista) {',
+    '            suma += n;',
+    '            if (n > max) {',
+    '                max = n;',
+    '            }',
+    '        }',
+    '        System.out.println("Suma: " + suma);',
+    '        System.out.println("Mayor es 9: " + max.equals(9));',
+    '    }',
+    '}'
+  ])
+});
+
+consola({
+  id: 'u7-02',
+  unidad: 7,
+  apartado: '2 Excepciones',
+  titulo: 'Capturar excepciones',
+  desbloquea: 'try, catch, finally y varias excepciones',
+  teoria:
+    '<p>Una <b>excepción</b> es un error en tiempo de ejecución. Se captura con <code>try { ... } catch (TipoExcepcion e) { ... } finally { ... }</code>; el bloque <code>finally</code> se ejecuta siempre. Puede haber varios <code>catch</code> (de lo más concreto a lo más general) o uno con varias: <code>catch (A | B e)</code>.</p>',
+  objetivo: 'Para cada texto del array intenta convertirlo con <code>Integer.parseInt</code> y escribe <code>10 / n</code>. Si no es un número escribe <code>Texto no válido: x</code> (<code>NumberFormatException</code>) y si es 0 escribe <code>No se divide entre 0</code> (<code>ArithmeticException</code>). Después de cada intento <code>---</code>.',
+  pistas: ['Dos <code>catch</code> seguidos, uno por cada excepción.', '<code>10 / 0</code> con enteros lanza <code>ArithmeticException</code>.', 'La línea <code>---</code> va en el <code>finally</code>.'],
+  inicio: L([
+    'public class Main {',
+    '    public static void main(String[] args) {',
+    '        String[] datos = {"5", "x", "0"};',
+    '        for (String d : datos) {',
+    '            // try / catch / finally',
+    '',
+    '        }',
+    '    }',
+    '}'
+  ]),
+  casos: [{ salida: '2\n---\nTexto no válido: x\n---\nNo se divide entre 0\n---' }],
+  reglas: [{ re: /catch\s*\(\s*NumberFormatException/, msg: 'Captura NumberFormatException.' }, { re: /catch\s*\(\s*ArithmeticException/, msg: 'Captura ArithmeticException.' }, { re: /finally/, msg: 'Usa finally para la línea ---.' }],
+  solucion: L([
+    'public class Main {',
+    '    public static void main(String[] args) {',
+    '        String[] datos = {"5", "x", "0"};',
+    '        for (String d : datos) {',
+    '            try {',
+    '                int n = Integer.parseInt(d);',
+    '                System.out.println(10 / n);',
+    '            } catch (NumberFormatException e) {',
+    '                System.out.println("Texto no válido: " + d);',
+    '            } catch (ArithmeticException e) {',
+    '                System.out.println("No se divide entre 0");',
+    '            } finally {',
+    '                System.out.println("---");',
+    '            }',
+    '        }',
+    '    }',
+    '}'
+  ])
+});
+
+consola({
+  id: 'u7-03',
+  unidad: 7,
+  apartado: '2 Excepciones',
+  titulo: 'Tu propia excepción',
+  desbloquea: 'throw, throws y excepciones propias',
+  teoria:
+    '<p>Con <code>throw new ...</code> se lanza una excepción y con <code>throws</code> en la cabecera se avisa de que un método puede lanzarla. Se pueden crear excepciones propias <b>heredando</b> de <code>Exception</code> y llamando a <code>super(mensaje)</code>.</p>',
+  objetivo: 'Crea la excepción <code>StockInsuficienteException</code> (hereda de <code>Exception</code>, mensaje <code>"Sin stock de X"</code>). El método <code>vender</code> la lanza si piden más unidades que las que hay (<code>stock</code> = 3). Debe salir <code>Vendido: 2</code> y <code>Sin stock de pan</code>.',
+  pistas: ['<code>class StockInsuficienteException extends Exception { StockInsuficienteException(String m) { super(m); } }</code>', '<code>static void vender(String p, int n) throws StockInsuficienteException</code>', '<code>throw new StockInsuficienteException("Sin stock de " + p);</code>'],
+  inicio: L([
+    '// Escribe aquí la excepción propia',
+    '',
+    'public class Main {',
+    '    static int stock = 3;',
+    '',
+    '    static void vender(String producto, int unidades) {',
+    '        // Si unidades > stock, lanza la excepción',
+    '        stock -= unidades;',
+    '        System.out.println("Vendido: " + unidades);',
+    '    }',
+    '',
+    '    public static void main(String[] args) {',
+    '        try {',
+    '            vender("pan", 2);',
+    '            vender("pan", 5);',
+    '        } catch (StockInsuficienteException e) {',
+    '            System.out.println(e.getMessage());',
+    '        }',
+    '    }',
+    '}'
+  ]),
+  casos: [{ salida: 'Vendido: 2\nSin stock de pan' }],
+  reglas: [{ re: /extends\s+Exception/, msg: 'La excepción propia hereda de Exception.' }, { re: /throws\s+StockInsuficienteException/, msg: 'El método vender debe declarar throws StockInsuficienteException.' }, { re: /throw\s+new\s+StockInsuficienteException/, msg: 'Lánzala con throw new ...' }],
+  solucion: L([
+    'class StockInsuficienteException extends Exception {',
+    '    StockInsuficienteException(String mensaje) {',
+    '        super(mensaje);',
+    '    }',
+    '}',
+    '',
+    'public class Main {',
+    '    static int stock = 3;',
+    '',
+    '    static void vender(String producto, int unidades) throws StockInsuficienteException {',
+    '        if (unidades > stock) {',
+    '            throw new StockInsuficienteException("Sin stock de " + producto);',
+    '        }',
+    '        stock -= unidades;',
+    '        System.out.println("Vendido: " + unidades);',
+    '    }',
+    '',
+    '    public static void main(String[] args) {',
+    '        try {',
+    '            vender("pan", 2);',
+    '            vender("pan", 5);',
+    '        } catch (StockInsuficienteException e) {',
+    '            System.out.println(e.getMessage());',
+    '        }',
+    '    }',
+    '}'
+  ])
+});
+
+consola({
+  id: 'u7-04',
+  unidad: 7,
+  apartado: '3 La API estándar de Java',
+  titulo: 'Clases de la API: StringBuilder y Random',
+  desbloquea: 'StringBuilder, Random y Objects',
+  teoria:
+    '<p>La API estándar trae miles de clases. <code>StringBuilder</code> construye textos que cambian sin crear un String nuevo cada vez (<code>append</code>, <code>insert</code>, <code>reverse</code>, <code>toString()</code>). <code>Random</code> genera números aleatorios; con una <b>semilla</b> (<code>new Random(7)</code>) siempre salen los mismos. <code>Objects.equals(a, b)</code> compara sin fallar con <code>null</code>.</p>',
+  objetivo: 'Construye con <code>StringBuilder</code> el texto <code>1-2-3-4-5</code> (con un bucle y <code>append</code>), escríbelo y escríbelo al revés con <code>reverse()</code>. Después escribe <code>Objects.equals(null, null)</code> en la forma <code>Iguales: true</code>.',
+  pistas: ['<code>StringBuilder sb = new StringBuilder();</code>', 'En cada vuelta <code>sb.append(i)</code> y, si no es la última, <code>sb.append("-")</code>.', '<code>sb.reverse().toString()</code>'],
+  inicio: L([
+    'import java.util.Objects;',
+    '',
+    'public class Main {',
+    '    public static void main(String[] args) {',
+    '        StringBuilder sb = new StringBuilder();',
+    '        // Construye 1-2-3-4-5',
+    '',
+    '    }',
+    '}'
+  ]),
+  casos: [{ salida: '1-2-3-4-5\n5-4-3-2-1\nIguales: true' }],
+  reglas: [{ re: /\.append\s*\(/, msg: 'Añade partes con append(...).' }, { re: /\.reverse\s*\(\s*\)/, msg: 'Dale la vuelta con reverse().' }, { re: /Objects\.equals\s*\(/, msg: 'Usa Objects.equals(...).' }],
+  solucion: L([
+    'import java.util.Objects;',
+    '',
+    'public class Main {',
+    '    public static void main(String[] args) {',
+    '        StringBuilder sb = new StringBuilder();',
+    '        for (int i = 1; i <= 5; i++) {',
+    '            sb.append(i);',
+    '            if (i < 5) {',
+    '                sb.append("-");',
+    '            }',
+    '        }',
+    '        System.out.println(sb.toString());',
+    '        System.out.println(sb.reverse().toString());',
+    '        System.out.println("Iguales: " + Objects.equals(null, null));',
+    '    }',
+    '}'
+  ])
+});
+
+consola({
+  id: 'u7-05',
+  unidad: 7,
+  apartado: '5 Expresiones lambda y programación funcional',
+  titulo: 'Lambdas y streams',
+  desbloquea: 'Expresiones lambda, forEach, removeIf y streams',
+  teoria:
+    '<p>Una <b>expresión lambda</b> es una función sin nombre: <code>(a, b) -> a + b</code>. Sirve donde se espera una <b>interfaz funcional</b> (con un solo método abstracto) y permite escribir cosas como <code>lista.forEach(x -> System.out.println(x));</code> o <code>lista.removeIf(x -> x &lt; 5);</code>.</p>' +
+    '<p>Los <b>streams</b> encadenan operaciones sobre una colección: <code>lista.stream().filter(...).map(...).collect(...)</code>. Una <b>referencia a método</b> es una lambda más corta: <code>System.out::println</code>.</p>',
+  objetivo: 'Con la lista de precios <code>[8, 3, 12, 5, 9]</code>: borra con <code>removeIf</code> los menores de 5, escribe cada precio que quede con <code>forEach</code> y escribe la suma de los precios multiplicados por 2 con un stream: <code>8</code>, <code>12</code>, <code>5</code>, <code>9</code> y <code>Doble: 68</code>.',
+  pistas: ['<code>precios.removeIf(p -> p < 5);</code>', '<code>precios.forEach(p -> System.out.println(p));</code>', '<code>precios.stream().mapToInt(p -> p * 2).sum()</code>'],
+  inicio: L([
+    'import java.util.ArrayList;',
+    'import java.util.List;',
+    '',
+    'public class Main {',
+    '    public static void main(String[] args) {',
+    '        List<Integer> precios = new ArrayList<>(List.of(8, 3, 12, 5, 9));',
+    '        // removeIf, forEach y stream',
+    '',
+    '    }',
+    '}'
+  ]),
+  casos: [{ salida: '8\n12\n5\n9\nDoble: 68' }],
+  reglas: [{ re: /->/, msg: 'Usa expresiones lambda (flecha ->).' }, { re: /removeIf\s*\(/, msg: 'Borra con removeIf.' }, { re: /\.stream\s*\(\s*\)/, msg: 'Usa un stream para la suma.' }],
+  solucion: L([
+    'import java.util.ArrayList;',
+    'import java.util.List;',
+    '',
+    'public class Main {',
+    '    public static void main(String[] args) {',
+    '        List<Integer> precios = new ArrayList<>(List.of(8, 3, 12, 5, 9));',
+    '        precios.removeIf(p -> p < 5);',
+    '        precios.forEach(p -> System.out.println(p));',
+    '        int doble = precios.stream().mapToInt(p -> p * 2).sum();',
+    '        System.out.println("Doble: " + doble);',
+    '    }',
+    '}'
+  ])
+});
+
+consola({
+  id: 'u7-06',
+  unidad: 7,
+  apartado: '6 Comparable vs Comparator',
+  titulo: 'Reto de la Unidad 7',
+  desbloquea: 'Unidad 7 completa',
+  teoria:
+    '<p><code>Comparable</code> define el orden <b>natural</b> de la clase (un solo <code>compareTo</code> dentro de ella). <code>Comparator</code> es un criterio <b>externo</b> y se pueden tener muchos: <code>Comparator.comparing(Producto::getNombre)</code> o una lambda <code>(a, b) -> b.precio - a.precio</code>. Se usa con <code>lista.sort(comparador)</code> y se puede encadenar con <code>.thenComparing(...)</code> y <code>.reversed()</code>.</p>',
+  objetivo: 'Ordena la lista de productos con un <code>Comparator</code>: primero por <b>precio de mayor a menor</b> y, si empatan, por <b>nombre</b> alfabético. Debe salir <code>Queso 7</code>, <code>Leche 3</code>, <code>Pan 3</code>, <code>Agua 1</code>.',
+  pistas: ['<code>Comparator.comparingInt(Producto::getPrecio).reversed()</code>', 'Encadena con <code>.thenComparing(Producto::getNombre)</code>', 'Se aplica con <code>lista.sort(comp);</code>'],
+  inicio: L([
+    'import java.util.*;',
+    '',
+    'class Producto {',
+    '    private String nombre;',
+    '    private int precio;',
+    '    Producto(String nombre, int precio) { this.nombre = nombre; this.precio = precio; }',
+    '    String getNombre() { return nombre; }',
+    '    int getPrecio() { return precio; }',
+    '}',
+    '',
+    'public class Main {',
+    '    public static void main(String[] args) {',
+    '        List<Producto> lista = new ArrayList<>();',
+    '        lista.add(new Producto("Pan", 3));',
+    '        lista.add(new Producto("Agua", 1));',
+    '        lista.add(new Producto("Queso", 7));',
+    '        lista.add(new Producto("Leche", 3));',
+    '        // Ordena con un Comparator',
+    '',
+    '        for (Producto p : lista) {',
+    '            System.out.println(p.getNombre() + " " + p.getPrecio());',
+    '        }',
+    '    }',
+    '}'
+  ]),
+  casos: [{ salida: 'Queso 7\nLeche 3\nPan 3\nAgua 1' }],
+  reglas: [{ re: /Comparator/, msg: 'Usa un Comparator.' }, { re: /\.sort\s*\(/, msg: 'Ordena con lista.sort(...).' }],
+  solucion: L([
+    'import java.util.*;',
+    '',
+    'class Producto {',
+    '    private String nombre;',
+    '    private int precio;',
+    '    Producto(String nombre, int precio) { this.nombre = nombre; this.precio = precio; }',
+    '    String getNombre() { return nombre; }',
+    '    int getPrecio() { return precio; }',
+    '}',
+    '',
+    'public class Main {',
+    '    public static void main(String[] args) {',
+    '        List<Producto> lista = new ArrayList<>();',
+    '        lista.add(new Producto("Pan", 3));',
+    '        lista.add(new Producto("Agua", 1));',
+    '        lista.add(new Producto("Queso", 7));',
+    '        lista.add(new Producto("Leche", 3));',
+    '        lista.sort(Comparator.comparingInt(Producto::getPrecio).reversed().thenComparing(Producto::getNombre));',
+    '        for (Producto p : lista) {',
+    '            System.out.println(p.getNombre() + " " + p.getPrecio());',
+    '        }',
+    '    }',
+    '}'
+  ])
+});

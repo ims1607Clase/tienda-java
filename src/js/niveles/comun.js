@@ -69,3 +69,19 @@ function metaSalida(est, salida, caso) {
     return 'La consola debería mostrar «' + caso.salida + '» y muestra «' + salida.trim() + '».';
   return true;
 }
+
+/* ---- niveles de consola con varias clases (Unidades 4 a 8) ----
+   «L([...])» une las líneas de un programa. «consola({...})» añade el nivel con los campos que se repiten. */
+function L(lineas) {
+  return lineas.join('\n') + '\n';
+}
+function consola(o) {
+  o.soloConsola = true;
+  o.meta = o.meta || metaSalida;
+  o.casos = o.casos.map(function (c) {
+    var r = { mapa: ['#t#', '.RX'], clientes: [[1, 2]] };
+    for (var k in c) r[k] = c[k];
+    return r;
+  });
+  NIVELES.push(o);
+}

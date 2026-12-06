@@ -685,6 +685,7 @@
     ['pTitulo', 'pMapa', 'pJuego'].forEach(function (p) {
       $(p).hidden = p !== id;
     });
+    if (id === 'pTitulo') pintaRango();
     if (id === 'pJuego') {
       setTimeout(function () {
         if (es3d) Escena.ajustar();
@@ -705,6 +706,42 @@
     );
   }
 
+  /* Rangos: cuantas más estrellas, mejor título */
+  var RANGOS = [
+    [0, '🌱 Becario'],
+    [12, '🛒 Cajero novato'],
+    [30, '🤖 Aprendiz de robot'],
+    [55, '💻 Programador junior'],
+    [85, '⚙️ Programador'],
+    [120, '🚀 Programador senior'],
+    [160, '👑 Maestro de Java']
+  ];
+  function totalEstrellas() {
+    var sum = 0;
+    NIVELES.forEach(function (n) {
+      sum += prog.estrellas[n.id] || 0;
+    });
+    return sum;
+  }
+  function rangoActual() {
+    var e = totalEstrellas(),
+      r = RANGOS[0],
+      sig = null;
+    RANGOS.forEach(function (x) {
+      if (e >= x[0]) r = x;
+    });
+    sig = RANGOS[RANGOS.indexOf(r) + 1] || null;
+    return { nombre: r[1], faltan: sig ? sig[0] - e : 0, sig: sig ? sig[1] : null };
+  }
+  function pintaRango() {
+    var r = rangoActual(),
+      hechos = NIVELES.filter(function (n) {
+        return prog.hechos[n.id];
+      }).length;
+    $('rangoTitulo').innerHTML =
+      '<b>' + esc(r.nombre) + '</b><span>' + hechos + '/' + NIVELES.length + ' niveles · ⭐ ' + totalEstrellas() + (r.sig ? ' · te faltan ' + r.faltan + ' ⭐ para ' + esc(r.sig) : ' · ¡rango máximo!') + '</span>';
+  }
+
   function pintarMapa() {
     var porU = {};
     NIVELES.forEach(function (n) {
@@ -714,15 +751,27 @@
     var h = '';
     Object.keys(porU).forEach(function (u) {
       var m = MUNDOS[u] || { nombre: 'Unidad ' + u, lugar: '', color: '#4dabf7', icono: '📦' };
-      var hechos = porU[u].filter(function (n) {
-        return prog.hechos[n.id];
-      }).length;
+      var lista = porU[u],
+        hechos = lista.filter(function (n) {
+          return prog.hechos[n.id];
+        }).length,
+        est = 0;
+      lista.forEach(function (n) {
+        est += prog.estrellas[n.id] || 0;
+      });
+      var cerrado = !desbloqueado(lista[0]),
+        completo = hechos === lista.length,
+        medalla = completo ? (est === lista.length * 3 ? '🥇' : est >= lista.length * 2 ? '🥈' : '🥉') : '',
+        pct = Math.round((hechos / lista.length) * 100);
+      var ant = MUNDOS[u - 1] ? MUNDOS[u - 1].nombre : '';
       h +=
-        '<div class="mundo" style="--mc:' + m.color + '"><div class="mundo-cab"><div class="ico">' + m.icono + '</div><div><small>MUNDO ' + u + '</small><b>' + esc(m.nombre) + '</b><span>' + esc(m.lugar) + ' · ' + hechos + '/' + porU[u].length + '</span></div></div><div class="nodos">';
-      porU[u].forEach(function (n, i) {
+        '<div class="mundo' + (cerrado ? ' cerrado' : '') + (completo ? ' completo' : '') + '" style="--mc:' + m.color + '"><div class="mundo-cab"><div class="ico">' + (cerrado ? '🔒' : m.icono) + '</div><div><small>MUNDO ' + u + '</small><b>' + esc(m.nombre) + '</b><span>' + esc(m.lugar) + ' · ' + hechos + '/' + lista.length + '</span></div>' + (medalla ? '<div class="medalla" title="Mundo completado">' + medalla + '</div>' : '') + '</div>' +
+        '<div class="barra"><i style="width:' + pct + '%"></i></div><div class="nodos">';
+      if (cerrado) h += '<div class="candado">🔒 Se abre al terminar el mundo anterior' + (ant ? ' («' + esc(ant) + '»)' : '') + '</div>';
+      lista.forEach(function (n, i) {
         var cl = prog.hechos[n.id] ? 'hecho' : !desbloqueado(n) ? 'bloq' : n === actual ? 'actual' : '';
-        var est = prog.estrellas[n.id] ? '⭐'.repeat(prog.estrellas[n.id]) : '';
-        h += '<button class="nodo ' + cl + '" data-id="' + n.id + '" title="' + esc(n.titulo) + '"><span class="c">' + (cl === 'bloq' ? '🔒' : prog.hechos[n.id] ? '✓' : i + 1) + '</span><span class="t">' + esc(n.titulo) + (est ? '<br>' + est : '') + '</span></button>';
+        var es = prog.estrellas[n.id] ? '⭐'.repeat(prog.estrellas[n.id]) : '';
+        h += '<button class="nodo ' + cl + '" data-id="' + n.id + '" title="' + esc(n.titulo) + '"><span class="c">' + (cl === 'bloq' ? '🔒' : prog.hechos[n.id] ? '✓' : i + 1) + '</span><span class="t">' + esc(n.titulo) + (es ? '<br>' + es : '') + '</span></button>';
       });
       h += '</div></div>';
     });
@@ -731,13 +780,9 @@
         '<div class="mundo bloq" style="--mc:#6b7f99"><div class="mundo-cab"><div class="ico">🔒</div><div><small>MUNDO ' + p.unidad + '</small><b>' + esc(p.titulo) + '</b><span>Próximamente</span></div></div><div class="nodos"><div class="proximamente">Este mundo todavía no está listo.</div></div></div>';
     });
     $('mundos').innerHTML = h;
-    var tot = NIVELES.length * 3,
-      sum = 0;
-    NIVELES.forEach(function (n) {
-      sum += prog.estrellas[n.id] || 0;
-    });
-    $('progTxt').textContent = '⭐ ' + sum + ' / ' + tot;
+    $('progTxt').textContent = rangoActual().nombre + ' · ⭐ ' + totalEstrellas() + ' / ' + NIVELES.length * 3;
     $('chkLibre').checked = !!prog.libre;
+    pintaRango();
   }
   $('mundos').addEventListener('click', function (e) {
     var b = e.target.closest('.nodo');

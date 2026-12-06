@@ -13,7 +13,17 @@ Cada nivel superado «desbloquea una tecnología» del lenguaje (variables, if, 
 |---|---|---|
 | 01 · Introducción a Java | ✅ 9 niveles | primeros pasos, variables, constantes, operadores, casting, Math, consola, Scanner |
 | 02 · Estructuras de control | ✅ 14 niveles | if, else if, switch, while, for, do-while, bucles anidados, break, continue, métodos, try/catch |
-| 03 a 08 | 🔒 pendientes | aparecen en la lista del juego con una idea de cómo serían (ver `docs/GUIA-NIVELES.md`) |
+| 03 · POO. Los objetos | ✅ 8 niveles | objetos, API (Math y String), clases propias, atributos que son objetos |
+| 04 · POO. Clases | ✅ 7 niveles | clases, static, valor/referencia, constructores, interfaces, herencia, polimorfismo |
+| 05 · Estructuras de almacenamiento | ✅ 8 niveles | arrays, matrices, Strings, regex, arrays de objetos, ArrayList/HashMap, Comparable, genéricos, enum |
+| 06 · Entrada y salida | ✅ 6 niveles | consola, File, BufferedReader/Writer, Scanner(File), excepciones de ficheros, NIO2 |
+| 07 · POO. Aspectos avanzados | ✅ 6 niveles | wrappers, excepciones (y propias), API estándar, lambdas y streams, Comparator |
+| 08 · Bases de datos | ✅ 5 niveles | JDBC, executeUpdate/executeQuery, PreparedStatement, SQLException, patrón DAO (simulador SQL en memoria) |
+| 09 · BD OO y NoSQL | 🔒 pendiente | el enlace de los apuntes todavía no tiene contenido |
+
+Los mundos se van **desbloqueando** al terminar el anterior; hay estrellas por nivel, medallas por mundo y rangos
+(de «Becario» a «Maestro de Java»). Las Unidades 4 a 8 son programas de varias clases que escriben por consola.
+Las soluciones de las Unidades 1 a 7 se comprueban contra Java de verdad con `node test/java-real.js` (hace falta un JDK).
 
 ## Cómo instalarlo (para los alumnos)
 

@@ -66,9 +66,15 @@ node test/verificar.js
 ```
 Prueba que la solución de cada nivel lo supera y que el código inicial no (si ya lo superase, el nivel no tendría gracia).
 
-## Activar una unidad nueva (3, 4, 5…)
+Si tienes un JDK instalado, `node test/java-real.js` compila cada solución con `javac` y comprueba que Java de verdad escribe lo mismo que espera el nivel (los niveles con `sinJavaReal: true`, los de bases de datos, se saltan porque el JDK no trae driver).
 
-1. Copia `unidad-02.js` como `unidad-03.js` y escribe sus niveles.
-2. En `src/index.html` añade `<script src="js/niveles/unidad-03.js"></script>` debajo del de la unidad 02.
-3. Quita esa unidad de la lista de `src/js/niveles/pendientes.js`.
-4. Si usa algo que el intérprete aún no sabe (arrays, ficheros…), hay que ampliar `src/js/interprete-java.js` antes.
+## Niveles de varias clases (Unidades 4 a 8)
+
+Se escriben con `consola({...})` y `L([...líneas...])` (ver el final de `comun.js`): el programa es un fichero con varias clases y el nivel solo comprueba la consola.
+
+## Activar una unidad nueva (9…)
+
+1. Copia `unidad-08.js` como `unidad-09.js` y escribe sus niveles.
+2. En `src/index.html` añade `<script src="js/niveles/unidad-09.js"></script>`.
+3. Añade su mundo en `MUNDOS` y las frases de los clientes en `DIALOGOS` (`niveles/dialogos.js`) y quita la unidad de `pendientes.js`.
+4. Si usa algo que el intérprete aún no sabe, hay que ampliar `src/js/interprete-java.js` antes y probarlo con `node test/java-real.js`.
