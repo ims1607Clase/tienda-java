@@ -6,7 +6,6 @@
    «idea» es solo una propuesta de cómo podría ser el juego en esa unidad.
    ============================================================ */
 var PENDIENTES = [
-  { unidad: 3, titulo: 'POO. Los objetos', idea: 'Manejar varios robots a la vez: cada robot es un objeto con su estado.' },
   { unidad: 4, titulo: 'POO. Clases', idea: 'Escribir tú la clase Robot (atributos y métodos) y fabricar robots con ella.' },
   { unidad: 5, titulo: 'Estructuras de almacenamiento', idea: 'Guardar la ruta o el inventario en arrays y colecciones.' },
   { unidad: 6, titulo: 'Entrada y salida de información', idea: 'Guardar y cargar la partida con ficheros.' },

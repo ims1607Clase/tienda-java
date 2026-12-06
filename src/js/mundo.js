@@ -28,6 +28,7 @@
     3: { nombre: 'refresco', icono: '🥤', precio: 3, estante: 'r' },
     4: { nombre: 'calabaza', icono: '🎃', precio: 4, estante: 'c' }
   };
+  var NOMBRES = ['Lucía', 'Marcos', 'Elena', 'Pablo', 'Carmen', 'Iván', 'Sofía', 'Diego'];
   var ESTANTE_A_PRODUCTO = { t: 1, p: 2, r: 3, c: 4 };
 
   /* Símbolos del mapa:
@@ -214,11 +215,27 @@
       },
       getDinero: function () {
         return est.dinero;
+      },
+      /* Solo para los niveles de objetos (Unidad 3): devuelven un String o un precio */
+      nombreCliente: function (a, it) {
+        if (!pedidoActual(est)) it.jthrow('IllegalStateException', 'No hay ningún cliente esperando en la caja');
+        return NOMBRES[(est.cli + (caso.nombreInicial || 0)) % NOMBRES.length];
+      },
+      nombreProducto: function (a, it) {
+        if (!PRODUCTOS[a[0]]) it.jthrow('IllegalArgumentException', 'No existe el producto número ' + a[0]);
+        return PRODUCTOS[a[0]].nombre;
+      },
+      precio: function (a, it) {
+        if (!PRODUCTOS[a[0]]) it.jthrow('IllegalArgumentException', 'No existe el producto número ' + a[0]);
+        return PRODUCTOS[a[0]].precio;
       }
     };
 
+    /* Unidades 1 y 2: órdenes sueltas (mover();). Unidad 3 en adelante (objetos): un objeto Robot (robot.mover();). */
+    var modo = opciones.objetos ? { clases: { Robot: { metodos: natives } } } : { natives: natives };
     var res = JavaI.run(codigo, {
-      natives: natives,
+      natives: modo.natives,
+      clases: modo.clases,
       input: caso.entrada || '',
       ea: true,
       maxSteps: opciones.maxSteps || 400000

@@ -18,10 +18,12 @@
     "productName": "Tienda Java",
     "files": [
       "main.js",
-      "src/**/*"
+      "src/**/*",
+      "build/icon.png"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": true,

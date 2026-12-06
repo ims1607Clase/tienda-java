@@ -37,7 +37,11 @@
           </select>
         </label>
       </div>
-      <canvas id="lienzo" width="720" height="260" aria-label="Campo del robot"></canvas>
+      <div id="escena3d" aria-label="Tienda en 3D">
+        <div id="burbuja"></div>
+        <div id="flotantes"></div>
+      </div>
+      <canvas id="lienzo" width="720" height="260" aria-label="Campo del robot" hidden></canvas>
       <div class="hud" id="hud"></div>
     </section>
 
@@ -63,11 +67,14 @@
 </div>
 
 <script src="js/interprete-java.js"></script>
+<script src="js/vendor/three.min.js"></script>
 <script src="js/mundo.js"></script>
+<script src="js/escena.js"></script>
 <script src="js/evaluador.js"></script>
 <script src="js/niveles/comun.js"></script>
 <script src="js/niveles/unidad-01.js"></script>
 <script src="js/niveles/unidad-02.js"></script>
+<script src="js/niveles/unidad-03.js"></script>
 <script src="js/niveles/pendientes.js"></script>
 <script src="js/juego.js"></script>
 </body>

@@ -117,6 +117,11 @@
   /* ---------- 4. Campo (dibujo en canvas) ---------- */
   var lienzo = $('lienzo'),
     cx = lienzo.getContext('2d');
+  var es3d = Escena.iniciar($('escena3d'), $('burbuja'), $('flotantes'));
+  if (!es3d) {
+    $('escena3d').style.display = 'none';
+    lienzo.hidden = false;
+  }
   var EMOJI = 'Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji, sans-serif';
 
   var CARAS = ['🧑', '👩', '👨', '👵', '👴', '🧒', '🧔', '👱'];
@@ -309,7 +314,7 @@
   }
 
   window.addEventListener('resize', function () {
-    if (vista) dibujar(vista);
+    if (vista && !es3d) dibujar(vista);
   });
 
   /* ---------- 5. Ejecución y animación ---------- */
@@ -336,9 +341,10 @@
       evento: ''
     };
   }
-  function mostrar(f) {
+  function mostrar(f, dur) {
     vista = f;
-    dibujar(f);
+    if (es3d) Escena.ir(f, dur || 0);
+    else dibujar(f);
     pintarHud(f);
   }
 
@@ -382,7 +388,12 @@
     parar();
     marcarLinea(0);
     var caso = nivel.casos[casoVista];
-    mostrar(fotoInicial(caso));
+    var ini = fotoInicial(caso);
+    if (es3d) {
+      Escena.pedidos(caso.clientes || []);
+      Escena.cargar(ini.grid, (caso.clientes || []).length, ini);
+    }
+    mostrar(ini);
     var c = evaluacion && evaluacion.corridas[casoVista];
     pintarConsola(c);
     if (!c) return;
@@ -397,7 +408,7 @@
           return;
         }
         var f = frames[i++];
-        mostrar(f);
+        mostrar(f, +$('velocidad').value * 0.9);
         marcarLinea(f.linea || 0);
       },
       +$('velocidad').value

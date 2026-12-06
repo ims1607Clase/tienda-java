@@ -12,6 +12,7 @@ function crearVentana() {
     minWidth: 1000,
     minHeight: 640,
     title: 'Tienda Java',
+    icon: path.join(__dirname, 'build', 'icon.png'),
     backgroundColor: '#101a16',
     webPreferences: { contextIsolation: true, nodeIntegration: false }
   });

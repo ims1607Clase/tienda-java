@@ -1091,7 +1091,10 @@
   };
 
   I.getClass = function (name) {
-    return this.classes[name] || BUILTIN[name] || null;
+    var c = this.classes[name] || BUILTIN[name] || null;
+    if (!c && this.opts.clases && this.opts.clases[name])
+      c = this.classes[name] = { name: name, parent: null, fields: [], methods: [], ctors: [], line: 0, nativa: true };
+    return c;
   };
   I.isSub = function (cn, target) {
     while (cn) {
@@ -1878,6 +1881,9 @@
     if (n.cls === 'Scanner') return { t: 'scanner', s: this.scanner };
     if (n.cls === 'String') return Sv(args.length ? this.toStr(args[0]) : '');
     if (n.cls === 'Object') return { t: 'obj', cls: 'Object', f: {} };
+    /* Clases propias de un juego o simulador (p. ej. Robot): opts.clases = { Robot: { metodos: { mover: function (args, it, linea, valores) {...} } } } */
+    if (this.opts.clases && this.opts.clases[n.cls] && (this.getClass(n.cls) || {}).nativa)
+      return { t: 'obj', cls: n.cls, f: {}, nat: true };
     return this.instantiate(n.cls, args, n.line);
   };
 
@@ -2190,6 +2196,22 @@
   };
 
   I.callObj = function (o, name, args, line) {
+    if (o.nat) {
+      var met = this.opts.clases[o.cls].metodos[name];
+      if (!met) this.cerr(line, 'la clase ' + o.cls + ' no tiene el método ' + name + '(...)');
+      var rv = met(
+        args.map(function (a) {
+          return a.v;
+        }),
+        this,
+        line,
+        args
+      );
+      if (typeof rv === 'boolean') return Bv(rv);
+      if (typeof rv === 'number') return Iv(rv);
+      if (typeof rv === 'string') return Sv(rv);
+      return NULL;
+    }
     var m = this.findMethod(o.cls, name, args.length);
     if (m) return this.callMethod(m.cls.name, m.m, o, args, line);
     if (this.isSub(o.cls, 'Throwable')) {
