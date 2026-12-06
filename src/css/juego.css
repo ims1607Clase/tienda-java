@@ -1,0 +1,490 @@
+/* ============================================================
+   Estilos de Tienda Java
+   Los colores están en :root: cámbialos ahí y se cambian en todo el juego.
+   ============================================================ */
+:root {
+  --bg: #101a16;
+  --panel: #17251f;
+  --panel2: #1d2f27;
+  --line: #2b4338;
+  --ink: #e8f1ec;
+  --muted: #9ab3a6;
+  --accent: #ffb454;
+  --accent-ink: #2a1a00;
+  --ok: #55d68a;
+  --bad: #ff7b72;
+  --code-bg: #0b1310;
+  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, Menlo, monospace;
+  --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 var(--sans);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+button,
+select {
+  font: inherit;
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0.05em 0.35em;
+  color: #ffd9a0;
+}
+pre {
+  margin: 0;
+}
+
+/* ---- cabecera ---- */
+.top {
+  background-image: linear-gradient(90deg, rgba(255, 180, 84, 0.14), transparent 55%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.logo b {
+  font-size: 1.15rem;
+}
+.logo span {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin-left: 0.5rem;
+}
+.prog {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.prog-bar {
+  width: 160px;
+  height: 8px;
+  background: var(--code-bg);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.prog-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--ok);
+  transition: width 0.4s;
+}
+
+/* ---- estructura ---- */
+.app {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 230px 360px 1fr;
+}
+.lista,
+.mision,
+.juego {
+  min-height: 0;
+  overflow-y: auto;
+}
+.lista {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 0.6rem;
+}
+.mision {
+  padding: 1rem 1.1rem;
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+}
+.juego {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.8rem;
+}
+
+/* ---- lista de niveles ---- */
+.unidad {
+  margin-bottom: 0.8rem;
+}
+.unidad h3 {
+  margin: 0.2rem 0.3rem 0.35rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.nivel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.4rem 0.55rem;
+  margin-bottom: 2px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+.nivel:hover {
+  background: var(--panel2);
+}
+.nivel.act {
+  background: var(--panel2);
+  border-color: var(--accent);
+}
+.nivel .n {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--code-bg);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.nivel.hecho .n {
+  background: var(--ok);
+  color: #06210f;
+}
+.nivel.bloq {
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+/* ---- misión ---- */
+.mision h2 {
+  margin: 0.2rem 0 0.1rem;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+.apartado {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.mision p {
+  margin: 0.55rem 0;
+}
+.mision pre {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  font: 0.85rem/1.5 var(--mono);
+  overflow-x: auto;
+}
+.objetivo {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem;
+  margin: 0.9rem 0;
+}
+.objetivo b.t {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.2rem;
+}
+.pistas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+.pista {
+  background: var(--panel2);
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.9rem;
+}
+.mision details {
+  margin: 0.6rem 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.4rem 0.8rem;
+}
+.mision summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--muted);
+}
+.mision details ul {
+  margin: 0.4rem 0;
+  padding-left: 1.1rem;
+  font-size: 0.88rem;
+}
+.mision details li {
+  margin: 0.15rem 0;
+}
+.pend {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+}
+
+/* ---- campo ---- */
+.campo {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.6rem;
+}
+.barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+.tabs {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+.tab {
+  background: var(--code-bg);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.tab.act {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.tab.ok::after {
+  content: ' ✓';
+  color: var(--ok);
+}
+.tab.mal::after {
+  content: ' ✗';
+  color: var(--bad);
+}
+.vel {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.vel select {
+  background: var(--code-bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.15rem 0.3rem;
+}
+#lienzo {
+  display: block;
+  width: 100%;
+  height: 250px;
+  background: #cdbd96;
+  border-radius: 8px;
+}
+.hud {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  display: flex;
+  gap: 1rem;
+}
+
+/* ---- editor ---- */
+.codigo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  min-height: 0;
+}
+.ed {
+  display: flex;
+  flex: 1;
+  min-height: 170px;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  font: 14px/1.55 var(--mono);
+}
+.gut {
+  flex: none;
+  width: 3rem;
+  padding: 0.7rem 0.5rem 0.7rem 0;
+  text-align: right;
+  color: #547063;
+  overflow: hidden;
+  user-select: none;
+  border-right: 1px solid var(--line);
+}
+.gut .lin {
+  display: block;
+}
+.gut .lin.act {
+  color: var(--accent);
+  background: rgba(255, 180, 84, 0.15);
+  font-weight: 700;
+}
+.wrap {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+}
+.hl,
+.wrap textarea {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  font: inherit;
+  line-height: inherit;
+  white-space: pre;
+  tab-size: 4;
+}
+.hl {
+  display: block;
+  min-width: 100%;
+  min-height: 100%;
+  color: #dbe8e1;
+  pointer-events: none;
+}
+.wrap textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: transparent;
+  caret-color: #fff;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+}
+.hl .k {
+  color: #ff9c6e;
+}
+.hl .s {
+  color: #a5d6a7;
+}
+.hl .c {
+  color: #6f8f80;
+  font-style: italic;
+}
+.hl .n {
+  color: #79c0ff;
+}
+.acciones {
+  flex: none;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.espacio {
+  flex: 1;
+}
+.btn {
+  background: var(--panel2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+}
+.btn:hover {
+  border-color: var(--accent);
+}
+.btn.primario {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.btn[hidden] {
+  display: none;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.resultado {
+  flex: none;
+  min-height: 1.4rem;
+  font-weight: 600;
+  padding: 0.5rem 0.8rem;
+  border-radius: 9px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.resultado.ok {
+  color: #06210f;
+  background: var(--ok);
+  border-color: var(--ok);
+}
+.resultado.mal {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.consola {
+  flex: none;
+  min-height: 64px;
+  max-height: 110px;
+  overflow: auto;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.5rem 0.8rem;
+  font: 13px/1.5 var(--mono);
+  color: #cfe3d8;
+  white-space: pre-wrap;
+}
+.consola .e {
+  color: var(--bad);
+}
+
+@media (max-width: 1100px) {
+  .app {
+    grid-template-columns: 200px 1fr;
+  }
+  .juego {
+    grid-column: 1 / -1;
+  }
+  .app {
+    overflow-y: auto;
+  }
+  body {
+    overflow: auto;
+  }
+}

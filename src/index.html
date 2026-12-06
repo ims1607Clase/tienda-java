@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tienda Java · Aprende a programar</title>
+  <link rel="stylesheet" href="css/juego.css">
+</head>
+<body>
+<!-- ============ Cabecera ============ -->
+<header class="top">
+  <div class="logo">🛒 <b>Tienda Java</b> <span>Programación · 1º DAM</span></div>
+  <div class="prog" title="Niveles superados">
+    <div class="prog-bar"><i id="progBar"></i></div>
+    <span id="progTxt">0 / 0 niveles</span>
+  </div>
+</header>
+
+<div class="app">
+  <!-- ============ Lista de niveles ============ -->
+  <nav class="lista" id="lista" aria-label="Niveles"></nav>
+
+  <!-- ============ Misión (teoría, objetivo, pistas) ============ -->
+  <aside class="mision" id="mision" aria-label="Misión"></aside>
+
+  <!-- ============ Campo + editor + consola ============ -->
+  <main class="juego">
+    <section class="campo">
+      <div class="barra">
+        <div class="tabs" id="tabsCaso"></div>
+        <label class="vel">Velocidad
+          <select id="velocidad">
+            <option value="700">Lenta</option>
+            <option value="350" selected>Normal</option>
+            <option value="120">Rápida</option>
+            <option value="30">Muy rápida</option>
+          </select>
+        </label>
+      </div>
+      <canvas id="lienzo" width="720" height="260" aria-label="Campo del robot"></canvas>
+      <div class="hud" id="hud"></div>
+    </section>
+
+    <section class="codigo">
+      <div class="ed" id="ed">
+        <pre class="gut" id="gut" aria-hidden="true"></pre>
+        <div class="wrap" id="wrap">
+          <pre class="hl" id="hl" aria-hidden="true"></pre>
+          <textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código Java"></textarea>
+        </div>
+      </div>
+      <div class="acciones">
+        <button class="btn primario" id="btnRun" title="Ctrl + Enter">▶ Ejecutar</button>
+        <button class="btn" id="btnStop">■ Parar</button>
+        <button class="btn" id="btnReset">↺ Código inicial</button>
+        <span class="espacio"></span>
+        <button class="btn" id="btnSig" hidden>Siguiente nivel ▶</button>
+      </div>
+      <div class="resultado" id="resultado" role="status"></div>
+      <pre class="consola" id="consola" aria-label="Consola"></pre>
+    </section>
+  </main>
+</div>
+
+<script src="js/interprete-java.js"></script>
+<script src="js/mundo.js"></script>
+<script src="js/evaluador.js"></script>
+<script src="js/niveles/comun.js"></script>
+<script src="js/niveles/unidad-01.js"></script>
+<script src="js/niveles/unidad-02.js"></script>
+<script src="js/niveles/pendientes.js"></script>
+<script src="js/juego.js"></script>
+</body>
+</html>

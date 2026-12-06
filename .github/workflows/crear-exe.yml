@@ -1,0 +1,33 @@
+# Crea el INSTALADOR para Windows (Tienda-Java-Instalador.exe) en los servidores de GitHub.
+#
+# Cómo usarlo:
+#   1. En GitHub: pestaña "Actions" -> "Crear instalador de Windows" -> "Run workflow".
+#   2. Cuando termine (unos 3-5 minutos), entra en la ejecución y descarga el archivo desde "Artifacts".
+#   3. Para dárselo a los compañeros: crea un "Release" en GitHub y sube ahí el instalador,
+#      o sube una etiqueta (tag) que empiece por "v" (por ejemplo v1.0) y se publica solo.
+name: Crear instalador de Windows
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run verificar
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tienda-Java-Instalador
+          path: dist/Tienda-Java-Instalador.exe
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: dist/Tienda-Java-Instalador.exe
