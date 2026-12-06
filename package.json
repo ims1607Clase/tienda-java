@@ -1,6 +1,6 @@
 {
   "name": "java-quest",
-  "productName": "Java Quest",
+  "productName": "Reino del Código",
   "version": "1.0.0",
   "description": "Aventura RPG para aprender Java y mejorar la lógica de programación (Programación 1º DAM)",
   "main": "main.js",
@@ -16,7 +16,7 @@
   },
   "build": {
     "appId": "es.dam.javaquest",
-    "productName": "Java Quest",
+    "productName": "Reino del Código",
     "files": [
       "main.js",
       "src/**/*",
@@ -31,7 +31,7 @@
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Java Quest"
+      "shortcutName": "Reino del Código"
     },
     "artifactName": "Java-Quest-Instalador.exe",
     "publish": [

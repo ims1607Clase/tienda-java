@@ -51,7 +51,7 @@ En GitHub: pestaña **Actions → Crear instalador de Windows → Run workflow**
 ## Actualizaciones automáticas
 
 Cada vez que se sube un cambio a `main`, GitHub Actions crea el instalador y lo publica como una versión nueva en **Releases** (1.0.N).
-El juego instalado busca versiones nuevas al arrancar (y cada media hora), las descarga solo y pregunta si reiniciar; si dices «Más tarde», se instala al cerrar.
+El juego instalado busca versiones nuevas una sola vez al abrirse, las descarga solo y pregunta si reiniciar; si dices «Más tarde», se instala al cerrar.
 Para los compañeros: el instalador está en la pestaña **Releases** (la última versión). Solo hay que instalarlo una vez.
 
 ## Apuntes
