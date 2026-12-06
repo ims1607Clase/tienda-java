@@ -6,13 +6,14 @@
   'use strict';
   var P = Retos.panel, el = P.el, esc = P.esc, boton = P.boton;
   var cfg = { hud: function () {}, cerrar: function () {} };
-  var VERSION_NOVEDADES = '2';
+  var VERSION_NOVEDADES = '3';
   var NOVEDADES = [
     '📚 Apuntes con aspecto de web: índice, buscador, código coloreado y botones para practicar.',
     '🧩 Más variantes de ejercicios (no se repiten hasta verlas todas) y explicación después de cada respuesta.',
     '🏰 Mapas nuevos: Villa Main es una fortaleza y los personajes se pasean por ella.',
     '⌨ Editor de código con colores, números de línea, autocierre y atajos (escribe sout, for, if… y pulsa Tab).',
     '🛒 Mercader: gasta tus monedas en pociones, pergaminos y sombreros.',
+    '🔔 Avisos de actualización dentro del juego (¡si lees esto, funciona!).',
     '🏆 Clasificación con tarjetas de compañeros, copia de seguridad de la partida, mando y pantalla completa (F11).'
   ];
   var TIENDA = [
