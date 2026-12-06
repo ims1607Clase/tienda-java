@@ -6,7 +6,7 @@
   'use strict';
   var P = Retos.panel, el = P.el, esc = P.esc, boton = P.boton;
   var cfg = { hud: function () {}, cerrar: function () {} };
-  var VERSION_NOVEDADES = '3';
+  var VERSION_NOVEDADES = '4';
   var NOVEDADES = [
     '📚 Apuntes con aspecto de web: índice, buscador, código coloreado y botones para practicar.',
     '🧩 Más variantes de ejercicios (no se repiten hasta verlas todas) y explicación después de cada respuesta.',
@@ -14,7 +14,9 @@
     '⌨ Editor de código con colores, números de línea, autocierre y atajos (escribe sout, for, if… y pulsa Tab).',
     '🛒 Mercader: gasta tus monedas en pociones, pergaminos y sombreros.',
     '🔔 Avisos de actualización dentro del juego (¡si lees esto, funciona!).',
-    '🏆 Clasificación con tarjetas de compañeros, copia de seguridad de la partida, mando y pantalla completa (F11).'
+    '🏆 Clasificación con tarjetas de compañeros, copia de seguridad de la partida, mando y pantalla completa (F11).',
+    '🛡 Clasificación renovada con podio: las tarjetas y las copias de seguridad llevan sello y no se pueden editar.',
+    '📋 Menú de pausa nuevo con tu perfil y accesos en cuadrícula.'
   ];
   var TIENDA = [
     { id: 'pocion', ico: '🧪', nombre: 'Poción de vida', desc: 'Un corazón extra en tu próximo combate contra un jefe.', precio: 25, tipo: 'inv' },
@@ -50,51 +52,78 @@
     pinta();
   }
 
-  /* ---------- clasificación por tarjetas ---------- */
+  /* ---------- clasificación por tarjetas firmadas ---------- */
+  function limpiaNombre(n) { return String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 14) || 'Aprendiz'; }
   function miTarjeta() {
+    if (!Estado.integra()) return null;
     var S = Estado.get(), n = Estado.nivelXP(S.xp);
-    var o = { n: S.nombre, nv: n.nivel, xp: S.xp, m: Estado.contarHechos(), j: Estado.contarJefes(), r: Estado.racha() };
-    return 'JQ1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+    var p = btoa(unescape(encodeURIComponent(JSON.stringify({ n: limpiaNombre(S.nombre), nv: n.nivel, xp: S.xp | 0, m: Estado.contarHechos(), j: Estado.contarJefes(), r: Estado.racha(), t: Date.now() }))));
+    return 'JQ2:' + p + '.' + Firma.firmar(p);
   }
+  /* devuelve el jugador si la tarjeta es auténtica y coherente; si no, null */
   function leerTarjeta(t) {
-    try { var m = t.trim().match(/JQ1:([A-Za-z0-9+/=]+)/); if (!m) return null; var o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); return typeof o.n === 'string' && isFinite(o.xp) ? { n: o.n.slice(0, 14), nv: +o.nv | 0, xp: +o.xp | 0, m: +o.m | 0, j: +o.j | 0, r: +o.r | 0 } : null; } catch (e) { return null; }
+    try {
+      var m = String(t).trim().match(/^JQ2:([A-Za-z0-9+/=]+)\.([0-9a-f]{32})$/); if (!m || !Firma.valida(m[1], m[2])) return null;
+      var o = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+      if (typeof o.n !== 'string' || !(o.xp >= 0 && o.xp < 1e6) || !(o.m >= 0 && o.m <= 63) || !(o.j >= 0 && o.j <= 8) || !(o.r >= 0 && o.r <= 400)) return null;
+      if (Estado.nivelXP(o.xp).nivel !== o.nv) return null;
+      return { n: limpiaNombre(o.n), nv: o.nv | 0, xp: o.xp | 0, m: o.m | 0, j: o.j | 0, r: o.r | 0, t: +o.t || 0, raw: String(t).trim() };
+    } catch (e) { return null; }
   }
   function clasificacion(volver) {
     P.abrir(); Motor.bloquear(true);
-    function pinta(aviso) {
-      var S = Estado.get(); S.amigos = S.amigos || [];
-      var est = P.estructura('🏆 Clasificación de compañeros', null), n = Estado.nivelXP(S.xp);
-      est.cuerpo.appendChild(el('div', 'sub-q', 'No hay servidor: os pasáis la <b>tarjeta</b> de progreso por el chat y la pegáis aquí. Se ordena por experiencia.'));
-      var filas = S.amigos.map(function (a) { return { n: a.n, nv: a.nv, xp: a.xp, m: a.m, j: a.j, r: a.r, yo: false, amigo: a }; });
-      filas.push({ n: S.nombre + ' (tú)', nv: n.nivel, xp: S.xp, m: Estado.contarHechos(), j: Estado.contarJefes(), r: Estado.racha(), yo: true });
+    function pinta(msg, ok) {
+      var S = Estado.get(), integra = Estado.integra(), n = Estado.nivelXP(S.xp);
+      /* solo se guardan tarjetas (texto firmado); cada vez se vuelven a verificar y las alteradas desaparecen */
+      S.amigos = (S.amigos || []).filter(function (x) { return typeof x === 'string'; });
+      var amigos = S.amigos.map(leerTarjeta).filter(Boolean);
+      S.amigos = amigos.map(function (a) { return a.raw; });
+      var est = P.estructura('🏆 Clasificación de compañeros', null);
+      est.cuerpo.appendChild(el('div', 'sub-q', 'Se ordena por experiencia. Cada tarjeta lleva un <b>sello</b>: si alguien la edita a mano, deja de valer.'));
+      var filas = amigos.map(function (a) { return { n: a.n, nv: a.nv, xp: a.xp, m: a.m, j: a.j, r: a.r, yo: false }; });
+      if (integra) filas.push({ n: limpiaNombre(S.nombre), nv: n.nivel, xp: S.xp, m: Estado.contarHechos(), j: Estado.contarJefes(), r: Estado.racha(), yo: true });
       filas.sort(function (a, b) { return b.xp - a.xp; });
-      var t = el('table'); t.style.cssText = 'width:100%;border-collapse:collapse;margin:10px 0;font-size:15px';
-      t.innerHTML = '<tr style="color:#ffd43b;text-align:left"><th>#</th><th>Jugador</th><th>Nv</th><th>XP</th><th>Misiones</th><th>Jefes</th><th>🔥</th><th></th></tr>';
+      if (filas.length >= 2) {
+        var pod = el('div', 'cl-podio');
+        [1, 0, 2].forEach(function (i) { var f = filas[i]; if (!f) return; var d = el('div', 'cl-pod p' + (i + 1)); d.innerHTML = '<div class="med">' + ['🥇', '🥈', '🥉'][i] + '</div><b>' + esc(f.n) + (f.yo ? ' (tú)' : '') + '</b><small>Nv ' + f.nv + ' · ' + f.xp + ' XP</small>'; pod.appendChild(d); });
+        est.cuerpo.appendChild(pod);
+      }
+      var tab = el('div'); tab.innerHTML = '<div class="cl-fila cab"><span>#</span><span>Jugador</span><span>Nv</span><span>XP</span><span>Misión</span><span>Jefes</span><span>🔥</span><span></span></div>';
       filas.forEach(function (f, i) {
-        var tr = el('tr'); tr.style.cssText = 'border-top:1px solid #3a3170;' + (f.yo ? 'background:rgba(255,212,59,.15);font-weight:700' : '');
-        tr.innerHTML = '<td>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</td><td>' + esc(f.n) + '</td><td>' + f.nv + '</td><td>' + f.xp + '</td><td>' + f.m + '/63</td><td>' + f.j + '/8</td><td>' + f.r + '</td>';
-        var td = el('td'); if (!f.yo) { var x = el('button', 'btn', '✕'); x.style.padding = '2px 8px'; x.onclick = function () { S.amigos.splice(S.amigos.indexOf(f.amigo), 1); Estado.guardar(); pinta(); }; td.appendChild(x); } tr.appendChild(td); t.appendChild(tr);
+        var r = el('div', 'cl-fila' + (f.yo ? ' yo' : ''));
+        r.innerHTML = '<span>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</span><span class="nom">' + esc(f.n) + (f.yo ? ' (tú)' : '') + '</span><span>' + f.nv + '</span><span>' + f.xp + '</span><span>' + f.m + '/63</span><span>' + f.j + '/8</span><span>' + f.r + '</span>';
+        var td = el('span'); if (!f.yo) { var x = el('button', 'btn-mini', '✕'); x.style.cssText = 'width:26px;height:24px;font-size:12px'; x.title = 'Quitar'; x.onclick = function () { S.amigos = S.amigos.filter(function (_, k) { return k !== amigos.findIndex(function (a) { return a.n === f.n; }); }); Estado.guardar(); pinta(); }; td.appendChild(x); } r.appendChild(td); tab.appendChild(r);
       });
-      est.cuerpo.appendChild(t);
-      var ta = el('textarea'); ta.placeholder = 'Pega aquí la tarjeta de un compañero (empieza por JQ1:)'; ta.style.cssText = 'width:100%;height:60px;background:#120c28;color:#fff;border:2px solid #4a3d99;border-radius:8px;padding:8px;font-size:13px;resize:none';
-      ta.addEventListener('keydown', function (e) { e.stopPropagation(); }); ta.addEventListener('keyup', function (e) { e.stopPropagation(); });
-      est.cuerpo.appendChild(ta);
-      if (aviso) est.cuerpo.appendChild(el('div', 'sub-q', aviso));
-      est.pie.appendChild(boton('📋 Copiar mi tarjeta', '', function (b) { try { navigator.clipboard.writeText(miTarjeta()); b.textContent = '¡Copiada!'; } catch (e) { ta.value = miTarjeta(); ta.select(); } }));
+      est.cuerpo.appendChild(tab);
+      if (!integra) est.cuerpo.appendChild(el('div', 'cl-msg mal', '⚠ Tu partida se ha modificado fuera del juego, así que no puedes aparecer en la clasificación ni compartir tarjeta.'));
+      var caja = el('div', 'cl-caja');
+      caja.appendChild(el('div', 'sub-q', 'Pega aquí la tarjeta de un compañero (empieza por <b>JQ2:</b>)'));
+      var ta = el('textarea'); ta.addEventListener('keydown', function (e) { e.stopPropagation(); }); ta.addEventListener('keyup', function (e) { e.stopPropagation(); });
+      caja.appendChild(ta);
+      if (msg) caja.appendChild(el('div', 'cl-msg ' + (ok ? 'bien' : 'mal'), msg));
+      est.cuerpo.appendChild(caja);
+      var cp = boton('📋 Copiar mi tarjeta', '', function (b) { var t = miTarjeta(); if (!t) return; try { navigator.clipboard.writeText(t); b.textContent = '✔ ¡Copiada!'; } catch (e) { ta.value = t; ta.select(); } });
+      if (!integra) cp.disabled = true;
+      est.pie.appendChild(cp);
       est.pie.appendChild(boton('➕ Añadir tarjeta', '', function () {
-        var a = leerTarjeta(ta.value); if (!a) return pinta('Esa tarjeta no es válida.');
-        var k = S.amigos.filter(function (x) { return x.n === a.n; })[0]; if (k) S.amigos[S.amigos.indexOf(k)] = a; else S.amigos.push(a);
-        Estado.guardar(); pinta('Añadido: ' + a.n);
+        var a = leerTarjeta(ta.value);
+        if (!a) return pinta('❌ Tarjeta no válida: está alterada, incompleta o es de una versión antigua.', false);
+        if (a.n === limpiaNombre(S.nombre) && integra) return pinta('Esa tarjeta es la tuya.', false);
+        var k = amigos.findIndex(function (x) { return x.n === a.n; });
+        if (k >= 0) { if (a.t < amigos[k].t) return pinta('Ya tienes una tarjeta más reciente de ' + a.n + '.', false); S.amigos[k] = a.raw; } else S.amigos.push(a.raw);
+        Estado.guardar(); pinta('✔ Añadido: ' + a.n, true);
       }));
       est.pie.appendChild(boton('Cerrar', 'oro', function () { Retos.cerrar(); if (volver) volver(); else Motor.bloquear(false); }));
     }
     pinta();
   }
 
-  /* ---------- copia de seguridad ---------- */
+  /* ---------- copia de seguridad (sellada) ---------- */
   function exportar() {
     Estado.guardar();
-    var blob = new Blob([localStorage.getItem('javaquest-v1') || '{}'], { type: 'application/json' });
+    if (!Estado.integra()) return alert('Tu partida está modificada: no se puede exportar una copia sellada.');
+    var datos = localStorage.getItem('javaquest-v1') || '{}';
+    var blob = new Blob([JSON.stringify({ v: 2, datos: datos, firma: Firma.firmar(datos) })], { type: 'application/json' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'reino-del-codigo-partida.json';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
@@ -104,8 +133,13 @@
       var f = i.files[0]; if (!f) return;
       var r = new FileReader();
       r.onload = function () {
-        try { var o = JSON.parse(r.result); if (!o || o.v !== 1 || typeof o.xp !== 'number') throw 0; localStorage.setItem('javaquest-v1', JSON.stringify(o)); location.reload(); }
-        catch (e) { alert('Ese archivo no es una partida válida.'); }
+        try {
+          var o = JSON.parse(r.result);
+          if (!o || o.v !== 2 || typeof o.datos !== 'string') throw 1;
+          if (!Firma.valida(o.datos, o.firma)) throw 2;
+          var d = JSON.parse(o.datos); if (!d || d.v !== 1 || typeof d.xp !== 'number') throw 3;
+          localStorage.setItem('javaquest-v1', o.datos); localStorage.setItem('javaquest-v1-f', o.firma); location.reload();
+        } catch (e) { alert(e === 2 ? 'Esa copia ha sido modificada y no se puede cargar.' : e === 1 ? 'Archivo de una versión antigua o no válido: exporta una copia nueva desde esta versión.' : 'Ese archivo no es una partida válida.'); }
         alTerminar && alTerminar();
       };
       r.readAsText(f);

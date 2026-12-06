@@ -23,10 +23,13 @@
     return { v: 1, nombre: 'Aprendiz', aspecto: { ropa: '#4263eb', sombrero: 'mago', sombreroColor: '#5a3ec8', peinado: 'corto', pelo: '#4a3320', piel: '#ffd7ad', baston: true }, hechos: {}, jefes: {}, xp: 0, monedas: 0, logros: {}, tiempo: 0, ajustes: { musica: 0.5, sonido: 0.8, general: 1, pista: 'auto', texto: 'normal', silencio: false }, tutorial: false, region: 0, nuevo: true, fallos: {}, stats: {}, racha: 0, ultimoDia: '', diaria: '', examenes: {}, depurados: 0, logica: 0, vistos: {}, inv: { pocion: 0, pergamino: 0 }, comprado: {}, amigos: [], novedades: '' };
   };
   var S = base();
+  var integra = true; /* false si la partida guardada se editó a mano */
   function cargar() {
     try {
       var t = localStorage.getItem(CLAVE);
       if (t) {
+        var f = localStorage.getItem(CLAVE + '-f');
+        integra = f ? Firma.valida(t, f) : true; /* partidas antiguas sin sello: se aceptan y se sellan al guardar */
         var o = JSON.parse(t);
         S = Object.assign(base(), o);
         S.ajustes = Object.assign(base().ajustes, o.ajustes || {});
@@ -37,13 +40,17 @@
   }
   function guardar() {
     try {
-      localStorage.setItem(CLAVE, JSON.stringify(S));
+      var t = JSON.stringify(S);
+      localStorage.setItem(CLAVE, t);
+      /* una partida manipulada sigue jugándose, pero nunca recupera un sello válido */
+      localStorage.setItem(CLAVE + '-f', integra ? Firma.firmar(t) : 'manipulada');
     } catch (e) {}
   }
   function reiniciar() {
     var aj = S.ajustes;
     S = base();
     S.ajustes = aj;
+    integra = true;
     guardar();
   }
   function nivelXP(xp) {
@@ -122,6 +129,7 @@
   root.Estado = {
     get: function () { return S; },
     cargar: cargar, guardar: guardar, reiniciar: reiniciar, nivelXP: nivelXP, dar: dar, LOGROS: LOGROS, revisarLogros: revisarLogros,
-    contarHechos: contarHechos, hoy: hoy, racha: racha, completarDiaria: completarDiaria, registrar: registrar, pendientesRepaso: pendientesRepaso, contarJefes: contarJefes, avisos: avisos
+    contarHechos: contarHechos, hoy: hoy, racha: racha, completarDiaria: completarDiaria, registrar: registrar, pendientesRepaso: pendientesRepaso, contarJefes: contarJefes, avisos: avisos,
+    integra: function () { return integra; }
   };
 })(window);

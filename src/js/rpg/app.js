@@ -360,8 +360,16 @@
   }
 
   /* ---------- Pausa ---------- */
+  function pintaPerfilPausa() {
+    var S = Estado.get(), n = Estado.nivelXP(S.xp), pc = Math.min(100, Math.round(n.actual / n.siguiente * 100));
+    var nom = String(S.nombre).replace(/[<>&]/g, '');
+    $('#pausa-perfil').innerHTML = '<div class="pp-fila"><b>' + nom + '</b><span>Nivel ' + n.nivel + '</span></div>' +
+      '<div class="pp-barra"><i style="width:' + pc + '%"></i></div><div class="pp-xp">' + n.actual + ' / ' + n.siguiente + ' XP</div>' +
+      '<div class="pp-datos"><span>🪙 ' + (S.monedas || 0) + '</span><span>📜 ' + Estado.contarHechos() + '/63</span><span>👑 ' + Estado.contarJefes() + '/8</span><span>🔥 ' + Estado.racha() + '</span></div>';
+  }
   function pausa(abrir) {
     pausaAbierta = abrir; $('#pausa').classList.toggle('oculto', !abrir);
+    if (abrir) pintaPerfilPausa();
     Motor.bloquear(abrir || dialogoAbierto);
   }
   $('#btn-menu').onclick = function () { if (enJuego && !dialogoAbierto && $('#panel').classList.contains('oculto')) pausa(!pausaAbierta); };

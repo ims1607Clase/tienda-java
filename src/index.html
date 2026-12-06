@@ -61,15 +61,19 @@
 </div>
 
 <!-- Pausa -->
-<div id="pausa" class="pantalla oculto"><div class="menu-caja">
+<div id="pausa" class="pantalla oculto"><div class="menu-caja menu-pausa">
   <h3>Pausa</h3>
-  <button class="btn grande" data-a="seguir">Seguir jugando</button>
-  <button class="btn" data-a="entreno">🧠 Entrenamiento</button>
-  <button class="btn" data-a="grimorio">📖 Grimorio</button>
-  <button class="btn" data-a="logros">🏆 Logros</button>
-  <button class="btn" data-a="clasif">👥 Clasificación</button>
-  <button class="btn" data-a="ajustes">⚙ Ajustes</button>
-  <button class="btn" data-a="titulo">Salir al título</button>
+  <div class="pausa-perfil" id="pausa-perfil"></div>
+  <button class="btn grande oro" data-a="seguir">▶ Seguir jugando</button>
+  <div class="pausa-rejilla">
+    <button class="btn pausa-op" data-a="entreno"><span>🧠</span>Entrenamiento</button>
+    <button class="btn pausa-op" data-a="grimorio"><span>📖</span>Grimorio</button>
+    <button class="btn pausa-op" data-a="logros"><span>🏆</span>Logros</button>
+    <button class="btn pausa-op" data-a="clasif"><span>🏅</span>Clasificación</button>
+    <button class="btn pausa-op" data-a="ajustes"><span>⚙️</span>Ajustes</button>
+    <button class="btn pausa-op" data-a="titulo"><span>🚪</span>Salir al título</button>
+  </div>
+  <div class="pausa-pie">Pulsa <kbd>Esc</kbd> para volver</div>
 </div></div>
 <script src="js/interprete-java.js"></script>
 <script src="js/niveles/comun.js"></script>
@@ -85,6 +89,7 @@
 <script src="js/rpg/retos-generados.js"></script>
 <script src="js/rpg/sprites.js"></script>
 <script src="js/rpg/mundos.js"></script>
+<script src="js/rpg/firma.js"></script>
 <script src="js/rpg/estado.js"></script>
 <script src="js/rpg/audio.js"></script>
 <script src="js/rpg/motor.js"></script>
