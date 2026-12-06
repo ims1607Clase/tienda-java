@@ -30,6 +30,9 @@ h1{font-size:clamp(42px,8vw,84px);line-height:1;margin:0;font-weight:700;color:v
 .btn.oro{background:linear-gradient(#ffd43b,#f59f00);border-color:#ffe98a #c77700 #a85d00 #ffe98a;color:#3a2700}
 .btn.mor{background:linear-gradient(#5a4bc0,#3f3390);border-color:#8577e6 #2c2370 #2c2370 #8577e6;color:#fff}
 .mini{margin-top:14px;font-size:14px;color:var(--suave)}
+.movil-nota{max-width:520px;margin:16px auto 0;background:rgba(26,19,56,.9);border:2px solid var(--borde);border-radius:14px;padding:12px 16px;font-size:15px;color:#e6e0ff}
+body.movil .btn.oro{background:linear-gradient(#5a4bc0,#3f3390);border-color:#8577e6 #2c2370 #2c2370 #8577e6;color:#fff;font-size:16px}
+body.movil .botones a[href^="jugar"]{background:linear-gradient(#ffd43b,#f59f00);border-color:#ffe98a #c77700 #a85d00 #ffe98a;color:#3a2700;font-size:22px;order:-1;width:100%;justify-content:center}
 .stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .stats span{background:rgba(26,19,56,.85);border:2px solid var(--borde);border-radius:999px;padding:5px 16px;font-size:15px;color:var(--suave)}
 .stats b{color:var(--oro)}
@@ -64,6 +67,7 @@ footer a{color:var(--suave)}
     <a class="btn mor" href="jugar/">▶ Jugar en el navegador</a>
   </div>
   <div class="mini">Gratis · Sin registro · Se actualiza solo</div>
+  <div class="movil-nota" id="movil-nota" hidden>📱 <b>Estás en el móvil:</b> pulsa «Jugar» y, para tenerlo como app, abre el menú del navegador y elige <b>«Añadir a pantalla de inicio»</b>. El instalador de Windows es solo para ordenador.</div>
   <div class="stats" id="stats" hidden><span>⬇ <b id="n-desc">0</b> descargas</span><span>🏷 versión <b id="n-ver">-</b></span></div>
 </header>
 
@@ -71,13 +75,13 @@ footer a{color:var(--suave)}
   <h2>Instalar es muy fácil</h2>
   <p class="lead">Tres pasos y ya estás dentro del juego.</p>
   <div class="pasos">
-    <div class="paso"><h3>Descarga</h3><p>Pulsa el botón amarillo de arriba. Se baja un archivo llamado <b>Java-Quest-Instalador.exe</b>.</p></div>
+    <div class="paso"><h3>Descarga (ordenador)</h3><p>Pulsa el botón amarillo de arriba. Se baja un archivo llamado <b>Java-Quest-Instalador.exe</b>.</p></div>
     <div class="paso"><h3>Ábrelo</h3><p>Haz doble clic sobre el archivo y espera un momento. Se crea un acceso directo en tu escritorio.</p></div>
     <div class="paso"><h3>¡A jugar!</h3><p>Abre <b>Reino del Código</b> desde el escritorio. Cuando haya novedades, el propio juego te avisará.</p></div>
   </div>
   <div class="aviso">
     <b>¿Windows dice "Windows protegió su PC"?</b> Es normal en programas nuevos y no significa que haya un virus. Pulsa <b>«Más información»</b> y después <b>«Ejecutar de todas formas»</b>. Solo hace falta la primera vez.<br>
-    ¿No quieres instalar nada? Usa <a href="jugar/"><b>Jugar en el navegador</b></a>: funciona igual en cualquier ordenador.
+    ¿No quieres instalar nada? Usa <a href="jugar/"><b>Jugar en el navegador</b></a>: funciona en ordenador, <b>móvil y tablet</b>.
   </div>
 </section>
 
@@ -114,6 +118,7 @@ footer a{color:var(--suave)}
 
 <footer>Reino del Código · hecho para practicar Programación de 1º DAM · <a href="https://github.com/ims1607Clase/tienda-java">código en GitHub</a></footer>
 <script>
+if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { document.body.classList.add('movil'); document.getElementById('movil-nota').hidden = false; }
 (function () {
   function pinta(d) {
     document.getElementById('n-desc').textContent = d.n.toLocaleString('es-ES');

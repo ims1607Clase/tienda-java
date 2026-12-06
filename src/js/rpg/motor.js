@@ -10,6 +10,7 @@
   var M = null; /* mapa actual */
   var cap = [null, null]; /* suelo prerenderizado (2 fotogramas del agua) */
   var padA = false, padS = false, padCorre = false;
+  var tacX = 0, tacY = 0, tacCorre = false; /* controles táctiles */
   var heroe = { x: 0, y: 0, dir: 'abajo', anda: false, t: 0, hoja: null };
   var teclas = {};
   var cam = { x: 0, y: 0 };
@@ -120,6 +121,7 @@
       if (teclas.ArrowRight || teclas.d || teclas.D) mx += 1;
       if (teclas.ArrowUp || teclas.w || teclas.W) my -= 1;
       if (teclas.ArrowDown || teclas.s || teclas.S) my += 1;
+      if (tacX || tacY) { mx = tacX; my = tacY; }
     }
     /* mando: palanca izquierda o cruceta; A = hablar, Start = pausa */
     try {
@@ -146,7 +148,7 @@
     heroe.anda = mx !== 0 || my !== 0;
     if (heroe.anda) {
       var l = Math.sqrt(mx * mx + my * my),
-        v = (teclas.Shift || padCorre ? 6.8 : 4.6) * dt;
+        v = (teclas.Shift || padCorre || tacCorre ? 6.8 : 4.6) * dt;
       var nx = heroe.x + (mx / l) * v,
         ny = heroe.y + (my / l) * v;
       if (libre(nx, heroe.y)) heroe.x = nx;
@@ -448,6 +450,9 @@
     mapa: function () { return M; },
     bloquear: function (b) { bloqueado = !!b; if (b) teclas = {}; },
     estaBloqueado: function () { return bloqueado; },
+    tactil: function (x, y, corre) { tacX = x; tacY = y; tacCorre = !!corre; },
+    accion: function () { if (!bloqueado && cerca && cb.interactuar) cb.interactuar(cerca); },
+    hayCerca: function () { return !!cerca && !bloqueado; },
     on: function (nombre, f) { cb[nombre] = f; },
     marcaNPC: function (f) { estadoNPC = f; },
     portalAbierto: function (f) { portalAbierto = f; },

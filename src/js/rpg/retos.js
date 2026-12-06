@@ -188,6 +188,17 @@
     });
     ta.addEventListener('keyup', function (e) { e.stopPropagation(); });
     cap.appendChild(hl); cap.appendChild(ta); w.appendChild(gut); w.appendChild(cap); pinta();
+    /* móvil: barra con los símbolos que cuesta escribir en el teclado del teléfono */
+    if (document.body.classList.contains('tactil')) setTimeout(function () {
+      if (!w.parentNode) return;
+      var bar = el('div', 'ed-simb');
+      [['⇥', '    '], ['{ }', '{}', 1], ['( )', '()', 1], ['[ ]', '[]', 1], [';', ';'], ['"', '""', 1], ['=', '='], ['<', '<'], ['>', '>'], ['+', '+'], ['-', '-'], ['*', '*'], ['/', '/'], ['!', '!'], ['&&', '&&'], ['||', '||'], ['.', '.'], [',', ',']].forEach(function (k) {
+        var b = el('button', 'ed-simb-b', k[0]); b.type = 'button';
+        b.addEventListener('pointerdown', function (e) { e.preventDefault(); ta.focus(); meter(k[1], k[2] ? 1 : undefined); });
+        bar.appendChild(b);
+      });
+      w.parentNode.insertBefore(bar, w.nextSibling);
+    }, 0);
     return w;
   }
   function tabs(ta) {
