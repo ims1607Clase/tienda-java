@@ -26,6 +26,7 @@ function crearVentana() {
   ventana.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 
+ipcMain.on('version', (e) => { e.returnValue = app.getVersion(); });
 function avisar(datos) { if (ventana && !ventana.isDestroyed()) ventana.webContents.send('actualizacion', datos); }
 
 /* Busca al abrir el juego y luego cada hora (una petición ligera a GitHub). Los avisos salen dentro del juego. */

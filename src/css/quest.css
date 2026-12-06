@@ -204,3 +204,4 @@ h2 { font-size: 30px; margin: 4px 0 30px; color: #e5deff; letter-spacing: 3px; }
 #aviso-actu.visible { transform: none; }
 #aviso-actu .actu-cab { display: flex; align-items: center; gap: 8px; color: #ffd43b; margin-bottom: 6px; } #aviso-actu canvas { width: 40px; height: 40px; image-rendering: pixelated; background: #2c2650; border-radius: 8px; }
 #aviso-actu .actu-txt { font-size: 15px; line-height: 1.45; } #aviso-actu .actu-bt { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+#titulo-version { position: absolute; right: 16px; bottom: 12px; color: #a79fd6; font-size: 14px; opacity: .8; }

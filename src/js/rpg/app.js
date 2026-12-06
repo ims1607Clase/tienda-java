@@ -307,6 +307,7 @@
     fila2.appendChild(boton('👥 Clasificación', '', function () { Retos.cerrar(); Extras.clasificacion(function () { abrirAjustes(volver); }); }));
     fila2.appendChild(boton('✨ Novedades', '', function () { Retos.cerrar(); Extras.novedades(true); }));
     est.cuerpo.appendChild(fila2);
+    est.cuerpo.appendChild(el('div', 'sub-q', '<b>Versión del juego: ' + Extras.version() + '</b>'));
     est.cuerpo.appendChild(el('div', 'sub-q', 'Exportar guarda tu partida en un archivo (para copiarla a otro PC o tenerla de copia de seguridad). F11 = pantalla completa. Se puede jugar con mando.'));
     var br = boton('🗑 Borrar partida', '', function (b) { if (b.dataset.seguro) { Estado.reiniciar(); mapas = {}; Retos.cerrar(); mostrarTitulo(); } else { b.dataset.seguro = 1; b.textContent = '¿Seguro? Pulsa otra vez'; } });
     est.cuerpo.appendChild(br);
@@ -382,6 +383,7 @@
     Motor.ponerAspecto(Estado.get().aspecto);
     Extras.init({ hud: hud });
     Entreno.init({ salir: function () { Motor.bloquear(!enJuego || dialogoAbierto); mostrarTituloRacha(); }, hud: hud });
+    var vt = document.createElement('div'); vt.id = 'titulo-version'; vt.textContent = 'v' + Extras.version(); $('#titulo').appendChild(vt);
     mostrarTitulo();
     document.addEventListener('click', function () { Audio2.init(); }, { once: true });
   }
