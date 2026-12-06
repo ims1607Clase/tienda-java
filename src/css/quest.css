@@ -38,7 +38,7 @@ code, pre, textarea, .mono { font-family: 'JetBrains Mono', Consolas, monospace;
 #aviso-cerca { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); background: rgba(20,14,44,.92); border: 2px solid var(--oro); border-radius: 12px; padding: 8px 20px; font-weight: 600; z-index: 5; pointer-events: none; animation: flota 1.2s ease-in-out infinite; }
 #aviso-cerca b { background: var(--oro); color: #3a2700; border-radius: 6px; padding: 1px 8px; margin-right: 6px; }
 @keyframes flota { 50% { transform: translateX(-50%) translateY(-4px); } }
-#toasts { position: fixed; top: 70px; right: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 30; pointer-events: none; }
+#toasts { position: fixed; top: 70px; right: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 60; pointer-events: none; }
 .toast { background: linear-gradient(#3d2f86,#2b2160); border: 2px solid var(--oro); border-radius: 12px; padding: 10px 16px; min-width: 240px; animation: entra .4s ease-out; box-shadow: 0 6px 20px #0008; }
 .toast b { color: var(--oro); display: block; }
 @keyframes entra { from { transform: translateX(60px); opacity: 0; } }
@@ -52,7 +52,7 @@ code, pre, textarea, .mono { font-family: 'JetBrains Mono', Consolas, monospace;
 #dlg-botones { display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
 
 /* panel */
-#panel { position: fixed; inset: 0; background: rgba(8,5,20,.78); display: flex; align-items: center; justify-content: center; z-index: 20; backdrop-filter: blur(3px); }
+#panel { position: fixed; inset: 0; background: rgba(8,5,20,.78); display: flex; align-items: center; justify-content: center; z-index: 50; backdrop-filter: blur(3px); }
 #panel-caja { width: min(1180px, 96vw); height: min(740px, 94vh); background: var(--fondo); border: 3px solid var(--borde); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 60px #000c; }
 .p-cab { display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: linear-gradient(#3a2e7a,#2b2160); border-bottom: 3px solid var(--borde); flex: none; }
 .p-cab h3 { margin: 0; font-size: 20px; flex: 1; }
@@ -132,3 +132,12 @@ h2 { font-size: 30px; margin: 4px 0 30px; color: #e5deff; letter-spacing: 3px; }
 .sastre { display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: start; } .sastre canvas { width: 192px; height: 288px; background: #3b4a8a; border-radius: 12px; border: 3px solid var(--borde); }
 .sastre h5 { margin: 12px 0 6px; color: var(--suave); }
 .sastre input[type=text] { font: inherit; background: #120c28; border: 2px solid #4a3d99; color: #fff; border-radius: 8px; padding: 6px 10px; user-select: text; }
+
+.pestanas { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.pestanas button { font: inherit; font-weight: 600; background: #2f2560; color: #fff; border: 2px solid #4a3d99; border-radius: 20px; padding: 4px 14px; cursor: pointer; }
+.pestanas button.sel { background: var(--oro); color: #3a2700; border-color: #fff3a0; }
+.apunte { background: var(--caja); border: 2px solid #4a3d99; border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; font-size: 17px; line-height: 1.5; }
+.apunte h4 { margin: 0 0 6px; color: var(--oro); } .apunte small { color: var(--suave); display: block; margin-bottom: 6px; }
+.apunte pre { background: #120c28; border: 2px solid #3a2e7a; border-radius: 8px; padding: 10px 12px; overflow: auto; font-size: 14px; }
+.apunte code { background: #120c28; padding: 1px 6px; border-radius: 5px; color: #ffd8a8; } .apunte pre code { background: none; padding: 0; color: #e5deff; }
+.item.practica { cursor: pointer; } .item.practica:hover { background: var(--caja2); } .item.sig { border-color: var(--oro); }

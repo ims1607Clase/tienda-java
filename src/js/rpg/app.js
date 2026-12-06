@@ -254,6 +254,43 @@
     }));
   }
 
+
+  /* ---------- Apuntes (repaso libre desde el título) ---------- */
+  function abrirApuntes(unidad) {
+    Retos.panel.abrir(); unidad = unidad || 1;
+    var est = Retos.panel.estructura('📚 Apuntes para repasar', null);
+    var p = el('div', 'pestanas');
+    for (var u = 1; u <= 8; u++) (function (u) {
+      var b = el('button', u === unidad ? 'sel' : ''); b.textContent = u + '. ' + Mundos.REGIONES[u].tema;
+      b.onclick = function () { abrirApuntes(u); }; p.appendChild(b);
+    })(u);
+    est.cuerpo.appendChild(p);
+    nivelesDe(unidad).forEach(function (n) { est.cuerpo.appendChild(el('div', 'apunte', '<h4>' + esc(n.titulo) + '</h4><small>' + esc(n.apartado) + '</small>' + n.teoria + '<div class="mision"><b class="t">Ejemplo de ejercicio</b>' + n.objetivo + '</div>')); });
+    est.pie.appendChild(boton('Volver', 'oro', function () { Retos.cerrar(); Motor.bloquear(!enJuego); }));
+  }
+
+  /* ---------- Prácticas guiadas (todo abierto, sin combates) ---------- */
+  function abrirPracticas(unidad) {
+    Retos.panel.abrir(); var S = Estado.get();
+    if (!unidad) { var sig = NIVELES.filter(function (n) { return !S.hechos[n.id]; })[0]; unidad = sig ? sig.unidad : 1; }
+    var est = Retos.panel.estructura('🧭 Prácticas guiadas', null);
+    est.cuerpo.appendChild(el('div', 'sub-q', 'Elige un tema: te guío paso a paso (lección → ejercicios → código con pistas). Aquí está todo abierto, repite lo que quieras.'));
+    var p = el('div', 'pestanas');
+    for (var u = 1; u <= 8; u++) (function (u) {
+      var b = el('button', u === unidad ? 'sel' : ''); b.textContent = u + '. ' + Mundos.REGIONES[u].tema; b.onclick = function () { abrirPracticas(u); }; p.appendChild(b);
+    })(u);
+    est.cuerpo.appendChild(p);
+    var g = el('div', 'rejilla'), marcado = false;
+    nivelesDe(unidad).forEach(function (n) {
+      var e = S.hechos[n.id] || 0, es = e ? '⭐'.repeat(e) : 'Sin hacer', sig = !e && !marcado; if (sig) marcado = true;
+      var it = el('div', 'item practica' + (e ? ' hecho' : '') + (sig ? ' sig' : ''), '<b>' + esc(n.titulo) + '</b><small>' + esc(n.apartado) + ' · ' + es + (sig ? ' · ➜ siguiente' : '') + '</small>');
+      it.onclick = function () { Audio2.sfx('clic'); Retos.mision(n, { nombre: 'Maestra Main' }, function () { hud(); abrirPracticas(unidad); }); };
+      g.appendChild(it);
+    });
+    est.cuerpo.appendChild(g);
+    est.pie.appendChild(boton('Volver', 'oro', function () { Retos.cerrar(); Motor.bloquear(!enJuego); }));
+  }
+
   /* ---------- Ajustes ---------- */
   function abrirAjustes(volver) {
     Retos.panel.abrir(); var S = Estado.get();
@@ -316,6 +353,8 @@
     empezar(true);
   };
   $('#t-continuar').onclick = function () { Audio2.init(); Audio2.sfx('clic'); empezar(false); };
+  $('#t-apuntes').onclick = function () { Audio2.init(); Audio2.sfx('clic'); abrirApuntes(); };
+  $('#t-practicas').onclick = function () { Audio2.init(); Audio2.sfx('clic'); abrirPracticas(); };
   $('#t-ajustes').onclick = function () { Audio2.init(); abrirAjustes(function () { Motor.bloquear(true); }); };
 
   /* ---------- Arranque ---------- */
