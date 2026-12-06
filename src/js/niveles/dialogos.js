@@ -12,9 +12,9 @@ var MUNDOS = {
     color: '#2fbf9b',
     icono: '🏪',
     intro: [
-      '¡Hola! Soy tu robot… bueno, <b>tú eres el robot</b> y yo soy tu voz. Hoy abrimos la tienda.',
-      'Los clientes te pedirán <b>programas</b>: una lista de instrucciones que tú obedeces <b>una detrás de otra, de arriba abajo</b>.',
-      'En este mundo solo usaremos lo de la Unidad 1: instrucciones, variables, operadores, la clase Math y la consola.'
+      '¡Hola! Soy tu robot y hoy abrimos la tienda. <b>Tú eres el cajero</b> y yo soy tu voz.',
+      'Los clientes te piden <b>programas sencillos</b> que escriben en la <b>consola</b>. Un programa es una lista de instrucciones que se ejecutan <b>una detrás de otra, de arriba abajo</b>.',
+      'En este mundo solo usaremos lo de la Unidad 1: <code>main</code>, variables, tipos de datos, operadores, la clase Math y la consola. Nada de objetos todavía.'
     ]
   },
   2: {
@@ -23,7 +23,8 @@ var MUNDOS = {
     color: '#4dabf7',
     icono: '🛒',
     intro: [
-      '¡Subimos de categoría! Ahora la tienda es un <b>supermercado</b> y hay colas de clientes.',
+      '¡Subimos de categoría! Ahora la tienda es un <b>supermercado</b> con colas de clientes y tú vas a <b>mover al robot</b>.',
+      'Te doy unas <b>órdenes ya escritas</b>: <code>mover();</code> <code>girarIzquierda();</code> <code>coger();</code> <code>entregar();</code>… Son métodos que ya vienen hechos (en el nivel 11 aprenderás a crear los tuyos). Las tienes siempre en el botón «Órdenes».',
       'Aquí usarás lo de la Unidad 1 <b>y</b> lo nuevo: decidir con <code>if</code> y <code>switch</code>, repetir con bucles, crear métodos y controlar errores.'
     ]
   },
@@ -41,15 +42,15 @@ var MUNDOS = {
 };
 
 var DIALOGOS = {
-  'u1-01': { cliente: '¡Buenas! Quiero <b>un tomate</b>. Cógelo de la estantería y tráelo a la caja. Cada instrucción acaba en <code>;</code>.' },
-  'u1-02': { cliente: 'Hoy me llevo <b>un pan y un tomate</b>. ¡Ojo! El robot hace las cosas en el orden en que las escribas.' },
-  'u1-03': { cliente: 'Necesito que <b>cuentes</b> cuántas casillas hay hasta la estantería y las guardes en una variable.' },
-  'u1-04': { cliente: 'Voy a hacer cuentas con los precios. Usa <b>constantes</b> y <b>operadores</b> para calcularlas.' },
-  'u1-05': { cliente: 'Los precios tienen decimales y yo solo quiero enteros. Pasa de <code>double</code> a <code>int</code> con un <b>casting</b>.' },
-  'u1-06': { cliente: 'Quiero que uses la <b>clase Math</b> para hacer una cuenta por mí.' },
-  'u1-07': { cliente: 'No sé qué estás haciendo… ¡<b>cuéntamelo por la consola</b>!' },
-  'u1-08': { cliente: 'Yo te digo lo que quiero <b>por teclado</b> y tú me lo preparas. Usa <code>Scanner</code>.' },
-  'u1-09': { cliente: '¡Último encargo del mundo 1! Junta <b>todo lo que has aprendido</b> para atenderme.' },
+  'u1-01': { cliente: '¡Buenas! Soy tu primer cliente. Quiero que me recibas con un <b>mensaje en la consola</b>.' },
+  'u1-02': { cliente: 'Necesito mi <b>ticket</b>, pero las líneas salen desordenadas. ¡<b>El orden importa</b>!' },
+  'u1-03': { cliente: 'Apunta lo que me llevo: guarda los productos en <b>variables</b> y cuéntamelo.' },
+  'u1-04': { cliente: 'Haz cuentas con los precios y con mis bolsas: usa <b>constantes</b> y <b>operadores</b>.' },
+  'u1-05': { cliente: 'El queso se vende por kilos con decimales y yo quiero saber cuánto pago <b>sin céntimos</b>. ¡Un <b>casting</b>!' },
+  'u1-06': { cliente: 'Soy albañil y necesito unas cuentas de matemáticas. ¿Usas la <b>clase Math</b>?' },
+  'u1-07': { cliente: 'Quiero mis precios en <b>una sola línea</b>. Usa <code>print</code> y <code>println</code>.' },
+  'u1-08': { cliente: 'Yo te digo por <b>teclado</b> cuántos tomates quiero y tú me cobras. Usa <code>Scanner</code>.' },
+  'u1-09': { cliente: '¡Último encargo del mundo 1! Junta <b>todo lo que has aprendido</b> para cobrarme el queso.' },
   'u2-01': { cliente: 'Si hay un cliente en la caja, atiéndelo. Si no… no hagas nada. Usa un <b>if</b>.' },
   'u2-08': { cliente: 'Quiero que repitas un trabajo <b>dentro de otro</b>. ¡Bucles dentro de bucles!' },
   'u2-11': { cliente: 'Estoy harto de repetir lo mismo. <b>Crea un método</b> y llámalo cuando haga falta.' },

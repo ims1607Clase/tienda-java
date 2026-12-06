@@ -18,7 +18,7 @@
     var corridas = [];
     for (var i = 0; i < nivel.casos.length; i++) {
       var caso = nivel.casos[i];
-      var r = Mundo.ejecutar(codigo, caso, { objetos: nivel.objetos });
+      var r = Mundo.ejecutar(codigo, caso, { objetos: nivel.objetos, soloConsola: nivel.soloConsola });
       var fallo = Mundo.motivoFallo(r);
       var meta = fallo ? fallo : nivel.meta(r.est, r.salida, caso);
       corridas.push({ caso: caso, r: r, ok: meta === true, mensaje: meta === true ? '' : meta });

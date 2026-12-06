@@ -18,13 +18,16 @@
 
   /* Órdenes del robot. «u» = primera unidad en la que se usan (así en la Unidad 1 solo salen cosas de la Unidad 1). */
   var CHULETA = [
-    [1, 'Mover', 'mover(); &nbsp; mover(n);'],
-    [1, 'Girar', 'girarIzquierda(); &nbsp; girarDerecha();'],
-    [1, 'En la tienda', 'coger(); &nbsp; entregar();'],
-    [1, 'Datos (int)', 'productoDelante() &nbsp; pedido(i) &nbsp; cuantosPide() &nbsp; getBolsa() &nbsp; getX() &nbsp; getY() &nbsp; getAncho() &nbsp; getAlto() &nbsp; getDinero()'],
+    [1, 'Escribir', 'System.out.println("texto"); &nbsp; System.out.print("texto");'],
+    [1, 'Leer del teclado', 'Scanner teclado = new Scanner(System.in); &nbsp; teclado.nextInt() &nbsp; teclado.nextDouble()'],
+    [1, 'Clase Math', 'Math.sqrt(x) &nbsp; Math.pow(a, b) &nbsp; Math.abs(x) &nbsp; Math.max(a, b) &nbsp; Math.min(a, b)'],
+    [2, 'Mover', 'mover(); &nbsp; mover(n);'],
+    [2, 'Girar', 'girarIzquierda(); &nbsp; girarDerecha();'],
+    [2, 'En la tienda', 'coger(); &nbsp; entregar();'],
+    [2, 'Datos (int)', 'productoDelante() &nbsp; pedido(i) &nbsp; cuantosPide() &nbsp; getBolsa() &nbsp; getX() &nbsp; getY() &nbsp; getAncho() &nbsp; getAlto() &nbsp; getDinero()'],
     [2, 'Sensores (boolean)', 'hayPared() &nbsp; hayCliente()'],
-    [1, 'Productos', 'TOMATE = 1 (2 €) &nbsp; PAN = 2 (1 €) &nbsp; REFRESCO = 3 (3 €) &nbsp; CALABAZA = 4 (4 €)'],
-    [1, 'Delante de ti (productoDelante)', '0 nada · 1 a 4 estantería · 5 caja · 6 pared'],
+    [2, 'Productos', 'TOMATE = 1 (2 €) &nbsp; PAN = 2 (1 €) &nbsp; REFRESCO = 3 (3 €) &nbsp; CALABAZA = 4 (4 €)'],
+    [2, 'Delante de ti (productoDelante)', '0 nada · 1 a 4 estantería · 5 caja · 6 pared'],
     [3, 'Solo con el objeto Robot', 'nombreCliente() &nbsp; nombreProducto(n) &nbsp; precio(n)']
   ];
 
@@ -811,6 +814,7 @@
     pintarEditor();
     $('btnSol').hidden = true;
     $('btnPista').disabled = false;
+    $('hud').hidden = !!nivel.soloConsola;
 
     var delMundo = NIVELES.filter(function (n) {
       return n.unidad === nivel.unidad;

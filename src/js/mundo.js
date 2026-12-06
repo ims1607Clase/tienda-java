@@ -232,7 +232,7 @@
     };
 
     /* Unidades 1 y 2: órdenes sueltas (mover();). Unidad 3 en adelante (objetos): un objeto Robot (robot.mover();). */
-    var modo = opciones.objetos ? { clases: { Robot: { metodos: natives } } } : { natives: natives };
+    var modo = opciones.soloConsola ? { natives: {} } : opciones.objetos ? { clases: { Robot: { metodos: natives } } } : { natives: natives };
     var res = JavaI.run(codigo, {
       natives: modo.natives,
       clases: modo.clases,
