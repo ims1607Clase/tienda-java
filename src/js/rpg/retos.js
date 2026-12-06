@@ -1,0 +1,339 @@
+/* ============================================================
+   RETOS: las pantallas de práctica
+   · Misión de un aldeano: Lección → Práctica rápida → Reto de código → Recompensa.
+   · Combate contra un jefe: preguntas rápidas (cada fallo cuesta un corazón) + reto final de código.
+   Tipos de ejercicio: predecir lo que imprime, rellenar huecos, ordenar líneas, arreglar errores y escribir código.
+   ============================================================ */
+(function (root) {
+  'use strict';
+  var panel, caja;
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+  function mezclar(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function icono(n, px) { var c = el('canvas'); c.width = 12; c.height = 12; c.getContext('2d').drawImage(Sprites.icono(n), 0, 0); if (px) { c.style.width = c.style.height = px + 'px'; } return c; }
+
+  function abrir() {
+    panel = $('#panel'); caja = $('#panel-caja');
+    caja.innerHTML = ''; panel.classList.remove('oculto');
+    Motor.bloquear(true);
+  }
+  function cerrar() { panel.classList.add('oculto'); caja.innerHTML = ''; }
+  function estructura(titulo, pasos, act) {
+    caja.innerHTML = '';
+    var cab = el('div', 'p-cab'), h = el('h3'); h.textContent = titulo; cab.appendChild(h);
+    if (pasos) {
+      var p = el('div', 'paso');
+      pasos.forEach(function (n, i) { p.appendChild(el('span', i === act ? 'act' : i < act ? 'ya' : '', (i < act ? '✓ ' : '') + n)); });
+      cab.appendChild(p);
+    }
+    var cuerpo = el('div', 'p-cuerpo'), pie = el('div', 'p-pie');
+    caja.appendChild(cab); caja.appendChild(cuerpo); caja.appendChild(pie);
+    return { cab: cab, cuerpo: cuerpo, pie: pie };
+  }
+  function boton(txt, cls, fn) { var b = el('button', 'btn ' + (cls || '')); b.textContent = txt; b.onclick = function () { Audio2.sfx('clic'); fn(b); }; return b; }
+  function mensaje(pie, txt, tipo) {
+    var m = $('.msg', pie);
+    if (!m) { m = el('div', 'msg'); pie.insertBefore(m, pie.firstChild); }
+    m.className = 'msg ' + (tipo || ''); m.textContent = txt;
+  }
+
+  /* ---------- Código con números de línea ---------- */
+  function verCodigo(codigo, errLinea) {
+    var d = el('div', 'codigo');
+    codigo.replace(/\n$/, '').split('\n').forEach(function (l, i) {
+      var f = el('div', 'l' + (errLinea === i + 1 ? ' err' : ''));
+      f.innerHTML = '<i>' + (i + 1) + '</i><span>' + esc(l) + '</span>';
+      d.appendChild(f);
+    });
+    return d;
+  }
+  function entradaTxt(e) { return e ? '<div class="sub-q">Entrada del teclado: <code>' + esc(e.replace(/\n/g, ' ↵ ')) + '</code></div>' : ''; }
+
+  /* ---------- Mini retos ---------- */
+  function miniPredecir(c, d, nivel, res) {
+    c.appendChild(el('div', 'titulo-q', '🔮 ¿Qué imprime este programa?'));
+    c.appendChild(el('div', 'sub-q', 'Piensa como el ordenador, línea por línea.'));
+    c.appendChild(verCodigo(d.codigo));
+    if (d.entrada) c.appendChild(el('div', '', entradaTxt(d.entrada)));
+    var o = el('div', 'opciones'), hecho = false;
+    d.opciones.forEach(function (t, i) {
+      var b = el('button', 'opcion'); b.textContent = t;
+      b.onclick = function () {
+        if (hecho) return;
+        if (i === d.correcta) { hecho = true; b.classList.add('ok'); res(true); }
+        else { b.classList.add('mal'); b.disabled = true; res(false, function () { hecho = true; o.children[d.correcta].classList.add('ok'); }); }
+      };
+      o.appendChild(b);
+    });
+    c.appendChild(o);
+  }
+  function miniHuecos(c, d, nivel, res) {
+    c.appendChild(el('div', 'titulo-q', '🧩 Rellena los huecos'));
+    c.appendChild(el('div', 'sub-q', 'Elige en cada hueco la palabra que completa el programa.'));
+    var cod = el('div', 'codigo'), linea = null, n = 1, sels = [];
+    var txt = d.partes;
+    function nuevaLinea() { linea = el('div', 'l'); var i = el('i'); i.textContent = n++; linea.appendChild(i); linea.appendChild(el('span')); cod.appendChild(linea); }
+    nuevaLinea();
+    txt.forEach(function (parte, k) {
+      parte.split('\n').forEach(function (frag, j, arr) {
+        if (j > 0) nuevaLinea();
+        linea.lastChild.appendChild(document.createTextNode(frag));
+      });
+      if (k < d.huecos.length) {
+        var h = d.huecos[k], s = el('select');
+        s.appendChild(new Option('▾ elige', ''));
+        mezclar(h.opciones.map(function (x, i) { return [x, i]; })).forEach(function (p) { s.appendChild(new Option(p[0], p[1])); });
+        linea.lastChild.appendChild(s); sels.push(s);
+      }
+    });
+    c.appendChild(cod);
+    var b = boton('Comprobar', 'oro', function () {
+      var bien = true;
+      sels.forEach(function (s, k) { var ok = s.value !== '' && +s.value === d.huecos[k].correcta; s.className = ok ? 'ok' : 'mal'; if (!ok) bien = false; });
+      res(bien, function () { sels.forEach(function (s, k) { s.value = d.huecos[k].correcta; s.className = 'ok'; }); });
+    });
+    b.style.marginTop = '14px'; c.appendChild(b);
+    return { boton: b };
+  }
+  function miniOrdenar(c, d, nivel, res) {
+    c.appendChild(el('div', 'titulo-q', '🧱 Ordena las líneas'));
+    c.appendChild(el('div', 'sub-q', 'Pulsa las líneas en el orden en que deben ejecutarse. Pulsa una colocada para quitarla.'));
+    var g = el('div', 'ordenar'), izq = el('div', 'col'), der = el('div', 'col');
+    izq.appendChild(el('h5', '', 'Líneas sueltas')); der.appendChild(el('h5', '', 'Tu programa (main)'));
+    var orden = [], fichas = d.unidades.map(function (u) { var b = el('button', 'ficha'); b.textContent = u.trim(); return b; });
+    function pintar() {
+      [izq, der].forEach(function (x) { while (x.children.length > 1) x.removeChild(x.lastChild); });
+      fichas.forEach(function (b, i) { if (orden.indexOf(i) < 0) izq.appendChild(b); });
+      orden.forEach(function (i) { der.appendChild(fichas[i]); });
+    }
+    fichas.forEach(function (b, i) { b.onclick = function () { var p = orden.indexOf(i); if (p < 0) orden.push(i); else orden.splice(p, 1); Audio2.sfx('clic'); pintar(); }; });
+    pintar(); g.appendChild(izq); g.appendChild(der); c.appendChild(g);
+    var bt = boton('Comprobar', 'oro', function () {
+      if (orden.length !== d.unidades.length) { res(false, null, 'Faltan líneas por colocar.'); return; }
+      var prog = d.prefijo + '\n' + orden.map(function (i) { return d.unidades[i]; }).join('\n') + '\n' + d.sufijo;
+      var sol = d.prefijo + '\n' + d.correcto.join('\n') + '\n' + d.sufijo;
+      var a = Evaluador.correr(prog, ''), b = Evaluador.correr(sol, '');
+      var bien = a.ok && a.salida === b.salida && orden.every(function (i, k) { return true; });
+      res(bien, function () { orden = d.correcto.map(function (u) { var idx = -1; d.unidades.forEach(function (x, i) { if (x === u && orden.indexOf(i) < 0 && idx < 0) idx = i; }); return idx; }); pintar(); },
+        bien ? '' : (a.ok ? 'Se ejecuta, pero no hace lo que debe: revisa el orden.' : 'Así no compila: ' + a.error));
+    });
+    bt.style.marginTop = '14px'; c.appendChild(bt);
+  }
+  function miniArreglar(c, d, nivel, res) {
+    var logico = !!d.logico, a = logico ? d.logico : d.sintaxis;
+    c.appendChild(el('div', 'titulo-q', '🔧 Arregla el programa'));
+    var ent = logico ? ((nivel.casos[a.caso] || nivel.casos[0]).entrada || '') : (nivel.casos[0].entrada || '');
+    c.appendChild(el('div', 'sub-q', logico ? 'Compila, pero no hace lo que debe. Busca el fallo y corrígelo.' : 'No compila. Lee el mensaje del compilador, busca el fallo y corrígelo.'));
+    var info = el('div', 'mision');
+    info.innerHTML = logico ? '<b class="t">Debería mostrar</b><code>' + esc(a.esperada) + '</code><br><b class="t" style="margin-top:6px">Pero muestra</b><code>' + esc(a.obtenida) + '</code>' + entradaTxt(ent) : '<b class="t">El compilador dice</b>' + esc(a.error);
+    c.appendChild(info);
+    var ta = el('textarea'); ta.spellcheck = false; ta.value = a.codigo; ta.style.cssText = 'width:100%;height:240px;margin-top:12px;resize:none;background:#120c28;color:#e5deff;border:2px solid #4a3d99;border-radius:10px;padding:12px;font-size:14.5px;line-height:1.5;outline:none;white-space:pre;tab-size:4';
+    tabs(ta); c.appendChild(ta);
+    var bt = boton('Comprobar', 'oro', function () {
+      var r = Evaluador.correr(ta.value, ent), bien;
+      if (logico) bien = r.ok && r.salida.trim() === a.esperada; else bien = !r.compile;
+      res(bien, function () { ta.value = a.codigo; }, bien ? '' : r.error || (logico ? 'Muestra «' + r.salida.trim() + '» y debería mostrar «' + a.esperada + '».' : ''));
+    });
+    bt.style.marginTop = '12px'; c.appendChild(bt);
+  }
+  function tabs(ta) {
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Tab') { e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 4; }
+      e.stopPropagation();
+    });
+    ta.addEventListener('keyup', function (e) { e.stopPropagation(); });
+  }
+  var RENDER = { predecir: miniPredecir, huecos: miniHuecos, ordenar: miniOrdenar, arreglar: miniArreglar };
+
+  function opcionesMini(nivel) {
+    var g = RETOS_GEN[nivel.id] || {}, o = [];
+    ['predecir', 'huecos', 'ordenar'].forEach(function (t) { if (g[t]) o.push({ tipo: t, datos: g[t], nivel: nivel }); });
+    if (g.arreglar) {
+      var variantes = [];
+      if (g.arreglar.logico) variantes.push({ logico: g.arreglar.logico });
+      if (g.arreglar.sintaxis) variantes.push({ sintaxis: g.arreglar.sintaxis });
+      if (variantes.length) o.push({ tipo: 'arreglar', datos: mezclar(variantes)[0], nivel: nivel });
+    }
+    return o;
+  }
+
+  /* Pone un mini reto en el cuerpo del panel. cb(ok) cuando acierta; 'unico' = un solo intento (jefes). */
+  function montarMini(est, mini, opts, cb) {
+    est.cuerpo.innerHTML = ''; est.pie.innerHTML = '';
+    var cont = el('div'); est.cuerpo.appendChild(cont);
+    var cerrado = false;
+    function res(ok, mostrar, txt) {
+      if (cerrado) return;
+      if (ok) {
+        cerrado = true; Audio2.sfx('ok'); mensaje(est.pie, '¡Correcto!', 'ok');
+        $('.btn.oro', cont) && ($('.btn.oro', cont).disabled = true);
+        est.pie.appendChild(boton('Siguiente ▶', 'ok', function () { cb(true, opts.fallos); }));
+      } else {
+        Audio2.sfx('mal'); opts.fallos = (opts.fallos || 0) + 1;
+        if (opts.unico) {
+          cerrado = true; if (mostrar) mostrar();
+          mensaje(est.pie, (txt || 'Fallaste.') + ' Esa era la respuesta correcta.', 'mal');
+          est.pie.appendChild(boton('Siguiente ▶', '', function () { cb(false, opts.fallos); }));
+        } else mensaje(est.pie, txt || 'Casi. Inténtalo otra vez.', 'mal');
+      }
+    }
+    RENDER[mini.tipo](cont, mini.datos, mini.nivel, res);
+  }
+
+  /* ---------- Reto de código ---------- */
+  function montarCodigo(est, nivel, opts, cb) {
+    est.cuerpo.innerHTML = ''; est.pie.innerHTML = '';
+    var ed = el('div', 'editor'), izq = el('div'), lado = el('div', 'lado');
+    var ta = el('textarea'); ta.spellcheck = false; ta.value = opts.codigo || nivel.inicio; tabs(ta);
+    izq.style.minHeight = '0'; izq.appendChild(ta);
+    var obj = el('div', 'mision', '<b class="t">⚔ Misión</b>' + nivel.objetivo);
+    lado.appendChild(obj);
+    var c0 = nivel.casos[0], esp = el('div', 'tarjeta');
+    esp.style.cssText = 'padding:8px 12px;font-size:14px';
+    esp.innerHTML = '<b>Resultado esperado</b>' + nivel.casos.map(function (c, i) {
+      return '<div style="margin-top:4px">' + (nivel.casos.length > 1 ? 'Caso ' + (i + 1) + ': ' : '') + (c.entrada ? 'con entrada <code>' + esc(c.entrada.replace(/\n/g, ' ↵ ')) + '</code> → ' : '') + '<code>' + esc(c.salida.replace(/\n/g, ' ↵ ')) + '</code></div>';
+    }).join('');
+    lado.appendChild(esp);
+    var entrada = el('textarea'); entrada.placeholder = 'Entrada del teclado para "Ejecutar" (una por línea)'; entrada.value = (c0.entrada || '');
+    entrada.style.cssText = 'min-height:48px;height:52px;resize:none;background:#120c28;color:#fff;border:2px solid #4a3d99;border-radius:8px;padding:6px 10px;font-size:13px;display:' + (/Scanner|nextInt|nextLine|next\(/.test(nivel.inicio + nivel.solucion) ? 'block' : 'none');
+    tabs(entrada); lado.appendChild(entrada);
+    var sal = el('div', 'salida mono'); sal.textContent = 'Aquí verás lo que imprime tu programa…'; lado.appendChild(sal);
+    var pistas = el('div'); lado.appendChild(pistas);
+    ed.appendChild(izq); ed.appendChild(lado); est.cuerpo.appendChild(ed);
+    var usadas = 0;
+    est.pie.appendChild(boton('💡 Pista (' + nivel.pistas.length + ')', '', function (b) {
+      if (usadas < nivel.pistas.length) { pistas.appendChild(el('div', 'pista', '💡 ' + nivel.pistas[usadas])); usadas++; opts.pistas = usadas; b.textContent = '💡 Pista (' + (nivel.pistas.length - usadas) + ')'; if (usadas === nivel.pistas.length) b.disabled = true; }
+    }));
+    est.pie.appendChild(boton('↺ Reiniciar', '', function () { ta.value = nivel.inicio; }));
+    est.pie.appendChild(boton('▶ Ejecutar', '', function () {
+      var r = Evaluador.correr(ta.value, entrada.value);
+      sal.className = 'salida mono' + (r.ok ? '' : ' mal'); sal.textContent = r.ok ? (r.salida || '(el programa no ha mostrado nada)') : (r.salida ? r.salida + '\n' : '') + r.error;
+    }));
+    var bc = boton('✔ Comprobar', 'oro', function () {
+      var r = Evaluador.evaluar(nivel, ta.value);
+      if (r.ok) { Audio2.sfx('ok'); sal.className = 'salida mono'; sal.textContent = r.salida; cb(true); }
+      else { Audio2.sfx('mal'); opts.fallos = (opts.fallos || 0) + 1; sal.className = 'salida mono mal'; sal.textContent = r.mensaje; mensaje(est.pie, 'Aún no. Mira el mensaje de la consola.', 'mal'); }
+    });
+    est.pie.appendChild(bc);
+    setTimeout(function () { ta.focus(); }, 50);
+  }
+
+  /* ---------- Recompensa ---------- */
+  function recompensa(est, titulo, estrellas, xp, monedas, subio, extra, cerrarFn, textoBoton) {
+    est.cuerpo.innerHTML = ''; est.pie.innerHTML = '';
+    var r = el('div', 'recompensa'); r.appendChild(el('div', 'titulo-q', titulo));
+    var es = el('div', 'estrellas');
+    for (var i = 0; i < 3; i++) { var c = el('canvas'); c.width = 12; c.height = 12; c.getContext('2d').drawImage(Sprites.icono(i < estrellas ? 'estrella' : 'estrellaVacia'), 0, 0); es.appendChild(c); }
+    if (estrellas) r.appendChild(es);
+    var bo = el('div', 'botin'); bo.innerHTML = '<span>+' + xp + ' XP</span><span>+' + monedas + ' 🪙</span>'; r.appendChild(bo);
+    if (subio) r.appendChild(el('div', 'titulo-q', '⭐ ¡Subes al nivel ' + subio + '!'));
+    if (extra) r.appendChild(el('div', 'sub-q', extra));
+    est.cuerpo.appendChild(r);
+    est.pie.appendChild(boton(textoBoton || 'Continuar', 'oro', cerrarFn));
+    Audio2.sfx(subio ? 'nivel' : 'victoria');
+  }
+
+  function dar(xp, monedas) {
+    var s = Estado.get(); var sub = Estado.dar(xp, monedas); return sub;
+  }
+
+  /* ---------- MISIÓN ---------- */
+  function mision(nivel, npc, onCerrar) {
+    abrir();
+    var PASOS = ['Lección', 'Práctica', 'Reto de código'];
+    var opts = { fallos: 0, pistas: 0 }, minis = mezclar(opcionesMini(nivel)).slice(0, 2), k = 0;
+    var yaHecho = !!Estado.get().hechos[nivel.id];
+    function cierre(hecho) { cerrar(); Motor.bloquear(false); onCerrar && onCerrar(hecho); }
+    function leccion() {
+      var est = estructura(nivel.apartado + ' · ' + nivel.titulo, PASOS, 0);
+      var l = el('div', 'leccion');
+      var t = el('div', 'tarjeta'); t.innerHTML = '<h4>📜 ' + esc(nivel.desbloquea || nivel.titulo) + '</h4>' + nivel.teoria; l.appendChild(t);
+      var o = el('div'); o.appendChild(el('div', 'tarjeta', '<h4>🗣 ' + esc(npc ? npc.nombre : 'Aldeano') + ' dice:</h4>«' + dicho(nivel) + '»'));
+      o.appendChild(el('div', 'mision', '<b class="t">⚔ Tu misión</b>' + nivel.objetivo)); l.appendChild(o);
+      est.cuerpo.appendChild(l);
+      est.pie.appendChild(boton('Ahora no', '', function () { cierre(false); }));
+      est.pie.appendChild(boton('¡A practicar! ▶', 'oro', practica));
+    }
+    function practica() {
+      if (k >= minis.length) return codigo();
+      var est = estructura(nivel.apartado + ' · ' + nivel.titulo, PASOS, 1);
+      montarMini(est, minis[k], opts, function () { k++; practica(); });
+    }
+    function codigo() {
+      var est = estructura(nivel.apartado + ' · ' + nivel.titulo, PASOS, 2);
+      montarCodigo(est, nivel, opts, function () {
+        var est3 = Math.max(1, 3 - (opts.pistas > 0 ? 1 : 0) - (opts.fallos >= 4 ? 1 : 0) - (opts.pistas >= 3 ? 1 : 0));
+        var S = Estado.get(), prev = S.hechos[nivel.id] || 0;
+        S.hechos[nivel.id] = Math.max(prev, est3);
+        var xp = prev ? 4 : 20 + nivel.unidad * 4 + est3 * 4, mon = prev ? 1 : 4 + est3 * 3;
+        var sub = dar(xp, mon);
+        Estado.guardar(); hud();
+        recompensa(estructura('¡Misión cumplida!', PASOS, 3), '¡Misión cumplida!', est3, xp, mon, sub, prev ? 'Ya la habías superado: ganas menos recompensa.' : '', function () { cierre(true); }, 'Volver al reino');
+      });
+    }
+    leccion();
+  }
+  function dicho(n) { var d = n.objetivo.replace(/<[^>]+>/g, ''); return d; }
+  var hud = function () {};
+
+  /* ---------- JEFE ---------- */
+  function jefe(region, niveles, onCerrar) {
+    abrir();
+    var jf = region.jefe, finalN = niveles[niveles.length - 1], pool = [];
+    niveles.slice(0, -1).forEach(function (n) { pool = pool.concat(opcionesMini(n)); });
+    pool = mezclar(pool);
+    var GOLPES = 4, vida = GOLPES, corazones = 3, idx = 0, opts = { fallos: 0, pistas: 0 };
+    function cierre(v) { cerrar(); Motor.bloquear(false); onCerrar && onCerrar(v); }
+    function arena(est, texto) {
+      var a = el('div', 'jefe-arena');
+      var izq = el('div', 'lado'); var cj = el('canvas'); cj.width = 48; cj.height = 48; cj.getContext('2d').drawImage(Sprites.jefe({ color: jf.color, ojos: jf.ojos, ojoColor: jf.ojoColor, cuernos: jf.cuernos, alas: jf.alas, circuitos: jf.circuitos }), 0, 0);
+      var info = el('div', 'lado'); info.innerHTML = '<b style="font-size:20px">' + esc(jf.nombre) + '</b><div class="vida"><div style="width:' + (vida / GOLPES * 100) + '%"></div></div><div class="sub-q" style="margin-top:6px">«' + esc(texto || jf.frase) + '»</div>';
+      var de = el('div', 'lado'); de.style.textAlign = 'right'; de.innerHTML = '<b>Tus corazones</b>'; var cor = el('div', 'corazones'); cor.style.justifyContent = 'flex-end';
+      for (var i = 0; i < 3; i++) cor.appendChild(icono(i < corazones ? 'corazon' : 'corazonVacio', 28));
+      de.appendChild(cor);
+      a.appendChild(cj); a.appendChild(info); a.appendChild(de);
+      est.cuerpo.insertBefore(a, est.cuerpo.firstChild);
+    }
+    function ronda(msg) {
+      if (vida <= 0) return final();
+      if (corazones <= 0) return derrota();
+      var mini = pool[idx % pool.length]; idx++;
+      var est = estructura('⚔ Combate: ' + jf.nombre, null);
+      var cuerpo0 = est.cuerpo;
+      montarMini(est, mini, { unico: true, fallos: 0 }, function (ok) {
+        if (ok) { vida--; Audio2.sfx('golpe'); } else { corazones--; Audio2.sfx('golpe'); }
+        ronda(ok ? '¡Ay! ¡Eso dolió!' : '¡Jajaja! ¡Fallaste!');
+      });
+      arena(est, msg);
+    }
+    function derrota() {
+      var est = estructura('Has caído…', null);
+      est.cuerpo.appendChild(el('div', 'recompensa', '<div class="titulo-q">💀 ' + esc(jf.nombre) + ' te ha vencido</div><div class="sub-q">No pasa nada: repasa con los aldeanos de la región (puedes repetir sus misiones) y vuelve a intentarlo.</div>'));
+      est.pie.appendChild(boton('Volver', 'oro', function () { cierre(false); }));
+    }
+    function final() {
+      var est = estructura('⚔ Golpe final: ' + jf.nombre, null);
+      Audio2.sfx('golpe');
+      montarCodigo(est, finalN, opts, function () {
+        var S = Estado.get(), prev = S.jefes[region.id];
+        var xp = prev ? 10 : 80 + region.id * 12, mon = prev ? 5 : 40 + region.id * 8;
+        S.hechos[finalN.id] = Math.max(S.hechos[finalN.id] || 0, corazones >= 3 ? 3 : corazones >= 2 ? 2 : 1);
+        S.jefes[region.id] = true;
+        var sub = dar(xp, mon); Estado.guardar(); hud();
+        recompensa(estructura('¡Jefe derrotado!', null), '🏆 ¡' + jf.nombre + ' ha sido derrotado!', S.hechos[finalN.id], xp, mon, sub, region.id === 8 ? 'El reino del código está a salvo. ¡Eres un programador de verdad!' : 'El portal a la siguiente región se ha abierto.', function () { cierre(true); }, 'Volver al reino');
+        Audio2.sfx('victoria');
+      });
+      arena(est, '¡No… no puede ser!');
+      var ar = $('.jefe-arena', est.cuerpo);
+      var nota = el('div', 'sub-q', 'Último golpe: supera este reto de código para derrotarlo.'); est.cuerpo.insertBefore(nota, ar.nextSibling);
+    }
+    var est0 = estructura('⚔ ' + jf.nombre, null);
+    est0.cuerpo.appendChild(el('div', 'recompensa', '<div class="titulo-q">¡Un jefe te corta el paso!</div><div class="sub-q">' + esc(jf.nombre) + ' te desafía. Responde preguntas rápidas: cada acierto le quita vida; cada fallo te cuesta un corazón. Si le dejas sin vida, tendrás que superar un último reto de código.</div>'));
+    est0.pie.appendChild(boton('Huir', '', function () { cierre(false); }));
+    est0.pie.appendChild(boton('¡A luchar! ⚔', 'oro', function () { Audio2.musica('jefe'); ronda(); }));
+    arena(est0, jf.frase);
+  }
+
+  root.Retos = { mision: mision, jefe: jefe, cerrar: cerrar, panel: { abrir: abrir, cerrar: cerrar, estructura: estructura, boton: boton, el: el, esc: esc, icono: icono }, ponerHud: function (f) { hud = f; } };
+})(window);

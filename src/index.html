@@ -1,166 +1,69 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tienda Java</title>
-  <link rel="stylesheet" href="css/juego.css">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
+<title>Java Quest: El Reino del Código</title>
+<link rel="stylesheet" href="css/quest.css">
 </head>
 <body>
+<canvas id="mundo"></canvas>
 
-<!-- ================= PANTALLA DE TÍTULO ================= -->
-<section class="pantalla" id="pTitulo">
-  <div class="fondo-titulo">
-    <i class="est e1"></i><i class="est e2"></i><i class="est e3"></i><i class="est e4"></i><i class="est e5"></i>
-  </div>
-  <div class="titulo-caja">
-    <img class="titulo-robot" src="icon.png" alt="">
-    <h1>Tienda <span>Java</span></h1>
-    <p class="sub">Programa tu robot, atiende a los clientes y aprende Java</p>
-    <div class="chip monedas-chip">🪙 <b class="monedas-v">0</b></div>
-    <button class="gbtn grande verde" id="btnJugar">▶ JUGAR AHORA</button>
-    <div class="menu-fila">
-      <button class="gbtn" id="btnMapa">🗺️ Elegir nivel</button>
-      <button class="gbtn" id="btnLogros">🏆 Logros</button>
-      <button class="gbtn" id="btnTaller">🤖 Taller</button>
-    </div>
-    <div class="menu-fila">
-      <button class="gbtn peq" id="btnAjustes">⚙️ Ajustes</button>
-      <button class="gbtn peq" id="btnStats">📊 Estadísticas</button>
-      <button class="gbtn peq" id="btnCreditos">ℹ️ Créditos</button>
-    </div>
-    <div class="rango-titulo" id="rangoTitulo"></div>
-    <div class="titulo-pie">Programación · 1º DAM</div>
-  </div>
-  <button class="sonido" id="btnSonido" title="Sonido">🔊</button>
-</section>
-
-<!-- ================= LOGROS ================= -->
-<section class="pantalla" id="pLogros" hidden>
-  <div class="mapa-cab">
-    <button class="gbtn peq" id="btnLogrosVolver">◀ Menú</button>
-    <h2>🏆 Logros y trofeos</h2>
-    <div class="estrellas-tot" id="logrosCont"></div>
-  </div>
-  <div class="logros-lista" id="logrosLista"></div>
-</section>
-
-<!-- ================= TALLER ================= -->
-<section class="pantalla" id="pTaller" hidden>
-  <div class="mapa-cab">
-    <button class="gbtn peq" id="btnTallerVolver">◀ Menú</button>
-    <h2>🤖 Taller del robot</h2>
-    <div class="chip monedas-chip">🪙 <b class="monedas-v">0</b></div>
-  </div>
-  <div class="taller">
-    <div class="taller-escena" id="tallerEscena"><div class="taller-sin" id="tallerSin" hidden>La vista 3D no está disponible en este equipo.</div></div>
-    <div class="taller-panel" id="tallerPanel"></div>
-  </div>
-</section>
-
-<!-- ================= MAPA DE MUNDOS ================= -->
-<section class="pantalla" id="pMapa" hidden>
-  <div class="mapa-cab">
-    <button class="gbtn peq" id="btnMapaVolver">◀ Título</button>
-    <h2>Elige tu misión</h2>
-    <div class="estrellas-tot" id="progTxt"></div>
-  </div>
-  <div class="mundos" id="mundos"></div>
-  <label class="libre"><input type="checkbox" id="chkLibre"> Abrir todos los niveles</label>
-</section>
-
-<!-- ================= JUEGO ================= -->
-<section class="pantalla" id="pJuego" hidden>
-  <!-- Escena (ocupa todo el fondo) -->
-  <div id="escena3d" aria-label="Tienda en 3D">
-    <div id="burbuja"></div>
-    <div id="flotantes"></div>
-  </div>
-  <canvas id="lienzo" width="720" height="260" aria-label="Campo del robot" hidden></canvas>
-
-  <!-- Barra superior (HUD) -->
-  <div class="hud-top">
-    <button class="gbtn peq" id="btnAtras" title="Volver al mapa">◀ Mapa</button>
-    <div class="chip nivel-chip" id="chipNivel"></div>
-    <span class="espacio"></span>
-    <label class="chip vel">⏩
-      <select id="velocidad">
-        <option value="700">Lenta</option>
-        <option value="350" selected>Normal</option>
-        <option value="120">Rápida</option>
-        <option value="30">Muy rápida</option>
-      </select>
-    </label>
-    <div class="chip monedas-chip">🪙 <b class="monedas-v">0</b></div>
-    <button class="gbtn peq icono" id="btnSonido2" title="Sonido">🔊</button>
-    <button class="gbtn peq icono" id="btnPausa" title="Pausa (Esc)">⏸</button>
-    <button class="gbtn peq icono" id="btnEditor" title="Mostrar / ocultar el código">⌨️</button>
-  </div>
-
-  <div class="stats" id="hud"></div>
-  <div class="casos" id="tabsCaso"></div>
-
-  <!-- Cliente: el encargo -->
-  <div class="dialogo cliente" id="dCliente">
-    <div class="avatar" id="avCliente">🧑</div>
-    <div class="globo">
-      <div class="nombre" id="nomCliente">Cliente 1</div>
-      <div class="texto" id="txtCliente"></div>
-      <div class="mas" id="masCliente" hidden></div>
-      <button class="ampliar" id="btnAmpliarCliente" title="Ampliar encargo">⤢</button>
+<div id="hud" class="oculto">
+  <div id="hud-izq">
+    <div id="hud-cara"><canvas id="hud-retrato" width="32" height="32"></canvas></div>
+    <div>
+      <div id="hud-nombre">Aprendiz · Nv 1</div>
+      <div class="barra"><div id="hud-xp"></div></div>
     </div>
   </div>
-
-  <!-- Robot: teoría, pistas y resultado -->
-  <div class="dialogo robot" id="dRobot">
-    <div class="avatar rob" id="avRobot"><img src="icon.png" alt="Robot"></div>
-    <div class="globo">
-      <div class="nombre">Robot <small id="tagTeoria"></small></div>
-      <div class="texto" id="txtRobot"></div>
-      <div class="botones-robot">
-        <button class="gbtn peq" id="btnAnt">◀</button>
-        <button class="gbtn peq" id="btnSigPag">Siguiente ▶</button>
-        <button class="gbtn peq" id="btnPista">💡 Pista</button>
-        <button class="gbtn peq" id="btnChuleta">📖 Órdenes</button>
-        <button class="gbtn peq" id="btnSol" hidden>🧩 Solución</button>
-      </div>
-      <button class="ampliar" id="btnAmpliarRobot" title="Ampliar">⤢</button>
-    </div>
+  <div id="hud-centro"><span id="hud-region">Villa Main</span></div>
+  <div id="hud-der">
+    <span id="hud-monedas"><canvas id="ico-moneda" width="12" height="12"></canvas> <b>0</b></span>
+    <button id="btn-menu" class="btn-mini" title="Menú (Esc)">☰</button>
   </div>
-
-  <!-- Panel de código -->
-  <aside class="codigo" id="panelCodigo">
-    <div class="cod-cab"><b>Main.java</b><span class="espacio"></span><span class="hint">Ctrl + Enter = ejecutar</span></div>
-    <div class="ed" id="ed">
-      <pre class="gut" id="gut" aria-hidden="true"></pre>
-      <div class="wrap" id="wrap">
-        <pre class="hl" id="hl" aria-hidden="true"></pre>
-        <textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código Java"></textarea>
-      </div>
-    </div>
-    <div class="acciones">
-      <button class="gbtn verde" id="btnRun">▶ Ejecutar</button>
-      <button class="gbtn" id="btnStop">■ Parar</button>
-      <button class="gbtn" id="btnReset">↺ Inicial</button>
-    </div>
-    <div class="consola-cab">Consola</div>
-    <pre class="consola" id="consola" aria-label="Consola"></pre>
-  </aside>
-
-  <!-- Victoria / ventanas -->
-  <div class="modal" id="modal" hidden>
-    <div class="modal-caja" id="modalCaja"></div>
-  </div>
-</section>
-
-<div class="modal global" id="modalG" hidden><div class="modal-caja" id="modalGCaja"></div></div>
+</div>
+<div id="aviso-cerca" class="oculto"></div>
 <div id="toasts"></div>
 
+<!-- Diálogo con aldeanos -->
+<div id="dialogo" class="oculto">
+  <canvas id="dlg-retrato" width="64" height="72"></canvas>
+  <div class="dlg-caja">
+    <div id="dlg-nombre"></div>
+    <div id="dlg-texto"></div>
+    <div id="dlg-botones"></div>
+  </div>
+</div>
+
+<!-- Panel grande (retos, grimorio, etc.) -->
+<div id="panel" class="oculto"><div id="panel-caja"></div></div>
+
+<!-- Título -->
+<div id="titulo" class="pantalla">
+  <div class="titulo-caja">
+    <div class="titulo-sub">⚔ Una aventura para aprender a programar ⚔</div>
+    <h1>JAVA QUEST</h1>
+    <h2>El Reino del Código</h2>
+    <div class="titulo-menu">
+      <button id="t-continuar" class="btn grande">Continuar</button>
+      <button id="t-nueva" class="btn grande">Nueva partida</button>
+      <button id="t-ajustes" class="btn">Ajustes</button>
+    </div>
+    <div class="titulo-pie">Mueve con WASD o flechas · E / Espacio para hablar · Esc para el menú</div>
+  </div>
+</div>
+
+<!-- Pausa -->
+<div id="pausa" class="pantalla oculto"><div class="menu-caja">
+  <h3>Pausa</h3>
+  <button class="btn grande" data-a="seguir">Seguir jugando</button>
+  <button class="btn" data-a="grimorio">📖 Grimorio</button>
+  <button class="btn" data-a="logros">🏆 Logros</button>
+  <button class="btn" data-a="ajustes">⚙ Ajustes</button>
+  <button class="btn" data-a="titulo">Salir al título</button>
+</div></div>
 <script src="js/interprete-java.js"></script>
-<script src="js/vendor/three.min.js"></script>
-<script src="js/mundo.js"></script>
-<script src="js/escena.js"></script>
-<script src="js/evaluador.js"></script>
 <script src="js/niveles/comun.js"></script>
 <script src="js/niveles/unidad-01.js"></script>
 <script src="js/niveles/unidad-02.js"></script>
@@ -170,9 +73,14 @@
 <script src="js/niveles/unidad-06.js"></script>
 <script src="js/niveles/unidad-07.js"></script>
 <script src="js/niveles/unidad-08.js"></script>
-<script src="js/niveles/pendientes.js"></script>
-<script src="js/niveles/dialogos.js"></script>
-<script src="js/extras.js"></script>
-<script src="js/juego.js"></script>
+<script src="js/evaluador.js"></script>
+<script src="js/rpg/retos-generados.js"></script>
+<script src="js/rpg/sprites.js"></script>
+<script src="js/rpg/mundos.js"></script>
+<script src="js/rpg/estado.js"></script>
+<script src="js/rpg/audio.js"></script>
+<script src="js/rpg/motor.js"></script>
+<script src="js/rpg/retos.js"></script>
+<script src="js/rpg/app.js"></script>
 </body>
 </html>

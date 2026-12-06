@@ -1,0 +1,396 @@
+/* ============================================================
+   MOTOR DEL MUNDO
+   Dibuja el mapa en un canvas 2D, mueve al héroe (WASD / flechas), detecta colisiones,
+   y avisa a la interfaz cuando el héroe habla con un aldeano, entra en un portal o se acerca a un jefe.
+   ============================================================ */
+(function (root) {
+  'use strict';
+  var T = 16;
+  var cv, cx, S = 3, VW = 0, VH = 0;
+  var M = null; /* mapa actual */
+  var cap = [null, null]; /* suelo prerenderizado (2 fotogramas del agua) */
+  var heroe = { x: 0, y: 0, dir: 'abajo', anda: false, t: 0, hoja: null };
+  var teclas = {};
+  var cam = { x: 0, y: 0 };
+  var bloqueado = true;
+  var fade = { a: 1, objetivo: 0, cb: null };
+  var reloj = 0, ultimo = 0;
+  var cerca = null; /* qué hay al alcance: {tipo, ref} */
+  var parts = [];
+  var cb = {};
+  var cdPortal = 0;
+  var estadoNPC = function () { return 'nueva'; }; /* lo define la interfaz: devuelve 'nueva' | 'hecha' | 'bloq' | null */
+  var portalAbierto = function () { return true; };
+
+  function resize() {
+    var w = cv.clientWidth, h = cv.clientHeight, d = window.devicePixelRatio || 1;
+    cv.width = Math.floor(w * d);
+    cv.height = Math.floor(h * d);
+    S = Math.max(2, Math.round(Math.min(cv.width / (T * 21), cv.height / (T * 12.5))));
+    VW = cv.width / S;
+    VH = cv.height / S;
+    cx.imageSmoothingEnabled = false;
+  }
+
+  function celdaBloq(tx, ty) {
+    if (tx < 0 || ty < 0 || tx >= M.w || ty >= M.h) return true;
+    var i = ty * M.w + tx;
+    return M.bloq[i] === 1 || M.suelo[i] === 2;
+  }
+  function libre(x, y) {
+    var hx = 0.28;
+    if (celdaBloq(Math.floor(x - hx), Math.floor(y - 0.2)) || celdaBloq(Math.floor(x + hx), Math.floor(y - 0.2)) || celdaBloq(Math.floor(x - hx), Math.floor(y + 0.1)) || celdaBloq(Math.floor(x + hx), Math.floor(y + 0.1))) return false;
+    for (var i = 0; i < M.npcs.length; i++) {
+      var n = M.npcs[i],
+        dx = x - (n.x + 0.5),
+        dy = y - (n.y + 0.7);
+      if (dx * dx + dy * dy < 0.5) return false;
+    }
+    if (M.jefe && !M.jefe.vencido) {
+      var jx = x - (M.jefe.x + 0.5),
+        jy = (y - (M.jefe.y + 0.8)) * 1.4;
+      if (jx * jx + jy * jy < 2.3) return false;
+    }
+    return true;
+  }
+
+  function prerender() {
+    for (var f = 0; f < 2; f++) {
+      var c = Sprites.lienzo(M.w * T, M.h * T),
+        x = c.getContext('2d');
+      for (var j = 0; j < M.h; j++)
+        for (var i = 0; i < M.w; i++) {
+          var s = M.suelo[j * M.w + i],
+            v = (i * 31 + j * 17 + (i * j) % 7) % 7,
+            tipo = s === 1 ? 'camino' : s === 2 ? 'agua' : s === 3 ? 'puente' : 'suelo';
+          x.drawImage(Sprites.baldosa(M.bioma, tipo, v, f), i * T, j * T);
+        }
+      cap[f] = c;
+    }
+  }
+
+  function cargar(mapa, spawn) {
+    M = mapa;
+    M.jefe && (M.jefe.vencido = M.jefe.vencido || false);
+    prerender();
+    heroe.x = (spawn ? spawn.x : M.inicio.x) + 0.5;
+    heroe.y = (spawn ? spawn.y : M.inicio.y) + 0.5;
+    heroe.dir = 'abajo';
+    parts = [];
+    cdPortal = 1;
+    centrarCamara(true);
+  }
+  function ponerAspecto(a) {
+    heroe.hoja = Sprites.personaje(a);
+  }
+  function centrarCamara(brusco) {
+    var tx = heroe.x * T - VW / 2,
+      ty = heroe.y * T - VH / 2,
+      mw = M.w * T,
+      mh = M.h * T;
+    tx = mw <= VW ? (mw - VW) / 2 : Math.max(0, Math.min(mw - VW, tx));
+    ty = mh <= VH ? (mh - VH) / 2 : Math.max(0, Math.min(mh - VH, ty));
+    if (brusco) {
+      cam.x = tx;
+      cam.y = ty;
+    } else {
+      cam.x += (tx - cam.x) * 0.14;
+      cam.y += (ty - cam.y) * 0.14;
+    }
+  }
+
+  function actualizar(dt) {
+    reloj += dt;
+    if (fade.a !== fade.objetivo) {
+      var d = dt * 3;
+      fade.a = fade.a < fade.objetivo ? Math.min(fade.objetivo, fade.a + d) : Math.max(fade.objetivo, fade.a - d);
+      if (fade.a === fade.objetivo && fade.cb) {
+        var f = fade.cb;
+        fade.cb = null;
+        f();
+      }
+    }
+    if (!M) return;
+    if (cdPortal > 0) cdPortal -= dt;
+    var mx = 0,
+      my = 0;
+    if (!bloqueado) {
+      if (teclas.ArrowLeft || teclas.a || teclas.A) mx -= 1;
+      if (teclas.ArrowRight || teclas.d || teclas.D) mx += 1;
+      if (teclas.ArrowUp || teclas.w || teclas.W) my -= 1;
+      if (teclas.ArrowDown || teclas.s || teclas.S) my += 1;
+    }
+    heroe.anda = mx !== 0 || my !== 0;
+    if (heroe.anda) {
+      var l = Math.sqrt(mx * mx + my * my),
+        v = (teclas.Shift ? 6.8 : 4.6) * dt;
+      var nx = heroe.x + (mx / l) * v,
+        ny = heroe.y + (my / l) * v;
+      if (libre(nx, heroe.y)) heroe.x = nx;
+      if (libre(heroe.x, ny)) heroe.y = ny;
+      if (Math.abs(mx) > Math.abs(my) || (mx && !my)) heroe.dir = mx < 0 ? 'izq' : 'der';
+      else heroe.dir = my < 0 ? 'arriba' : 'abajo';
+      var antes = Math.floor(heroe.t * 8);
+      heroe.t += dt;
+      if (Math.floor(heroe.t * 8) !== antes && Math.floor(heroe.t * 8) % 2 === 0) {
+        Audio2.sfx('paso');
+        if (Math.random() < 0.6) parts.push({ x: heroe.x * T, y: heroe.y * T, vx: (Math.random() - 0.5) * 8, vy: -Math.random() * 6, v: 0.4, c: 'rgba(255,255,255,.45)', r: 1 });
+      }
+    } else heroe.t = 0;
+    heroe.x = Math.max(0.5, Math.min(M.w - 0.5, heroe.x));
+    heroe.y = Math.max(0.6, Math.min(M.h - 0.3, heroe.y));
+
+    /* qué tengo cerca */
+    cerca = null;
+    var mejor = 1.7;
+    M.npcs.forEach(function (n) {
+      var dx = heroe.x - (n.x + 0.5),
+        dy = heroe.y - (n.y + 0.7),
+        d2 = Math.sqrt(dx * dx + dy * dy);
+      n.mira = d2 < 3.2 ? (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'der' : 'izq') : dy > 0 ? 'abajo' : 'arriba') : 'abajo';
+      if (d2 < mejor) {
+        mejor = d2;
+        cerca = { tipo: 'npc', ref: n };
+      }
+    });
+    if (M.jefe && !M.jefe.vencido) {
+      var jd = Math.sqrt(Math.pow(heroe.x - (M.jefe.x + 0.5), 2) + Math.pow(heroe.y - (M.jefe.y + 0.8), 2));
+      if (jd < 3.2 && jd < mejor + 1.2) cerca = { tipo: 'jefe', ref: M.jefe };
+    }
+    M.portales.forEach(function (p) {
+      var d3 = Math.sqrt(Math.pow(heroe.x - (p.x + 1), 2) + Math.pow(heroe.y - (p.y + 1.4), 2));
+      if (d3 < 1.0 && cdPortal <= 0 && !bloqueado) {
+        if (portalAbierto(p)) {
+          cdPortal = 1;
+          cb.portal && cb.portal(p);
+        } else {
+          cdPortal = 1.5;
+          cb.portalCerrado && cb.portalCerrado(p);
+        }
+      }
+    });
+    cb.cerca && cb.cerca(cerca);
+
+    /* partículas */
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.v -= dt;
+      if (p.v <= 0) {
+        parts.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += (p.g === undefined ? 14 : p.g) * dt;
+    }
+    ambiente(dt);
+    centrarCamara(false);
+  }
+
+  function ambiente(dt) {
+    if (!M || parts.length > 120) return;
+    var b = M.bioma;
+    if (Math.random() > dt * 6) return;
+    var px = cam.x + Math.random() * VW,
+      py = cam.y + Math.random() * VH;
+    if (b === 'montana') parts.push({ x: px, y: cam.y - 4, vx: -6, vy: 14 + Math.random() * 10, v: 4, c: '#fff', r: 1, g: 0 });
+    else if (b === 'bosque' || b === 'cueva' || b === 'fortaleza' || b === 'torre') parts.push({ x: px, y: py, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, v: 2.5, c: b === 'fortaleza' ? '#19e6ff' : b === 'cueva' ? '#69db7c' : '#fff3a0', r: 1, g: 0, luz: true });
+    else if (b === 'valle' || b === 'villa' || b === 'rio') parts.push({ x: cam.x - 4, y: py, vx: 12 + Math.random() * 6, vy: 3 + Math.random() * 3, v: 6, c: b === 'villa' ? '#ffd0e0' : '#ffffffaa', r: 1, g: 0 });
+  }
+
+  function dibujarSprite(img, sx, sy, sw, sh, dx, dy) {
+    cx.drawImage(img, sx, sy, sw, sh, Math.round(dx), Math.round(dy), sw, sh);
+  }
+
+  function dibujar() {
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    cx.fillStyle = M ? Sprites.BIOMAS[M.bioma].g[1] : '#000';
+    cx.fillRect(0, 0, cv.width, cv.height);
+    if (!M) return;
+    cx.setTransform(S, 0, 0, S, 0, 0);
+    cx.imageSmoothingEnabled = false;
+    var ox = Math.round(cam.x),
+      oy = Math.round(cam.y);
+    cx.translate(-ox, -oy);
+    cx.drawImage(cap[Math.floor(reloj * 2) % 2], 0, 0);
+
+    var lista = [];
+    var x0 = Math.max(0, Math.floor(cam.x / T) - 2),
+      x1 = Math.min(M.w - 1, Math.ceil((cam.x + VW) / T) + 2),
+      y0 = Math.max(0, Math.floor(cam.y / T) - 3),
+      y1 = Math.min(M.h - 1, Math.ceil((cam.y + VH) / T) + 3);
+    for (var j = y0; j <= y1; j++)
+      for (var i = x0; i <= x1; i++) {
+        var o = M.obj[j * M.w + i];
+        if (o) lista.push({ y: (j + 1) * T, o: o, i: i, j: j, k: 'obj' });
+      }
+    M.deco.forEach(function (d) {
+      var h = d.alto || 1;
+      if (d.x > x1 + 4 || d.x + 4 < x0 || d.y > y1 + 4 || d.y + 4 < y0) return;
+      lista.push({ y: (d.y + h) * T - (d.tipo === 'arbusto' ? 0 : 1), d: d, k: 'deco' });
+    });
+    M.portales.forEach(function (p) {
+      lista.push({ y: (p.y + 2) * T, p: p, k: 'portal' });
+    });
+    M.npcs.forEach(function (n) {
+      lista.push({ y: (n.y + 0.7) * T, n: n, k: 'npc' });
+    });
+    if (M.jefe) lista.push({ y: (M.jefe.y + 0.8) * T, j: M.jefe, k: 'jefe' });
+    lista.push({ y: heroe.y * T, k: 'heroe' });
+    lista.sort(function (a, b) {
+      return a.y - b.y;
+    });
+
+    lista.forEach(function (e) {
+      if (e.k === 'obj') {
+        var spr = Sprites.objeto(M.bioma, e.o.tipo, e.o.v);
+        cx.drawImage(spr, Math.round(e.i * T + T / 2 - spr.width / 2), e.j * T + T - spr.height);
+      } else if (e.k === 'deco') {
+        var d = e.d,
+          s2 = Sprites.objeto(M.bioma, d.tipo, d.v);
+        if (d.tipo === 'arbusto') cx.drawImage(s2, d.x * T, d.y * T);
+        else if (d.tipo === 'fuente') cx.drawImage(s2, d.x * T, d.y * T);
+        else cx.drawImage(s2, d.x * T, d.y * T);
+      } else if (e.k === 'portal') {
+        var p = e.p,
+          ab = portalAbierto(p),
+          sp = Sprites.objeto(M.bioma, 'portal', 0);
+        cx.globalAlpha = ab ? 1 : 0.55;
+        cx.drawImage(sp, p.x * T, p.y * T - 4);
+        cx.globalAlpha = 1;
+        if (ab) {
+          var pul = 0.35 + 0.25 * Math.sin(reloj * 4 + p.x);
+          cx.fillStyle = 'rgba(200,170,255,' + pul + ')';
+          Sprites.disco(cx, 'rgba(200,170,255,' + pul + ')', p.x * T + 16, p.y * T + 14, 5, 7);
+        } else cx.drawImage(Sprites.marca('bloq'), p.x * T + 10, p.y * T + 8);
+      } else if (e.k === 'npc') {
+        var n = e.n,
+          hoja = Sprites.personaje(n.aspecto),
+          fila = { abajo: 0, izq: 1, der: 2, arriba: 3 }[n.mira || 'abajo'],
+          bob = Math.sin(reloj * 2 + n.x) > 0.7 ? 1 : 0;
+        dibujarSprite(hoja, 0, fila * 32, 16, 32, n.x * T + 0.5 * T - 8, (n.y + 0.7) * T - 29 - bob);
+        var m = n.tipo === 'quest' ? estadoNPC(n) : n.tipo === 'guia' ? 'nueva' : null;
+        if (m) cx.drawImage(Sprites.marca(m), Math.round(n.x * T + T / 2 - 6), Math.round((n.y + 0.7) * T - 38 - Math.abs(Math.sin(reloj * 3)) * 2));
+      } else if (e.k === 'jefe') {
+        var jf = e.j.region.jefe,
+          spj = Sprites.jefe({ color: jf.color, ojos: jf.ojos, ojoColor: jf.ojoColor, cuernos: jf.cuernos, alas: jf.alas, circuitos: jf.circuitos });
+        cx.drawImage(spj, Math.round((e.j.x + 0.5) * T - 24), Math.round((e.j.y + 0.8) * T - 43 + Math.sin(reloj * 2) * 1.5));
+      } else {
+        var fila2 = { abajo: 0, izq: 1, der: 2, arriba: 3 }[heroe.dir],
+          fr = heroe.anda ? [0, 1, 0, 3][Math.floor(heroe.t * 8) % 4] : 0;
+        if (heroe.hoja) dibujarSprite(heroe.hoja, fr * 16, fila2 * 32, 16, 32, heroe.x * T - 8, heroe.y * T - 29);
+      }
+    });
+
+    /* partículas */
+    parts.forEach(function (p) {
+      cx.globalAlpha = Math.max(0, Math.min(1, p.v * (p.luz ? 0.8 : 2)));
+      cx.fillStyle = p.c;
+      cx.fillRect(Math.round(p.x), Math.round(p.y), p.r, p.r);
+      if (p.luz) {
+        cx.globalAlpha *= 0.25;
+        cx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, p.r + 2, p.r + 2);
+      }
+    });
+    cx.globalAlpha = 1;
+
+    /* etiquetas de portales de la villa */
+    if (M.villa) {
+      cx.setTransform(1, 0, 0, 1, 0, 0);
+      cx.textAlign = 'center';
+      cx.font = '700 ' + Math.round(S * 4.4) + 'px Fredoka, sans-serif';
+      M.portales.forEach(function (p) {
+        var r = Mundos.REGIONES[p.region],
+          sx = (p.x * T + 16 - ox) * S,
+          sy = (p.y * T - 8 - oy) * S;
+        var ab = portalAbierto(p),
+          txt = p.region + '. ' + r.nombre;
+        cx.fillStyle = 'rgba(10,8,24,.7)';
+        var w = cx.measureText(txt).width + S * 6;
+        cx.fillRect(sx - w / 2, sy - S * 5, w, S * 7);
+        cx.fillStyle = ab ? '#fff' : '#8c88a6';
+        cx.fillText(txt, sx, sy);
+      });
+    }
+
+    /* ambiente: viñeta y tinte */
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    var tint = { cueva: 'rgba(10,0,30,.32)', fortaleza: 'rgba(20,0,50,.25)', bosque: 'rgba(0,25,10,.15)', torre: 'rgba(10,10,50,.15)' }[M.bioma];
+    if (tint) {
+      cx.fillStyle = tint;
+      cx.fillRect(0, 0, cv.width, cv.height);
+    }
+    var gr = cx.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.45, cv.width / 2, cv.height / 2, Math.max(cv.width, cv.height) * 0.75);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    gr.addColorStop(1, 'rgba(0,0,0,.45)');
+    cx.fillStyle = gr;
+    cx.fillRect(0, 0, cv.width, cv.height);
+    if (fade.a > 0) {
+      cx.fillStyle = 'rgba(8,6,20,' + fade.a + ')';
+      cx.fillRect(0, 0, cv.width, cv.height);
+    }
+  }
+
+  function bucle(t) {
+    var dt = Math.min(0.05, (t - ultimo) / 1000 || 0);
+    ultimo = t;
+    actualizar(dt);
+    dibujar();
+    requestAnimationFrame(bucle);
+  }
+
+  function init(canvas) {
+    cv = canvas;
+    cx = cv.getContext('2d');
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('keydown', function (e) {
+      if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+      teclas[e.key] = true;
+      if (/^Arrow/.test(e.key) || e.key === ' ') e.preventDefault();
+      if ((e.key === 'e' || e.key === 'E' || e.key === ' ' || e.key === 'Enter') && !bloqueado && cerca && cb.interactuar) {
+        e.preventDefault();
+        cb.interactuar(cerca);
+      }
+      if (e.key === 'Escape' && !e.repeat) cb.escape && cb.escape();
+    });
+    window.addEventListener('keyup', function (e) {
+      teclas[e.key] = false;
+    });
+    window.addEventListener('blur', function () {
+      teclas = {};
+    });
+    requestAnimationFrame(bucle);
+  }
+
+  function transicion(fn) {
+    bloqueado = true;
+    fade.objetivo = 1;
+    fade.cb = function () {
+      fn();
+      fade.objetivo = 0;
+      fade.cb = function () {
+        bloqueado = false;
+      };
+    };
+  }
+  function chispas(x, y, color, n) {
+    for (var i = 0; i < (n || 24); i++) parts.push({ x: x * T, y: y * T - 10, vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 50 - 10, v: 0.9, c: color || '#ffd43b', r: 2 });
+  }
+
+  root.Motor = {
+    init: init,
+    cargar: cargar,
+    ponerAspecto: ponerAspecto,
+    transicion: transicion,
+    chispas: chispas,
+    heroe: heroe,
+    mapa: function () { return M; },
+    bloquear: function (b) { bloqueado = !!b; if (b) teclas = {}; },
+    estaBloqueado: function () { return bloqueado; },
+    on: function (nombre, f) { cb[nombre] = f; },
+    marcaNPC: function (f) { estadoNPC = f; },
+    portalAbierto: function (f) { portalAbierto = f; },
+    fadeIn: function () { fade.a = 1; fade.objetivo = 0; fade.cb = function () { bloqueado = false; }; }
+  };
+})(window);

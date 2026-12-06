@@ -1,0 +1,332 @@
+/* ============================================================
+   APLICACIÓN: pantalla de título, interfaz, diálogos, regiones y progreso.
+   ============================================================ */
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var el = Retos.panel.el, esc = Retos.panel.esc, boton = Retos.panel.boton;
+  var mapas = {}; /* mapas ya construidos (para recordar el estado de los jefes) */
+  var regionActual = 0, enJuego = false, dialogoAbierto = false, pausaAbierta = false;
+
+  function nivelesDe(u) { return NIVELES.filter(function (n) { return n.unidad === u; }); }
+  function mapa(id) {
+    if (!mapas[id]) {
+      mapas[id] = id === 0 ? Mundos.construirVilla() : Mundos.construir(Mundos.REGIONES[id], nivelesDe(id));
+      if (mapas[id].jefe) mapas[id].jefe.vencido = !!Estado.get().jefes[id];
+    }
+    return mapas[id];
+  }
+  function toast(titulo, texto) {
+    var t = el('div', 'toast', '<b>' + esc(titulo) + '</b>' + esc(texto));
+    $('#toasts').appendChild(t);
+    setTimeout(function () { t.style.transition = 'opacity .5s'; t.style.opacity = 0; setTimeout(function () { t.remove(); }, 600); }, 4200);
+  }
+  function revisarAvisos() {
+    while (Estado.avisos.length) { var l = Estado.avisos.shift(); toast('🏆 Logro: ' + l.nombre, l.desc); }
+  }
+
+  /* ---------- HUD ---------- */
+  function hud() {
+    var S = Estado.get(), nx = Estado.nivelXP(S.xp);
+    $('#hud-nombre').textContent = S.nombre + ' · Nv ' + nx.nivel;
+    $('#hud-xp').style.width = (nx.actual / nx.siguiente * 100) + '%';
+    $('#hud-monedas b').textContent = S.monedas;
+    var c = $('#hud-retrato'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 32, 32);
+    x.drawImage(Sprites.personaje(S.aspecto), 0, 2, 16, 16, 0, 0, 32, 32);
+    revisarAvisos();
+  }
+  Retos.ponerHud(hud);
+  function ponerRegion(id) {
+    var r = Mundos.REGIONES[id];
+    $('#hud-region').textContent = id === 0 ? 'Villa Main' : id + '. ' + r.nombre;
+  }
+
+  /* ---------- Diálogos ---------- */
+  var tipeo = null;
+  function retrato(aspecto) {
+    var c = $('#dlg-retrato'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 64, 72);
+    x.drawImage(Sprites.personaje(aspecto), 0, 0, 16, 18, 0, 0, 64, 72);
+  }
+  /* lineas: array de textos; al acabar muestra los botones [{txt, cls, fn}] */
+  function hablar(npc, lineas, botones, jefe) {
+    dialogoAbierto = true; Motor.bloquear(true);
+    $('#aviso-cerca').classList.add('oculto');
+    $('#dialogo').classList.remove('oculto');
+    if (jefe) { var c = $('#dlg-retrato'), x = c.getContext('2d'); x.clearRect(0, 0, 64, 72); x.drawImage(Sprites.jefe({ color: jefe.color, ojos: jefe.ojos, ojoColor: jefe.ojoColor, cuernos: jefe.cuernos, alas: jefe.alas, circuitos: jefe.circuitos }), 0, 0, 48, 48, 4, 8, 56, 56); }
+    else retrato(npc.aspecto);
+    $('#dlg-nombre').textContent = jefe ? jefe.nombre : npc.nombre + (npc.oficio ? ' · ' + npc.oficio.charAt(0).toUpperCase() + npc.oficio.slice(1) : '');
+    var i = 0, cont = $('#dlg-botones'), txt = $('#dlg-texto');
+    function linea() {
+      cont.innerHTML = ''; txt.textContent = ''; clearInterval(tipeo);
+      var s = lineas[i], k = 0;
+      tipeo = setInterval(function () {
+        k += 2; txt.textContent = s.slice(0, k);
+        if (k % 4 === 0) Audio2.sfx('hablar');
+        if (k >= s.length) { clearInterval(tipeo); botonesFin(); }
+      }, 22);
+      function botonesFin() {
+        txt.textContent = s;
+        if (i < lineas.length - 1) cont.appendChild(boton('Siguiente ▶', '', function () { i++; linea(); }));
+        else (botones || [{ txt: 'Cerrar', fn: cerrarDialogo }]).forEach(function (b) { cont.appendChild(boton(b.txt, b.cls || '', function () { b.fn(); })); });
+      }
+      txt.onclick = function () { if (tipeo) { clearInterval(tipeo); txt.textContent = s; botonesFin(); } };
+    }
+    linea();
+  }
+  function cerrarDialogo() {
+    clearInterval(tipeo); $('#dialogo').classList.add('oculto'); dialogoAbierto = false; Motor.bloquear(false);
+  }
+
+  /* ---------- Estado de misiones ---------- */
+  function hecha(n) { return !!Estado.get().hechos[n.id]; }
+  function marcaNPC(n) {
+    if (n.tipo !== 'quest') return n.tipo === 'guia' && !Estado.get().tutorial ? 'nueva' : null;
+    if (hecha(n.nivel)) return 'hecha';
+    if (n.orden === 0) return 'nueva';
+    var prev = mapa(n.nivel.unidad).npcs[n.orden - 1];
+    return hecha(prev.nivel) ? 'nueva' : 'bloq';
+  }
+  Motor.marcaNPC(marcaNPC);
+  function todasHechas(id) { return mapa(id).npcs.every(function (n) { return n.tipo !== 'quest' || hecha(n.nivel); }); }
+  Motor.portalAbierto(function (p) {
+    if (p.destino === 'atras') return true;
+    if (p.destino === 'siguiente') return !!Estado.get().jefes[regionActual];
+    if (p.destino === 'region') return p.region === 1 || !!Estado.get().jefes[p.region - 1];
+    return true;
+  });
+
+  /* ---------- Cargar regiones ---------- */
+  function irA(id, spawn, rapido) {
+    function hacer() {
+      regionActual = id;
+      var m = mapa(id);
+      Motor.cargar(m, spawn);
+      ponerRegion(id);
+      Estado.get().region = id; Estado.guardar();
+      Audio2.musica(m.bioma);
+    }
+    if (rapido) { hacer(); Motor.fadeIn(); } else { Audio2.sfx('portal'); Motor.transicion(hacer); }
+  }
+  Motor.on('portal', function (p) {
+    if (p.destino === 'atras') {
+      var vp = mapa(0).portales.filter(function (q) { return q.region === regionActual; })[0];
+      irA(0, vp ? { x: vp.x + 1, y: vp.y + 3 } : null);
+    } else if (p.destino === 'siguiente') {
+      if (regionActual < 8) irA(regionActual + 1);
+      else { irA(0, { x: 20, y: 17 }); setTimeout(final, 1500); }
+    } else if (p.destino === 'region') irA(p.region);
+  });
+  Motor.on('portalCerrado', function (p) {
+    var msg = p.destino === 'siguiente' ? 'El portal está sellado: derrota al jefe de esta región.' : 'Aún no puedes entrar: derrota al jefe de la región anterior.';
+    toast('🔒 Portal cerrado', msg); Audio2.sfx('mal');
+  });
+  function final() {
+    hablar({ nombre: 'Maestra Main', oficio: 'archimaga', aspecto: mapa(0).npcs[0].aspecto }, ['¡Lo has conseguido! Nullus ha caído y el reino del código vuelve a la calma.', 'Ahora eres un programador de verdad. Sigue practicando: cada reto que repitas te hará más fuerte.'], [{ txt: 'Gracias, maestra', cls: 'oro', fn: cerrarDialogo }]);
+  }
+
+  /* ---------- Interacción ---------- */
+  Motor.on('cerca', function (c) {
+    var av = $('#aviso-cerca');
+    if (!c || dialogoAbierto || Motor.estaBloqueado()) { av.classList.add('oculto'); return; }
+    var txt = c.tipo === 'jefe' ? 'Desafiar a ' + c.ref.region.jefe.nombre : 'Hablar con ' + c.ref.nombre;
+    av.innerHTML = '<b>E</b>' + esc(txt); av.classList.remove('oculto');
+  });
+  Motor.on('interactuar', function (c) {
+    Audio2.sfx('clic');
+    if (c.tipo === 'jefe') return hablarJefe(c.ref);
+    var n = c.ref;
+    if (n.tipo === 'quest') return hablarQuest(n);
+    if (n.tipo === 'guia') return hablarGuia(n);
+    if (n.tipo === 'sastre') return abrirSastre();
+    if (n.tipo === 'biblioteca') return abrirGrimorio();
+    if (n.tipo === 'tablon') return abrirLogros();
+  });
+  function hablarQuest(n) {
+    var m = marcaNPC(n);
+    if (m === 'bloq') {
+      var prev = mapa(n.nivel.unidad).npcs[n.orden - 1];
+      return hablar(n, ['Hmm… todavía no puedo explicarte lo mío. Antes ayuda a ' + prev.nombre + ', que está más atrás en el camino.']);
+    }
+    var hecho = m === 'hecha';
+    var lin = hecho ? ['¡Gracias otra vez por tu ayuda con «' + n.nivel.titulo + '»! ¿Quieres repetir la práctica?'] : ['¡Hola, viajero! Los Bugs me han causado un problema: «' + n.nivel.titulo + '». ¿Me ayudas?'];
+    hablar(n, lin, [
+      { txt: hecho ? 'Repetir misión' : 'Ayudar', cls: 'oro', fn: function () { cerrarDialogo(); Retos.mision(n.nivel, n, despues); } },
+      { txt: 'Luego', fn: cerrarDialogo }
+    ]);
+  }
+  function despues() { hud(); revisarAvisos(); Motor.chispas(Motor.heroe.x, Motor.heroe.y, '#ffd43b', 30); Audio2.musica(mapa(regionActual).bioma); }
+  function hablarJefe(j) {
+    var jf = j.region.jefe;
+    if (!todasHechas(regionActual)) return hablar({ nombre: '' }, ['Una presencia oscura bloquea el camino… Aún no estás listo. Ayuda primero a todos los aldeanos de la región para aprender lo necesario.'], null, { nombre: '???', color: jf.color, ojos: jf.ojos, ojoColor: jf.ojoColor, cuernos: jf.cuernos, alas: jf.alas, circuitos: jf.circuitos });
+    hablar({}, [jf.frase], [
+      { txt: '⚔ ¡Luchar!', cls: 'oro', fn: function () {
+        cerrarDialogo();
+        Retos.jefe(j.region, nivelesDe(regionActual), function (v) {
+          if (v) { j.vencido = true; Motor.chispas(j.x + 0.5, j.y, '#ffd43b', 60); Audio2.sfx('victoria'); toast('🏆 ¡Jefe derrotado!', jf.nombre); }
+          despues();
+        });
+      } },
+      { txt: 'Prepararme más', fn: cerrarDialogo }
+    ], jf);
+  }
+  function hablarGuia(n) {
+    var S = Estado.get(), reg = Mundos.REGIONES[0];
+    if (!S.tutorial) {
+      S.tutorial = true; Estado.guardar();
+      return hablar(n, [S.nombre + ', bienvenido a Villa Main. Soy la Maestra Main.'].concat(reg.historia, ['Los portales se abren uno a uno: derrota al jefe de cada región para llegar al siguiente. Empieza por el Valle del Hola Mundo, el primer portal de la izquierda.', 'En cada región, los aldeanos con un ❗ te piden ayuda: aprenderás con una lección, practicarás con ejercicios rápidos y después escribirás Java de verdad.']), [{ txt: '¡Vamos allá!', cls: 'oro', fn: cerrarDialogo }]);
+    }
+    hablar(n, ['¿Necesitas algo, ' + S.nombre + '? Puedes repasar las lecciones en la biblioteca, cambiar de aspecto con el sastre o ver tus logros en el tablón.', 'Has superado ' + Estado.contarHechos() + ' de ' + NIVELES.length + ' misiones y derrotado a ' + Estado.contarJefes() + ' de 8 jefes.'], [{ txt: 'Gracias', fn: cerrarDialogo }]);
+  }
+
+  /* ---------- Grimorio (repaso de lecciones) ---------- */
+  function abrirGrimorio() {
+    cerrarDialogo(); Retos.panel.abrir();
+    function lista() {
+      var est = Retos.panel.estructura('📖 Grimorio: repaso de lecciones', null);
+      var S = Estado.get();
+      for (var u = 1; u <= 8; u++) {
+        var reg = Mundos.REGIONES[u];
+        est.cuerpo.appendChild(el('h4', '', u + '. ' + esc(reg.nombre) + ' <small style="color:#b9b0e6">— ' + esc(reg.tema) + '</small>'));
+        var g = el('div', 'rejilla');
+        nivelesDe(u).forEach(function (n) {
+          var ok = !!S.hechos[n.id], it = el('div', 'item ' + (ok ? 'hecho' : 'bloq'), '<b>' + (ok ? '📜 ' : '🔒 ') + esc(n.titulo) + '</b><small>' + esc(n.apartado) + '</small>');
+          if (ok) { it.style.cursor = 'pointer'; it.onclick = function () { ver(n); }; }
+          g.appendChild(it);
+        });
+        est.cuerpo.appendChild(g);
+      }
+      est.pie.appendChild(boton('Cerrar', 'oro', cerrar));
+    }
+    function ver(n) {
+      var est = Retos.panel.estructura('📜 ' + n.titulo, null);
+      est.cuerpo.appendChild(el('div', 'tarjeta', '<h4>' + esc(n.desbloquea || n.titulo) + '</h4>' + n.teoria));
+      est.cuerpo.firstChild.style.cssText = 'background:#241c47;border:2px solid #4a3d99;border-radius:12px;padding:14px 18px;font-size:17px;line-height:1.5';
+      est.pie.appendChild(boton('◀ Volver', '', lista));
+    }
+    function cerrar() { Retos.cerrar(); Motor.bloquear(false); }
+    lista();
+  }
+
+  /* ---------- Logros y estadísticas ---------- */
+  function abrirLogros() {
+    cerrarDialogo(); Retos.panel.abrir();
+    var est = Retos.panel.estructura('🏆 Tablón de logros', null), S = Estado.get(), nx = Estado.nivelXP(S.xp);
+    est.cuerpo.appendChild(el('div', 'mision', '<b class="t">' + esc(S.nombre) + ' · Nivel ' + nx.nivel + '</b>' + Estado.contarHechos() + ' / ' + NIVELES.length + ' misiones · ' + Estado.contarJefes() + ' / 8 jefes · ' + S.monedas + ' 🪙'));
+    var g = el('div', 'rejilla'); g.style.marginTop = '14px';
+    Estado.LOGROS.forEach(function (l) { var ok = !!S.logros[l.id]; g.appendChild(el('div', 'item ' + (ok ? 'hecho' : 'bloq'), '<b>' + (ok ? '🏆 ' : '🔒 ') + esc(l.nombre) + '</b><small>' + esc(l.desc) + '</small>')); });
+    est.cuerpo.appendChild(g);
+    est.pie.appendChild(boton('Cerrar', 'oro', function () { Retos.cerrar(); Motor.bloquear(false); }));
+  }
+
+  /* ---------- Sastre (aspecto del héroe) ---------- */
+  var ROPAS = ['#4263eb', '#e8590c', '#2b8a3e', '#c2255c', '#7048e8', '#0c8599', '#f08c00', '#343a40'];
+  var PIELES = ['#ffd7ad', '#f1c27d', '#d9a066', '#c68642', '#8d5524', '#ffe0bd'];
+  var PELOS = ['#4a3320', '#1e1e1e', '#b5651d', '#e0b04a', '#c0392b', '#aaaaaa', '#2b6cb0'];
+  var SOMBREROS = [['mago', 'Mago'], ['gorra', 'Gorra'], ['casco', 'Casco'], ['corona', 'Corona'], ['paja', 'Paja'], ['capucha', 'Capucha'], ['ninguno', 'Sin sombrero']];
+  var PEINADOS = [['corto', 'Corto'], ['largo', 'Largo'], ['melena', 'Melena'], ['calvo', 'Calvo']];
+  function abrirSastre() {
+    cerrarDialogo(); Retos.panel.abrir();
+    var S = Estado.get(), a = Object.assign({}, S.aspecto), nombre = S.nombre;
+    var est = Retos.panel.estructura('🧵 Sastre Rizos: tu aspecto', null);
+    var w = el('div', 'sastre'), cv = el('canvas'); cv.width = 16; cv.height = 24; var cx = cv.getContext('2d');
+    var ctl = el('div');
+    function pintar() { cx.clearRect(0, 0, 16, 24); cx.imageSmoothingEnabled = false; cx.drawImage(Sprites.personaje(a), 0, 4, 16, 24, 0, 0, 16, 24); cv.style.imageRendering = 'pixelated'; }
+    function fila(titulo, vals, clave, color) {
+      ctl.appendChild(el('h5', '', titulo));
+      var d = el('div', 'colores');
+      vals.forEach(function (v) {
+        var b = el('button'); var val = color ? v : v[0]; b.title = color ? '' : v[1];
+        if (color) b.style.background = v; else { b.textContent = v[1]; b.style.cssText = 'width:auto;padding:0 12px;background:#3d3080;color:#fff;font:inherit'; }
+        if (a[clave] === val) b.classList.add('sel');
+        b.onclick = function () { a[clave] = val; if (clave === 'sombrero') a.baston = val === 'mago'; Array.prototype.forEach.call(d.children, function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); pintar(); Audio2.sfx('clic'); };
+        d.appendChild(b);
+      });
+      ctl.appendChild(d);
+    }
+    var ni = el('input'); ni.type = 'text'; ni.maxLength = 14; ni.value = nombre; ni.oninput = function () { nombre = ni.value; };
+    ni.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    ctl.appendChild(el('h5', '', 'Nombre')); ctl.appendChild(ni);
+    fila('Ropa', ROPAS, 'ropa', true); fila('Piel', PIELES, 'piel', true); fila('Pelo', PELOS, 'pelo', true); fila('Peinado', PEINADOS, 'peinado'); fila('Sombrero', SOMBREROS, 'sombrero');
+    w.appendChild(cv); w.appendChild(ctl); est.cuerpo.appendChild(w); pintar();
+    est.pie.appendChild(boton('Cancelar', '', function () { Retos.cerrar(); Motor.bloquear(false); }));
+    est.pie.appendChild(boton('Guardar', 'oro', function () {
+      S.aspecto = a; S.nombre = (nombre || 'Aprendiz').trim() || 'Aprendiz'; Estado.guardar(); Motor.ponerAspecto(a); hud(); Retos.cerrar(); Motor.bloquear(false); Audio2.sfx('ok');
+    }));
+  }
+
+  /* ---------- Ajustes ---------- */
+  function abrirAjustes(volver) {
+    Retos.panel.abrir(); var S = Estado.get();
+    var est = Retos.panel.estructura('⚙ Ajustes', null);
+    function ctl(txt, clave) {
+      var d = el('div', 'ajuste', '<label>' + txt + '</label>'), i = el('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = 0.05; i.value = S.ajustes[clave];
+      i.oninput = function () { S.ajustes[clave] = +i.value; Audio2.ajustar(); Estado.guardar(); }; i.onchange = function () { Audio2.sfx('clic'); };
+      d.appendChild(i); est.cuerpo.appendChild(d);
+    }
+    ctl('Música', 'musica'); ctl('Efectos', 'sonido');
+    est.cuerpo.appendChild(el('div', 'sub-q', 'Se guarda automáticamente.'));
+    var br = boton('🗑 Borrar partida', '', function (b) { if (b.dataset.seguro) { Estado.reiniciar(); mapas = {}; Retos.cerrar(); mostrarTitulo(); } else { b.dataset.seguro = 1; b.textContent = '¿Seguro? Pulsa otra vez'; } });
+    est.cuerpo.appendChild(br);
+    est.pie.appendChild(boton('Cerrar', 'oro', function () { Retos.cerrar(); if (volver) volver(); else Motor.bloquear(!enJuego); }));
+  }
+
+  /* ---------- Pausa ---------- */
+  function pausa(abrir) {
+    pausaAbierta = abrir; $('#pausa').classList.toggle('oculto', !abrir);
+    Motor.bloquear(abrir || dialogoAbierto);
+  }
+  $('#btn-menu').onclick = function () { if (enJuego && !dialogoAbierto && $('#panel').classList.contains('oculto')) pausa(!pausaAbierta); };
+  Motor.on('escape', function () {
+    if (!enJuego) return;
+    if (!$('#panel').classList.contains('oculto')) return;
+    if (dialogoAbierto) return cerrarDialogo();
+    pausa(!pausaAbierta);
+  });
+  document.querySelectorAll('#pausa [data-a]').forEach(function (b) {
+    b.onclick = function () {
+      Audio2.sfx('clic'); var a = b.dataset.a;
+      if (a === 'seguir') pausa(false);
+      else if (a === 'grimorio') { pausa(false); abrirGrimorio(); }
+      else if (a === 'logros') { pausa(false); abrirLogros(); }
+      else if (a === 'ajustes') { pausa(false); abrirAjustes(function () { pausa(true); }); }
+      else if (a === 'titulo') { pausa(false); mostrarTitulo(); }
+    };
+  });
+
+  /* ---------- Título ---------- */
+  function mostrarTitulo() {
+    enJuego = false; Motor.bloquear(true);
+    $('#titulo').classList.remove('oculto'); $('#hud').classList.add('oculto'); $('#aviso-cerca').classList.add('oculto');
+    $('#t-continuar').style.display = Estado.get().nuevo ? 'none' : '';
+    var m = mapa(0); Motor.cargar(m); Audio2.musica('menu');
+  }
+  function empezar(nueva) {
+    Audio2.init();
+    if (nueva) { Estado.reiniciar(); mapas = {}; }
+    var S = Estado.get(); S.nuevo = false; Estado.guardar();
+    Motor.ponerAspecto(S.aspecto);
+    $('#titulo').classList.add('oculto'); $('#hud').classList.remove('oculto');
+    enJuego = true; hud();
+    irA(0, null, true);
+    if (nueva) setTimeout(function () { var g = mapa(0).npcs[0]; hablarGuia(g); }, 700);
+  }
+  $('#t-nueva').onclick = function () {
+    Audio2.init(); Audio2.sfx('clic');
+    if (!Estado.get().nuevo && !confirm('Ya tienes una partida guardada. ¿Empezar una nueva y borrarla?')) return;
+    empezar(true);
+  };
+  $('#t-continuar').onclick = function () { Audio2.init(); Audio2.sfx('clic'); empezar(false); };
+  $('#t-ajustes').onclick = function () { Audio2.init(); abrirAjustes(function () { Motor.bloquear(true); }); };
+
+  /* ---------- Arranque ---------- */
+  function arranque() {
+    var hay = Estado.cargar();
+    Motor.init($('#mundo'));
+    var ic = $('#ico-moneda').getContext('2d'); ic.imageSmoothingEnabled = false; ic.drawImage(Sprites.icono('moneda'), 0, 0);
+    Motor.ponerAspecto(Estado.get().aspecto);
+    mostrarTitulo();
+    document.addEventListener('click', function () { Audio2.init(); }, { once: true });
+  }
+  window.JQ = { irA: irA, mapa: mapa, Estado: Estado, empezar: empezar, hablarGuia: hablarGuia, nivelesDe: nivelesDe }; /* ayudas para pruebas */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arranque); else arranque();
+})();

@@ -11,7 +11,6 @@ var fs = require('fs'),
   vm = require('vm');
 var base = path.join(__dirname, '..', 'src', 'js');
 require(path.join(base, 'interprete-java.js'));
-require(path.join(base, 'mundo.js'));
 var Evaluador = require(path.join(base, 'evaluador.js'));
 
 var ctx = vm.createContext({ console: console });

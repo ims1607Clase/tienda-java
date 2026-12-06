@@ -11,9 +11,9 @@ function crearVentana() {
     height: 820,
     minWidth: 1000,
     minHeight: 640,
-    title: 'Tienda Java',
+    title: 'Java Quest: El Reino del Código',
     icon: path.join(__dirname, 'build', 'icon.png'),
-    backgroundColor: '#101a16',
+    backgroundColor: '#0c0818',
     webPreferences: { contextIsolation: true, nodeIntegration: false }
   });
   Menu.setApplicationMenu(null); /* sin barra de menús */
