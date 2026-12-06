@@ -1,8 +1,6 @@
 /* ============================================================
-   PANTALLA DEL JUEGO
-   Conecta todo: lista de niveles, misión, editor, campo animado, consola y progreso.
-   La lógica del robot está en mundo.js y la corrección en evaluador.js (aquí solo se dibuja).
-   Secciones: 1 utilidades · 2 progreso · 3 editor · 4 campo (dibujo) · 5 ejecución · 6 paneles · 7 arranque
+   JUEGO: pantallas (título, mapa, partida), diálogos del robot y del cliente, editor, animación y progreso.
+   La lógica del robot está en mundo.js, la corrección en evaluador.js, el 3D en escena.js y los textos en niveles/.
    ============================================================ */
 (function () {
   'use strict';
@@ -14,23 +12,28 @@
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
+  function azar(l) {
+    return l[Math.floor(Math.random() * l.length)];
+  }
 
+  /* Órdenes del robot. «u» = primera unidad en la que se usan (así en la Unidad 1 solo salen cosas de la Unidad 1). */
   var CHULETA = [
-    ['Mover', 'mover(); &nbsp; mover(n);'],
-    ['Girar', 'girarIzquierda(); &nbsp; girarDerecha();'],
-    ['En la tienda', 'coger(); &nbsp; entregar();'],
-    ['Sensores (boolean)', 'hayPared() &nbsp; hayCliente()'],
-    ['Datos (int)', 'productoDelante() &nbsp; pedido(i) &nbsp; cuantosPide() &nbsp; getBolsa() &nbsp; getX() &nbsp; getY() &nbsp; getAncho() &nbsp; getAlto() &nbsp; getDinero()'],
-    ['Productos', 'TOMATE = 1 (2 €) &nbsp; PAN = 2 (1 €) &nbsp; REFRESCO = 3 (3 €) &nbsp; CALABAZA = 4 (4 €)'],
-    ['Delante de ti (productoDelante)', '0 nada · 1 a 4 estantería · 5 caja · 6 pared']
+    [1, 'Mover', 'mover(); &nbsp; mover(n);'],
+    [1, 'Girar', 'girarIzquierda(); &nbsp; girarDerecha();'],
+    [1, 'En la tienda', 'coger(); &nbsp; entregar();'],
+    [1, 'Datos (int)', 'productoDelante() &nbsp; pedido(i) &nbsp; cuantosPide() &nbsp; getBolsa() &nbsp; getX() &nbsp; getY() &nbsp; getAncho() &nbsp; getAlto() &nbsp; getDinero()'],
+    [2, 'Sensores (boolean)', 'hayPared() &nbsp; hayCliente()'],
+    [1, 'Productos', 'TOMATE = 1 (2 €) &nbsp; PAN = 2 (1 €) &nbsp; REFRESCO = 3 (3 €) &nbsp; CALABAZA = 4 (4 €)'],
+    [1, 'Delante de ti (productoDelante)', '0 nada · 1 a 4 estantería · 5 caja · 6 pared'],
+    [3, 'Solo con el objeto Robot', 'nombreCliente() &nbsp; nombreProducto(n) &nbsp; precio(n)']
   ];
 
   /* ---------- 2. Progreso (se guarda en el propio ordenador) ---------- */
   var CLAVE = 'granja-java-v1';
-  var prog = { hechos: {} };
+  var prog = { hechos: {}, estrellas: {}, intro: {}, libre: false, mute: false };
   try {
     var guardado = JSON.parse(localStorage.getItem(CLAVE) || 'null');
-    if (guardado && guardado.hechos) prog = guardado;
+    if (guardado && guardado.hechos) for (var k in guardado) prog[k] = guardado[k];
   } catch (e) {}
   function guardarProg() {
     try {
@@ -48,6 +51,60 @@
     try {
       localStorage.setItem(CLAVE + '-codigo-' + id, txt);
     } catch (e) {}
+  }
+
+  /* ---------- Sonido (sintetizado, sin archivos) ---------- */
+  var audio = null;
+  function tono(f, d, tipo, vol, retraso) {
+    if (prog.mute) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var t = audio.currentTime + (retraso || 0),
+        o = audio.createOscillator(),
+        g = audio.createGain();
+      o.type = tipo || 'square';
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(vol || 0.05, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g);
+      g.connect(audio.destination);
+      o.start(t);
+      o.stop(t + d + 0.02);
+    } catch (e) {}
+  }
+  var SONIDO = {
+    click: function () {
+      tono(520, 0.06, 'triangle', 0.06);
+    },
+    mover: function () {
+      tono(140, 0.07, 'triangle', 0.07);
+    },
+    coger: function () {
+      tono(660, 0.08, 'square', 0.04);
+      tono(880, 0.08, 'square', 0.04, 0.07);
+    },
+    moneda: function () {
+      tono(988, 0.09, 'square', 0.05);
+      tono(1319, 0.25, 'square', 0.05, 0.09);
+    },
+    gana: function () {
+      [523, 659, 784, 1047].forEach(function (f, i) {
+        tono(f, 0.25, 'triangle', 0.09, i * 0.12);
+      });
+    },
+    pierde: function () {
+      tono(220, 0.18, 'sawtooth', 0.05);
+      tono(165, 0.3, 'sawtooth', 0.05, 0.16);
+    }
+  };
+  function pintarSonido() {
+    $('btnSonido').textContent = $('btnSonido2').textContent = prog.mute ? '🔇' : '🔊';
+  }
+  function alternarSonido() {
+    prog.mute = !prog.mute;
+    guardarProg();
+    pintarSonido();
+    SONIDO.click();
   }
 
   /* ---------- 3. Editor de código ---------- */
@@ -114,7 +171,7 @@
     ta.dispatchEvent(new Event('input'));
   }
 
-  /* ---------- 4. Campo (dibujo en canvas) ---------- */
+  /* ---------- 4. Campo (3D; dibujo 2D de reserva si no hay WebGL) ---------- */
   var lienzo = $('lienzo'),
     cx = lienzo.getContext('2d');
   var es3d = Escena.iniciar($('escena3d'), $('burbuja'), $('flotantes'));
@@ -295,22 +352,15 @@
 
   function pintarHud(f) {
     var clientes = (nivel && nivel.casos[casoVista].clientes) || [];
-    var cola = '';
-    for (var i = f.cli; i < clientes.length; i++) cola += CARAS[i % CARAS.length];
     $('hud').innerHTML =
-      '<span>🧺 Bolsa: <b>' +
-      f.bolsa.length +
-      '</b>/3</span><span>💶 Dinero: <b>' +
-      f.dinero +
-      ' €</b></span>' +
-      (clientes.length
-        ? '<span>🛒 Atendidos: <b>' + f.servidos + '</b>/' + clientes.length + '</span><span>Cola: ' + (cola || '—') + '</span>'
-        : '') +
-      '<span>Posición: (' +
-      f.x +
-      ', ' +
-      f.y +
-      ')</span>';
+      '<span class="chip">🧺 <b>' + f.bolsa.length + '</b>/3</span>' +
+      '<span class="chip">💶 <b>' + f.dinero + ' €</b></span>' +
+      (clientes.length ? '<span class="chip">🛒 <b>' + f.servidos + '</b>/' + clientes.length + '</span>' : '') +
+      '<span class="chip">📍 ' + f.x + ', ' + f.y + '</span>';
+    /* cliente que está en la caja */
+    var n = clientes.length ? Math.min(f.cli, clientes.length - 1) : 0;
+    $('avCliente').textContent = clientes.length && f.servidos >= clientes.length ? '😀' : CARAS[n % CARAS.length];
+    $('nomCliente').textContent = 'Cliente ' + (n + 1);
   }
 
   window.addEventListener('resize', function () {
@@ -323,7 +373,12 @@
     casoVista = 0,
     vista = null,
     temporizador = null,
-    intentos = 0;
+    intentos = 0,
+    vioSolucion = false,
+    pagina = 0,
+    paginas = [],
+    pistasVistas = 0,
+    modoMsg = false;
 
   function fotoInicial(caso) {
     var est = Mundo.crearEstado(caso);
@@ -341,11 +396,18 @@
       evento: ''
     };
   }
-  function mostrar(f, dur) {
+  var ultimoSonido = '';
+  function mostrar(f, dur, conSonido) {
     vista = f;
     if (es3d) Escena.ir(f, dur || 0);
     else dibujar(f);
     pintarHud(f);
+    if (conSonido && f.evento !== ultimoSonido) {
+      if (f.evento === 'mover') SONIDO.mover();
+      else if (f.evento === 'coger') SONIDO.coger();
+      else if (f.evento === 'entregar') SONIDO.moneda();
+    }
+    ultimoSonido = f.evento;
   }
 
   function parar() {
@@ -357,21 +419,11 @@
   function pintarTabs() {
     var h = '';
     var n = nivel.casos.length;
-    if (n > 1 || evaluacion) {
+    if (n > 1) {
       for (var i = 0; i < n; i++) {
         var estado = evaluacion && evaluacion.corridas[i] ? (evaluacion.corridas[i].ok ? ' ok' : ' mal') : '';
-        h +=
-          '<button class="tab' +
-          (i === casoVista ? ' act' : '') +
-          estado +
-          '" data-i="' +
-          i +
-          '">' +
-          (n > 1 ? 'Caso ' + (i + 1) : 'Campo') +
-          '</button>';
+        h += '<button class="tab' + (i === casoVista ? ' act' : '') + estado + '" data-i="' + i + '">Tienda ' + (i + 1) + '</button>';
       }
-    } else {
-      h = '<span class="vel">Campo</span>';
     }
     $('tabsCaso').innerHTML = h;
   }
@@ -384,7 +436,7 @@
   });
 
   /* Muestra un caso: si ya se ejecutó, lo anima; si no, enseña el campo inicial. */
-  function verCaso() {
+  function verCaso(alTerminar) {
     parar();
     marcarLinea(0);
     var caso = nivel.casos[casoVista];
@@ -405,14 +457,19 @@
         if (i >= frames.length) {
           parar();
           marcarLinea(0);
+          if (alTerminar) alTerminar();
           return;
         }
         var f = frames[i++];
-        mostrar(f, +$('velocidad').value * 0.9);
+        mostrar(f, +$('velocidad').value * 0.9, true);
         marcarLinea(f.linea || 0);
       },
       +$('velocidad').value
     );
+    if (!frames.length && alTerminar) {
+      parar();
+      alTerminar();
+    }
   }
 
   function pintarConsola(c) {
@@ -422,35 +479,41 @@
       var fallo = Mundo.motivoFallo(c.r);
       if (fallo) h += (h && !/\n$/.test(h) ? '\n' : '') + '<span class="e">' + esc(fallo) + '</span>';
     }
-    $('consola').innerHTML = h || '<span style="color:#547063">La consola aparecerá aquí cuando ejecutes.</span>';
+    $('consola').innerHTML = h || '<span style="color:#4f6f94">La consola aparecerá aquí cuando ejecutes.</span>';
   }
 
   function ejecutar() {
-    if (!nivel) return;
+    if (!nivel || !$('modal').hidden) return;
     parar();
     intentos++;
     evaluacion = Evaluador.evaluar(nivel, ta.value);
     casoVista = evaluacion.caso >= 0 ? evaluacion.caso : 0;
-    var r = $('resultado');
-    r.textContent = evaluacion.mensaje + (evaluacion.ok && nivel.desbloquea ? '  🔓 Has desbloqueado: ' + nivel.desbloquea : '');
-    r.className = 'resultado ' + (evaluacion.ok ? 'ok' : 'mal');
+    if (evaluacion.ok) casoVista = 0;
     if (evaluacion.ok) {
+      var est = vioSolucion ? 1 : intentos === 1 ? 3 : intentos <= 3 ? 2 : 1;
       prog.hechos[nivel.id] = true;
+      prog.estrellas[nivel.id] = Math.max(prog.estrellas[nivel.id] || 0, est);
       guardarProg();
-      pintarLista();
-      var sig = siguienteNivel();
-      $('btnSig').hidden = !sig;
+      robotDice('<span class="ok">✔ ' + esc(evaluacion.mensaje) + '</span> ' + azar(ROBOT_OK));
     } else {
-      $('btnSig').hidden = true;
-      if (intentos >= 3) mostrarSolucionBoton();
+      SONIDO.pierde();
+      robotDice('<span class="mal">✘ ' + esc(evaluacion.mensaje) + '</span> ' + azar(ROBOT_MAL));
+      if (intentos >= 3) $('btnSol').hidden = false;
     }
     pintarTabs();
-    verCaso();
+    verCaso(
+      evaluacion.ok
+        ? function () {
+            setTimeout(victoria, 500);
+          }
+        : null
+    );
   }
-  $('btnRun').addEventListener('click', ejecutar);
-  $('btnStop').addEventListener('click', function () {
-    parar();
+  $('btnRun').addEventListener('click', function () {
+    SONIDO.click();
+    ejecutar();
   });
+  $('btnStop').addEventListener('click', parar);
   $('velocidad').addEventListener('change', function () {
     if (evaluacion) verCaso();
   });
@@ -458,166 +521,329 @@
     var b = $('btnReset');
     if (b.getAttribute('data-sure') !== '1') {
       b.setAttribute('data-sure', '1');
-      b.textContent = '¿Seguro? Se borra tu código';
+      b.textContent = '¿Seguro?';
       setTimeout(function () {
         b.removeAttribute('data-sure');
-        b.textContent = '↺ Código inicial';
+        b.textContent = '↺ Inicial';
       }, 2500);
       return;
     }
     b.removeAttribute('data-sure');
-    b.textContent = '↺ Código inicial';
+    b.textContent = '↺ Inicial';
     ta.value = nivel.inicio;
     guardarCodigo(nivel.id, ta.value);
     pintarEditor();
   });
-  $('btnSig').addEventListener('click', function () {
-    var s = siguienteNivel();
-    if (s) abrirNivel(s.id);
+
+  /* ---------- 6. Diálogos: robot y cliente ---------- */
+  function robotDice(html) {
+    modoMsg = true;
+    $('txtRobot').innerHTML = '<p>' + html + '</p>' + pistasHtml();
+    $('tagTeoria').textContent = '';
+  }
+  function pistasHtml() {
+    var h = '';
+    for (var i = 0; i < pistasVistas; i++) h += '<div class="pista"><b>Pista ' + (i + 1) + ':</b> ' + nivel.pistas[i] + '</div>';
+    return h;
+  }
+  function pintarPagina() {
+    modoMsg = false;
+    $('txtRobot').innerHTML = paginas[pagina];
+    $('tagTeoria').textContent = paginas.length > 1 ? '(' + (pagina + 1) + '/' + paginas.length + ')' : '';
+    $('btnAnt').disabled = pagina === 0;
+    $('btnSigPag').disabled = pagina >= paginas.length - 1;
+  }
+  $('btnSigPag').addEventListener('click', function () {
+    SONIDO.click();
+    if (modoMsg) return pintarPagina();
+    if (pagina < paginas.length - 1) {
+      pagina++;
+      pintarPagina();
+    }
+  });
+  $('btnAnt').addEventListener('click', function () {
+    SONIDO.click();
+    if (modoMsg) return pintarPagina();
+    if (pagina > 0) {
+      pagina--;
+      pintarPagina();
+    }
+  });
+  $('btnPista').addEventListener('click', function () {
+    SONIDO.click();
+    if (pistasVistas < nivel.pistas.length) pistasVistas++;
+    robotDice('Te echo una mano:');
+    if (pistasVistas >= 2) $('btnSol').hidden = false;
+  });
+  $('btnChuleta').addEventListener('click', function () {
+    SONIDO.click();
+    var u = nivel.unidad;
+    abrirModal(
+      '<h3>📖 Órdenes del robot</h3><ul>' +
+        CHULETA.filter(function (c) {
+          return c[0] <= u && (c[1] !== 'Solo con el objeto Robot' || nivel.objetos);
+        })
+          .map(function (c) {
+            var cod = nivel.objetos ? c[2].replace(/(^|&nbsp;\s*)(?=[a-z]\w*\()/g, '$1robot.') : c[2];
+            return '<li><b>' + c[1] + ':</b> <code>' + cod + '</code></li>';
+          })
+          .join('') +
+        '</ul>' +
+        (nivel.objetos ? '<p>Recuerda: <code>Robot robot = new Robot();</code></p>' : '') +
+        '<div class="fila"><button class="gbtn verde" id="mCerrar">Entendido</button></div>'
+    );
+    $('mCerrar').onclick = cerrarModal;
+  });
+  $('btnSol').addEventListener('click', function () {
+    SONIDO.click();
+    vioSolucion = true;
+    abrirModal(
+      '<h3>🧩 Una solución</h3><pre>' + esc(nivel.solucion) + '</pre><p>Intenta entender cada línea antes de copiarla.</p><div class="fila"><button class="gbtn verde" id="mCerrar">Cerrar</button></div>'
+    );
+    $('mCerrar').onclick = cerrarModal;
+  });
+  function ampliable(btn, caja, extra) {
+    $(btn).addEventListener('click', function () {
+      SONIDO.click();
+      var g = $(caja).classList.toggle('grande');
+      if (extra) extra(g);
+    });
+  }
+  ampliable('btnAmpliarRobot', 'dRobot');
+  ampliable('btnAmpliarCliente', 'dCliente', function (g) {
+    $('masCliente').hidden = !g;
   });
 
-  /* ---------- 6. Paneles ---------- */
-  function siguienteNivel() {
-    var i = NIVELES.indexOf(nivel);
-    return NIVELES[i + 1] || null;
+  function textoCliente() {
+    var d = DIALOGOS[nivel.id];
+    if (d) {
+      $('txtCliente').innerHTML = d.cliente;
+      $('masCliente').innerHTML = '<b>Tu encargo:</b> ' + nivel.objetivo;
+    } else {
+      $('txtCliente').innerHTML = nivel.objetivo;
+      $('masCliente').innerHTML = '';
+    }
+    $('masCliente').hidden = true;
+    $('dCliente').classList.remove('grande');
   }
 
-  function pintarLista() {
-    var h = '',
-      unidades = {};
-    NIVELES.forEach(function (n) {
-      (unidades[n.unidad] = unidades[n.unidad] || []).push(n);
+  /* ---------- Ventanas ---------- */
+  function abrirModal(html) {
+    $('modalCaja').innerHTML = html;
+    $('modal').hidden = false;
+  }
+  function cerrarModal() {
+    $('modal').hidden = true;
+  }
+
+  function indiceNivel(n) {
+    return NIVELES.indexOf(n);
+  }
+  function siguienteNivel() {
+    return NIVELES[indiceNivel(nivel) + 1] || null;
+  }
+
+  function victoria() {
+    SONIDO.gana();
+    var est = prog.estrellas[nivel.id] || 1;
+    var sig = siguienteNivel();
+    var delMundo = NIVELES.filter(function (n) {
+      return n.unidad === nivel.unidad;
     });
-    Object.keys(unidades).forEach(function (u) {
-      h += '<div class="unidad"><h3>Unidad ' + String(u).padStart(2, '0') + '</h3>';
-      unidades[u].forEach(function (n, i) {
-        h +=
-          '<button class="nivel' +
-          (prog.hechos[n.id] ? ' hecho' : '') +
-          (nivel && nivel.id === n.id ? ' act' : '') +
-          '" data-id="' +
-          n.id +
-          '"><span class="n">' +
-          (prog.hechos[n.id] ? '✓' : i + 1) +
-          '</span>' +
-          esc(n.titulo) +
-          '</button>';
+    var mundoCompleto = delMundo.every(function (n) {
+      return prog.hechos[n.id];
+    });
+    var estrellas = '';
+    for (var i = 0; i < 3; i++) estrellas += '<i style="animation-delay:' + i * 0.18 + 's">' + (i < est ? '⭐' : '☆') + '</i>';
+    abrirModal(
+      '<h3>' + (mundoCompleto && sig && sig.unidad !== nivel.unidad ? '¡Mundo ' + nivel.unidad + ' completado!' : '¡Nivel superado!') + '</h3>' +
+        '<div class="estr">' + estrellas + '</div>' +
+        '<p>' + esc(nivel.titulo) + '</p>' +
+        (nivel.desbloquea ? '<div class="desb">🔓 Has aprendido: ' + esc(nivel.desbloquea) + '</div>' : '') +
+        '<div class="fila">' +
+        (sig ? '<button class="gbtn verde" id="mSig">' + (sig.unidad !== nivel.unidad ? 'Siguiente mundo ▶' : 'Siguiente nivel ▶') + '</button>' : '') +
+        '<button class="gbtn" id="mMapa">🗺️ Mapa</button>' +
+        '<button class="gbtn" id="mRep">↺ Seguir mirando</button></div>'
+    );
+    if ($('mSig'))
+      $('mSig').onclick = function () {
+        cerrarModal();
+        abrirNivel(sig.id);
+      };
+    $('mMapa').onclick = function () {
+      cerrarModal();
+      irMapa();
+    };
+    $('mRep').onclick = cerrarModal;
+  }
+
+  /* ---------- Pantallas ---------- */
+  function pantalla(id) {
+    ['pTitulo', 'pMapa', 'pJuego'].forEach(function (p) {
+      $(p).hidden = p !== id;
+    });
+    if (id === 'pJuego') {
+      setTimeout(function () {
+        if (es3d) Escena.ajustar();
+        else if (vista) dibujar(vista);
+      }, 30);
+    }
+  }
+
+  function desbloqueado(n) {
+    var i = indiceNivel(n);
+    return prog.libre || i === 0 || prog.hechos[n.id] || prog.hechos[NIVELES[i - 1].id];
+  }
+  function primerPendiente() {
+    return (
+      NIVELES.filter(function (n) {
+        return !prog.hechos[n.id];
+      })[0] || NIVELES[0]
+    );
+  }
+
+  function pintarMapa() {
+    var porU = {};
+    NIVELES.forEach(function (n) {
+      (porU[n.unidad] = porU[n.unidad] || []).push(n);
+    });
+    var actual = primerPendiente();
+    var h = '';
+    Object.keys(porU).forEach(function (u) {
+      var m = MUNDOS[u] || { nombre: 'Unidad ' + u, lugar: '', color: '#4dabf7', icono: '📦' };
+      var hechos = porU[u].filter(function (n) {
+        return prog.hechos[n.id];
+      }).length;
+      h +=
+        '<div class="mundo" style="--mc:' + m.color + '"><div class="mundo-cab"><div class="ico">' + m.icono + '</div><div><small>MUNDO ' + u + '</small><b>' + esc(m.nombre) + '</b><span>' + esc(m.lugar) + ' · ' + hechos + '/' + porU[u].length + '</span></div></div><div class="nodos">';
+      porU[u].forEach(function (n, i) {
+        var cl = prog.hechos[n.id] ? 'hecho' : !desbloqueado(n) ? 'bloq' : n === actual ? 'actual' : '';
+        var est = prog.estrellas[n.id] ? '⭐'.repeat(prog.estrellas[n.id]) : '';
+        h += '<button class="nodo ' + cl + '" data-id="' + n.id + '" title="' + esc(n.titulo) + '"><span class="c">' + (cl === 'bloq' ? '🔒' : prog.hechos[n.id] ? '✓' : i + 1) + '</span><span class="t">' + esc(n.titulo) + (est ? '<br>' + est : '') + '</span></button>';
       });
-      h += '</div>';
+      h += '</div></div>';
     });
     PENDIENTES.forEach(function (p) {
       h +=
-        '<div class="unidad"><h3>Unidad ' +
-        String(p.unidad).padStart(2, '0') +
-        '</h3><button class="nivel bloq" data-pend="' +
-        p.unidad +
-        '"><span class="n">🔒</span>' +
-        esc(p.titulo) +
-        '</button></div>';
+        '<div class="mundo bloq" style="--mc:#6b7f99"><div class="mundo-cab"><div class="ico">🔒</div><div><small>MUNDO ' + p.unidad + '</small><b>' + esc(p.titulo) + '</b><span>Próximamente</span></div></div><div class="nodos"><div class="proximamente">Este mundo todavía no está listo.</div></div></div>';
     });
-    $('lista').innerHTML = h;
-    var hechos = NIVELES.filter(function (n) {
-      return prog.hechos[n.id];
-    }).length;
-    $('progTxt').textContent = hechos + ' / ' + NIVELES.length + ' niveles';
-    $('progBar').style.width = (100 * hechos) / NIVELES.length + '%';
+    $('mundos').innerHTML = h;
+    var tot = NIVELES.length * 3,
+      sum = 0;
+    NIVELES.forEach(function (n) {
+      sum += prog.estrellas[n.id] || 0;
+    });
+    $('progTxt').textContent = '⭐ ' + sum + ' / ' + tot;
+    $('chkLibre').checked = !!prog.libre;
   }
-  $('lista').addEventListener('click', function (e) {
-    var b = e.target.closest('.nivel');
-    if (!b) return;
-    if (b.getAttribute('data-pend')) return abrirPendiente(+b.getAttribute('data-pend'));
+  $('mundos').addEventListener('click', function (e) {
+    var b = e.target.closest('.nodo');
+    if (!b || b.classList.contains('bloq')) return;
+    SONIDO.click();
     abrirNivel(b.getAttribute('data-id'));
   });
-
-  function abrirPendiente(u) {
-    var p = PENDIENTES.filter(function (x) {
-      return x.unidad === u;
-    })[0];
-    $('mision').innerHTML =
-      '<span class="apartado">Unidad ' +
-      u +
-      ' · próximamente</span><h2>' +
-      esc(p.titulo) +
-      '</h2><div class="pend"><p>Esta unidad está en los apuntes del profe, pero todavía no tiene niveles en el juego.</p>' +
-      '<p><b>Idea:</b> ' +
-      esc(p.idea) +
-      '</p><p>Para añadirla hay que crear sus niveles (mira <code>docs/GUIA-NIVELES.md</code>).</p></div>';
+  $('chkLibre').addEventListener('change', function () {
+    prog.libre = this.checked;
+    guardarProg();
+    pintarMapa();
+  });
+  function irMapa() {
+    parar();
+    pintarMapa();
+    pantalla('pMapa');
+    var a = document.querySelector('.nodo.actual');
+    if (a) a.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
+  $('btnJugar').addEventListener('click', function () {
+    SONIDO.click();
+    abrirNivel(primerPendiente().id);
+  });
+  $('btnMapa').addEventListener('click', function () {
+    SONIDO.click();
+    irMapa();
+  });
+  $('btnMapaVolver').addEventListener('click', function () {
+    SONIDO.click();
+    pantalla('pTitulo');
+  });
+  $('btnAtras').addEventListener('click', function () {
+    SONIDO.click();
+    irMapa();
+  });
+  $('btnSonido').addEventListener('click', alternarSonido);
+  $('btnSonido2').addEventListener('click', alternarSonido);
+  $('btnEditor').addEventListener('click', function () {
+    SONIDO.click();
+    document.body.classList.toggle('sin-editor');
+    setTimeout(function () {
+      if (es3d) Escena.ajustar();
+      else if (vista) dibujar(vista);
+    }, 280);
+  });
 
-  function mostrarSolucionBoton() {
-    var d = $('sol');
-    if (d) d.hidden = false;
+  /* Separa la teoría de un nivel en «páginas» para que el robot las cuente poco a poco */
+  function paginarTeoria(html) {
+    var d = document.createElement('div');
+    d.innerHTML = html;
+    var res = [];
+    Array.prototype.forEach.call(d.children, function (el) {
+      if (el.tagName === 'PRE' && res.length) res[res.length - 1] += el.outerHTML;
+      else res.push(el.outerHTML);
+    });
+    return res.length ? res : [html];
   }
 
   function abrirNivel(id) {
     parar();
+    cerrarModal();
     nivel = NIVELES.filter(function (n) {
       return n.id === id;
     })[0];
     evaluacion = null;
     casoVista = 0;
     intentos = 0;
+    vioSolucion = false;
+    pistasVistas = 0;
     lineaActiva = 0;
-    var guardado = leerCodigo(id);
-    ta.value = guardado != null ? guardado : nivel.inicio;
+    ultimoSonido = '';
+    var guardadoCod = leerCodigo(id);
+    ta.value = guardadoCod != null ? guardadoCod : nivel.inicio;
     pintarEditor();
-    $('resultado').textContent = 'Escribe tu código y pulsa «Ejecutar» (Ctrl + Enter).';
-    $('resultado').className = 'resultado';
-    $('btnSig').hidden = true;
+    $('btnSol').hidden = true;
+    $('btnPista').disabled = false;
 
-    var u = NIVELES.filter(function (n) {
+    var delMundo = NIVELES.filter(function (n) {
       return n.unidad === nivel.unidad;
     });
-    var h =
-      '<span class="apartado">Unidad ' +
-      nivel.unidad +
-      ' · ' +
-      esc(nivel.apartado) +
-      '</span><h2>' +
-      (u.indexOf(nivel) + 1) +
-      '. ' +
-      esc(nivel.titulo) +
-      '</h2>' +
-      nivel.teoria +
-      '<div class="objetivo"><b class="t">Misión</b>' +
-      nivel.objetivo +
-      '</div><div class="pistas" id="pistas"></div>' +
-      '<button class="btn" id="btnPista">💡 Pedir una pista</button>' +
-      '<details><summary>Órdenes del robot</summary><ul>' +
-      CHULETA.map(function (c) {
-        return '<li><b>' + c[0] + ':</b> <code>' + c[1] + '</code></li>';
-      }).join('') +
-      '</ul></details>' +
-      '<details id="sol" hidden><summary>Ver una solución</summary><pre>' +
-      esc(nivel.solucion) +
-      '</pre></details>';
-    $('mision').innerHTML = h;
-    $('mision').scrollTop = 0;
-    var vistas = 0;
-    $('btnPista').addEventListener('click', function () {
-      if (vistas < nivel.pistas.length) {
-        var d = document.createElement('div');
-        d.className = 'pista';
-        d.innerHTML = '<b>Pista ' + (vistas + 1) + ':</b> ' + nivel.pistas[vistas++];
-        $('pistas').appendChild(d);
-      }
-      if (vistas >= nivel.pistas.length) this.disabled = true;
-      if (vistas >= 2) mostrarSolucionBoton();
-    });
+    var m = MUNDOS[nivel.unidad] || { nombre: '' };
+    $('chipNivel').textContent = 'Mundo ' + nivel.unidad + ' · ' + (delMundo.indexOf(nivel) + 1) + '/' + delMundo.length + ' · ' + nivel.titulo;
 
+    /* El robot cuenta primero la historia del mundo (solo la primera vez) y después la teoría del nivel */
+    paginas = [];
+    if (MUNDOS[nivel.unidad] && !prog.intro[nivel.unidad]) {
+      paginas = MUNDOS[nivel.unidad].intro.map(function (t) {
+        return '<p>' + t + '</p>';
+      });
+      prog.intro[nivel.unidad] = true;
+      guardarProg();
+    }
+    paginas = paginas.concat(paginarTeoria(nivel.teoria));
+    pagina = 0;
+    pintarPagina();
+    textoCliente();
+    document.body.classList.remove('sin-editor');
+    pantalla('pJuego');
     pintarTabs();
     verCaso();
-    pintarLista();
   }
 
   /* ---------- 7. Arranque ---------- */
-  var primero =
-    NIVELES.filter(function (n) {
-      return !prog.hechos[n.id];
-    })[0] || NIVELES[0];
-  abrirNivel(primero.id);
+  pintarSonido();
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') parar();
+    if (e.key === 'Escape') {
+      if (!$('modal').hidden) cerrarModal();
+      else parar();
+    }
   });
-  window.__granja = { abrirNivel: abrirNivel, ejecutar: ejecutar, NIVELES: NIVELES };
+  window.__granja = { abrirNivel: abrirNivel, ejecutar: ejecutar, NIVELES: NIVELES, irMapa: irMapa };
 })();

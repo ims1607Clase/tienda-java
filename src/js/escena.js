@@ -282,7 +282,7 @@
     }
     var cxm = (x0 + x1) / 2,
       czm = (z0 + z1) / 2;
-    var ancho = x1 - x0 + 0.8,
+    var ancho = x1 - x0 + 2.0,
       alto = z1 - z0 + 1.4;
     var fovV = (camera.fov * Math.PI) / 180;
     var distV = alto / 2 / Math.tan(fovV / 2) / 0.8;
