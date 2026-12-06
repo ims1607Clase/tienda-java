@@ -150,338 +150,245 @@
   }
 
   /* ---------- Generador de mapas ---------- */
+  /* ---------- Herramientas para montar mapas ---------- */
+  function kit(w, h) {
+    var K = { w: w, h: h, suelo: new Uint8Array(w * h), obj: new Array(w * h), bloq: new Uint8Array(w * h), deco: [], npcs: [], portales: [] };
+    K.ok = function (x, y) { return x >= 0 && y >= 0 && x < w && y < h; };
+    K.idx = function (x, y) { return y * w + x; };
+    K.poner = function (x, y, tipo, v) { if (!K.ok(x, y)) return; K.obj[K.idx(x, y)] = { tipo: tipo, v: v || 0 }; K.bloq[K.idx(x, y)] = 1; };
+    /* deja libre (sin objetos ni bloqueo) un rectángulo; con camino=true lo pavimenta */
+    K.libre = function (x0, y0, x1, y1, camino) {
+      for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) if (K.ok(x, y)) { K.obj[K.idx(x, y)] = null; K.bloq[K.idx(x, y)] = 0; if (camino) K.suelo[K.idx(x, y)] = 1; else if (K.suelo[K.idx(x, y)] === 2) K.suelo[K.idx(x, y)] = 0; }
+    };
+    K.pav = function (x0, y0, x1, y1) { K.libre(x0, y0, x1, y1, true); };
+    K.agua = function (x0, y0, x1, y1) { for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) if (K.ok(x, y)) { K.obj[K.idx(x, y)] = null; K.suelo[K.idx(x, y)] = 2; K.bloq[K.idx(x, y)] = 1; } };
+    K.puente = function (x0, y0, x1, y1) { for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) if (K.ok(x, y)) { K.obj[K.idx(x, y)] = null; K.suelo[K.idx(x, y)] = 3; K.bloq[K.idx(x, y)] = 0; } };
+    /* casa 3x3: x,y = esquina superior izquierda; la puerta queda en (x+1, y+2) */
+    K.casa = function (x, y, v) {
+      K.libre(x, y, x + 2, y + 2); K.suelo[K.idx(x, y)] = K.suelo[K.idx(x, y)] === 1 ? 0 : K.suelo[K.idx(x, y)];
+      for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) { K.bloq[K.idx(x + i, y + j)] = 1; K.suelo[K.idx(x + i, y + j)] = 0; }
+      K.deco.push({ tipo: 'casa', x: x, y: y, v: v, ancho: 3, alto: 3 });
+    };
+    /* torre centrada en la casilla (tx, ty) de una muralla: su base queda en esa fila */
+    K.torre = function (tx, ty) {
+      K.obj[K.idx(tx, ty)] = null; K.bloq[K.idx(tx, ty)] = 1;
+      K.deco.push({ tipo: 'torreM', x: tx - 1, y: ty - 2, dx: 8, ancho: 2, alto: 3 });
+    };
+    /* muralla rectangular con huecos: gaps = [{lado:'N'|'S'|'E'|'O', pos, ancho}] (pos = casilla de inicio del hueco) */
+    K.muralla = function (x0, y0, x1, y1, gaps, sinTorres) {
+      function hueco(x, y) {
+        return (gaps || []).some(function (g) {
+          if (g.lado === 'N') return y === y0 && x >= g.pos && x < g.pos + g.ancho;
+          if (g.lado === 'S') return y === y1 && x >= g.pos && x < g.pos + g.ancho;
+          if (g.lado === 'O') return x === x0 && y >= g.pos && y < g.pos + g.ancho;
+          return x === x1 && y >= g.pos && y < g.pos + g.ancho;
+        });
+      }
+      for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+        if (!(x === x0 || x === x1 || y === y0 || y === y1) || hueco(x, y)) continue;
+        var horiz = y === y0 || y === y1 || hueco(x, y + 1) === false && false;
+        K.poner(x, y, horiz ? 'muro' : 'muroV', (x * 5 + y * 3) % 9 === 0 ? 1 : 0);
+      }
+      /* los tramos verticales acaban en la cara frontal si debajo hay hueco */
+      for (var yy = y0 + 1; yy < y1; yy++) [x0, x1].forEach(function (xx) { if (!hueco(xx, yy) && hueco(xx, yy + 1)) K.poner(xx, yy, 'muro', 0); });
+      if (sinTorres) return;
+      K.torre(x0, y0); K.torre(x1, y0); K.torre(x0, y1); K.torre(x1, y1);
+      (gaps || []).forEach(function (g) {
+        if (g.lado === 'N') { K.torre(g.pos - 1, y0); K.torre(g.pos + g.ancho, y0); }
+        else if (g.lado === 'S') { K.torre(g.pos - 1, y1); K.torre(g.pos + g.ancho, y1); }
+        else if (g.lado === 'O') { K.torre(x0, g.pos - 1); K.torre(x0, g.pos + g.ancho); }
+        else { K.torre(x1, g.pos - 1); K.torre(x1, g.pos + g.ancho); }
+      });
+    };
+    K.arbusto = function (x, y) { K.deco.push({ tipo: 'arbusto', x: x, y: y, v: 0, sinBloqueo: true }); };
+    return K;
+  }
+  function resultado(K, extra) {
+    var o = { w: K.w, h: K.h, suelo: K.suelo, obj: K.obj, bloq: K.bloq, deco: K.deco, npcs: K.npcs, portales: K.portales, jefe: null };
+    for (var k in extra) o[k] = extra[k];
+    return o;
+  }
+  /* En los mapas de castillo, la masa de piedra se dibuja plana por arriba y con cara frontal en el borde. */
+  function acabadoPiedra(K) {
+    for (var y = 0; y < K.h; y++) for (var x = 0; x < K.w; x++) {
+      var o = K.obj[K.idx(x, y)];
+      if (!o || o.tipo !== 'masa') continue;
+      var sur = K.ok(x, y + 1) ? K.obj[K.idx(x, y + 1)] : { tipo: 'masa' };
+      var abajoLibre = !sur || (sur.tipo !== 'masa' && sur.tipo !== 'muro' && sur.tipo !== 'muroV');
+      o.tipo = abajoLibre ? 'muro' : 'muroT'; o.v = abajoLibre && (x * 7 + y * 3) % 11 === 0 ? 1 : 0;
+    }
+  }
+
+  /* ---------- Una región: aldea en dos calles (serpentina), con fortín del jefe ---------- */
   function construir(reg, niveles) {
-    var r = azar(hash('mapa' + reg.id)),
-      suelo = new Uint8Array(W * H),
-      obj = new Array(W * H),
-      bloq = new Uint8Array(W * H),
-      deco = [],
-      npcs = [],
-      portales = [];
-    function ok(x, y) {
-      return x >= 0 && y >= 0 && x < W && y < H;
+    var W2 = 64, H2 = 40, K = kit(W2, H2), r = azar(hash('mapa' + reg.id)), bio = reg.bioma;
+    var castillo = bio === 'torre' || bio === 'fortaleza';
+    var nPnj = niveles.length - 1;
+    /* relleno: bosque (o masa de piedra en los castillos) */
+    var fil = { valle: 'arbol', bosque: 'arbol', ciudad: 'arbol', rio: 'arbol', montana: 'pino', cueva: 'roca' }[bio] || 'arbol';
+    for (var y = 0; y < H2; y++) for (var x = 0; x < W2; x++) {
+      if (castillo) K.poner(x, y, 'masa', 0);
+      else if ((x < 2 || y < 2 || x >= W2 - 2 || y >= H2 - 2) || r() < (bio === 'bosque' ? 0.34 : bio === 'ciudad' ? 0.05 : 0.17)) K.poner(x, y, fil, Math.floor(r() * 3));
     }
-    function idx(x, y) {
-      return y * W + x;
-    }
-    function poner(x, y, tipo, v, bloquea) {
-      if (!ok(x, y)) return;
-      obj[idx(x, y)] = { tipo: tipo, v: v || 0 };
-      if (bloquea !== false) bloq[idx(x, y)] = 1;
-    }
-    function camino(x0, y0, x1, y1) {
-      var x = x0,
-        y = y0,
-        pts = [];
-      function marca(a, b) {
-        for (var dy = 0; dy < 2; dy++)
-          for (var dx = 0; dx < 2; dx++) {
-            if (ok(a + dx, b + dy)) suelo[idx(a + dx, b + dy)] = 1;
-          }
-        pts.push([a, b]);
-      }
-      var sx = x1 > x0 ? 1 : -1,
-        sy = y1 > y0 ? 1 : -1;
-      while (x !== x1) {
-        marca(x, y);
-        x += sx;
-      }
-      while (y !== y1) {
-        marca(x, y);
-        y += sy;
-      }
-      marca(x, y);
-      return pts;
-    }
-    function despejar(x, y, rx, ry) {
-      for (var j = -ry; j <= ry; j++)
-        for (var i = -rx; i <= rx; i++)
-          if (ok(x + i, y + j)) {
-            obj[idx(x + i, y + j)] = null;
-            bloq[idx(x + i, y + j)] = 0;
-          }
-    }
-
-    /* camino principal: sinuoso, de izquierda (entrada) a derecha (jefe) */
-    var tramos = [[4, 14]],
-      nx = 4;
-    var altos = [7, 22, 8, 21, 9];
-    var k = 0;
-    while (nx < W - 14) {
-      nx += 8 + Math.floor(r() * 4);
-      if (nx > W - 14) nx = W - 14;
-      tramos.push([nx, altos[k++ % altos.length] + Math.floor(r() * 3)]);
-    }
-    tramos.push([W - 12, 14]);
-    var linea = [];
-    for (var t = 0; t < tramos.length - 1; t++) {
-      var a = tramos[t],
-        b = tramos[t + 1];
-      /* horizontal en y de a, vertical en x de b */
-      var p1 = camino(a[0], a[1], b[0], a[1]);
-      var p2 = camino(b[0], a[1], b[0], b[1]);
-      linea = linea.concat(p1, p2);
-    }
-    /* distancia al camino (para los obstáculos) */
-    var dist = new Uint8Array(W * H).fill(9);
-    var cola = [];
-    for (var i = 0; i < W * H; i++)
-      if (suelo[i] === 1) {
-        dist[i] = 0;
-        cola.push(i);
-      }
-    for (var q = 0; q < cola.length; q++) {
-      var c = cola[q],
-        cx = c % W,
-        cy = (c / W) | 0;
-      if (dist[c] >= 4) continue;
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
-        var xx = cx + d[0],
-          yy = cy + d[1];
-        if (ok(xx, yy) && dist[idx(xx, yy)] > dist[c] + 1) {
-          dist[idx(xx, yy)] = dist[c] + 1;
-          cola.push(idx(xx, yy));
-        }
-      });
-    }
-
-    /* río (región 6): dos tiras de agua que cruza el camino por un puente */
-    var rios = [];
-    if (reg.bioma === 'rio') {
-      rios = [Math.floor(W * 0.3), Math.floor(W * 0.62)];
-      rios.forEach(function (rx, n) {
-        for (var y = 0; y < H; y++)
-          for (var x = rx; x < rx + 3; x++) {
-            var wob = Math.round(Math.sin(y / 3 + n) * 1);
-            var xx = x + wob;
-            if (!ok(xx, y)) continue;
-            suelo[idx(xx, y)] = suelo[idx(xx, y)] === 1 ? 3 : 2;
-            if (suelo[idx(xx, y)] === 2) bloq[idx(xx, y)] = 1;
-          }
-      });
-    }
-
-    /* puntos a lo largo del camino para los aldeanos */
-    var nPnj = niveles.length - 1; /* el último reto es el del jefe */
-    var spots = [];
-    var util = linea.filter(function (p) {
-      return p[0] > 8 && p[0] < W - 18;
-    });
-    for (var n = 0; n < nPnj; n++) {
-      var pu = util[Math.floor(((n + 0.5) / nPnj) * util.length)] || util[util.length - 1];
-      spots.push(pu);
-    }
-    var usados = [];
-    spots.forEach(function (p, n) {
-      var arriba = n % 2 === 0;
-      var sx2 = p[0] + (n % 3 === 0 ? 0 : 1),
-        sy2 = p[1] + (arriba ? -3 : 4);
-      sy2 = Math.max(3, Math.min(H - 4, sy2));
-      sx2 = Math.max(4, Math.min(W - 8, sx2));
-      /* pequeña plaza y senda hasta el camino principal */
-      for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) if (ok(sx2 + i, sy2 + j)) suelo[idx(sx2 + i, sy2 + j)] = reg.bioma === 'rio' && suelo[idx(sx2 + i, sy2 + j)] === 2 ? 1 : 1;
-      var yy = sy2;
-      var paso = arriba ? 1 : -1;
-      while (yy !== p[1] + (arriba ? 0 : 1) && Math.abs(yy - p[1]) > 0 && ok(sx2, yy)) {
-        suelo[idx(sx2, yy)] = 1;
-        suelo[idx(sx2 + 1 < W ? sx2 + 1 : sx2, yy)] = 1;
-        yy += paso;
-        if (Math.abs(yy - p[1]) > 8) break;
-      }
-      usados.push([sx2, sy2]);
-    });
-
-    /* estanques (con orillas de arbustos) en las regiones al aire libre */
-    if (/valle|bosque|montana|rio/.test(reg.bioma)) {
-      var charcos = 0;
-      for (var intento = 0; intento < 80 && charcos < 4; intento++) {
-        var qx = 10 + Math.floor(r() * (W - 28)), qy = 4 + Math.floor(r() * (H - 9)), rr = 2 + Math.floor(r() * 2), buenoQ = true;
-        for (var jq = -rr - 1; jq <= rr + 1 && buenoQ; jq++) for (var iq = -rr - 2; iq <= rr + 2; iq++) {
-          var ax = qx + iq, ay = qy + jq;
-          if (!ok(ax, ay) || dist[idx(ax, ay)] < 3 || suelo[idx(ax, ay)] !== 0) buenoQ = false;
-        }
-        usados.forEach(function (u) { if (Math.abs(u[0] - qx) < rr + 6 && Math.abs(u[1] - qy) < rr + 6) buenoQ = false; });
-        if (!buenoQ) continue;
-        charcos++;
-        for (var jq2 = -rr; jq2 <= rr; jq2++) for (var iq2 = -rr - 1; iq2 <= rr + 1; iq2++)
-          if ((iq2 * iq2) / ((rr + 1) * (rr + 1)) + (jq2 * jq2) / (rr * rr) <= 1.05) { suelo[idx(qx + iq2, qy + jq2)] = 2; bloq[idx(qx + iq2, qy + jq2)] = 1; }
+    /* calles: A (norte) y B (sur) unidas por una carretera al este; la entrada está al oeste de A */
+    var yA = 8, yB = 24, xE = 58;
+    K.pav(3, yA, xE + 1, yA + 1); K.pav(xE, yA, xE + 1, yB + 1); K.pav(4, yB, xE + 1, yB + 1);
+    K.pav(1, yA - 1, 5, yA + 2); /* plaza de entrada */
+    /* aldeanos: casas (o salas) en fila A (de oeste a este) y fila B (de este a oeste) */
+    var nA = Math.ceil(nPnj / 2), nB = nPnj - nA, huecos = [];
+    function reparte(n, fila, yCasa) {
+      for (var i = 0; i < n; i++) {
+        var hx = Math.round(9 + (i + 0.5) * (46 / n)) - 1;
+        huecos.push({ hx: hx, hy: yCasa, fila: fila, i: i, n: n });
       }
     }
-
-    /* obstáculos: bosque alrededor del camino */
-    var tipoObs = { arbol: 'arbol', pino: 'pino', casa: 'arbol', pilar: 'pilar', roca: 'roca', agua: 'arbol', cristal: 'cristal' }[Sprites.BIOMAS[reg.bioma].obst];
-    var prob = reg.bioma === 'ciudad' ? 0.18 : reg.bioma === 'torre' ? 0.22 : 0.62;
-    for (var y = 0; y < H; y++)
-      for (var x = 0; x < W; x++) {
-        var d0 = dist[idx(x, y)];
-        var borde = x < 2 || y < 2 || x >= W - 2 || y >= H - 2;
-        if (suelo[idx(x, y)] !== 0) continue;
-        if (reg.bioma === 'torre' || reg.bioma === 'fortaleza') {
-          if (borde || d0 >= 2) poner(x, y, 'muro', (x * 7 + y * 3) % 11 === 0 ? 1 : 0);
-          continue;
-        }
-        if (borde) {
-          poner(x, y, tipoObs, (x + y) % 3);
-          continue;
-        }
-        if (d0 >= 3 && r() < prob) poner(x, y, tipoObs, Math.floor(r() * 3));
-        else if (d0 === 2 && r() < prob * 0.45) poner(x, y, tipoObs, Math.floor(r() * 3));
-      }
-    /* en la ciudad, edificios de verdad entre las calles */
-    if (reg.bioma === 'ciudad') {
-      for (var cy = 3; cy < H - 5; cy += 4)
-        for (var cx2 = 3; cx2 < W - 5; cx2 += 5) {
-          var libre = true;
-          for (var j2 = -1; j2 <= 2 && libre; j2++) for (var i2 = -1; i2 <= 3; i2++) if (!ok(cx2 + i2, cy + j2) || dist[idx(cx2 + i2, cy + j2)] < 3 || suelo[idx(cx2 + i2, cy + j2)] !== 0) libre = false;
-          if (libre && r() < 0.8) {
-            for (var jj = 0; jj < 3; jj++) for (var ii = 0; ii < 3; ii++) {
-              obj[idx(cx2 + ii, cy + jj)] = null;
-              bloq[idx(cx2 + ii, cy + jj)] = 1;
-            }
-            deco.push({ tipo: 'casa', x: cx2, y: cy, v: Math.floor(r() * 5), ancho: 3, alto: 3 });
-          }
-        }
-    }
-    /* decoración sin colisión (flores, matas) */
-    for (var yy2 = 2; yy2 < H - 2; yy2++)
-      for (var xx2 = 2; xx2 < W - 2; xx2++) {
-        if (suelo[idx(xx2, yy2)] === 0 && !obj[idx(xx2, yy2)] && !bloq[idx(xx2, yy2)] && r() < 0.05) deco.push({ tipo: 'arbusto', x: xx2, y: yy2, v: 0, sinBloqueo: true });
-      }
-
-    /* aldeanos */
+    reparte(nA, 'A', 4); reparte(nB, 'B', 20);
+    var ordenB = huecos.filter(function (h) { return h.fila === 'B'; }).sort(function (a, b) { return b.hx - a.hx; });
+    var orden = huecos.filter(function (h) { return h.fila === 'A'; }).sort(function (a, b) { return a.hx - b.hx; }).concat(ordenB);
     var oficios = reg.oficios || ['aldeano'];
-    spots.forEach(function (p, n) {
-      var pos = usados[n];
-      despejar(pos[0], pos[1], 2, 2);
-      var lvl = niveles[n];
-      var oficio = oficios[n % oficios.length];
-      var nombre = NOMBRES[(hash(lvl.id) + n * 7) % NOMBRES.length];
-      npcs.push({ tipo: 'quest', id: lvl.id, x: pos[0], y: pos[1], nombre: nombre, oficio: oficio, aspecto: aspectoNPC(lvl.id, oficio), nivel: lvl, orden: n });
-      /* decoración junto al aldeano */
-      var lado = n % 2 ? -2 : 2;
-      if (reg.bioma === 'valle' || reg.bioma === 'rio' || reg.bioma === 'ciudad') {
-        var hx = pos[0] + lado + (lado > 0 ? 1 : -3),
-          hy = pos[1] - 3;
-        if (ok(hx, hy) && ok(hx + 2, hy + 2)) {
-          for (var jj2 = 0; jj2 < 3; jj2++) for (var ii2 = 0; ii2 < 3; ii2++) {
-            if (!(jj2 === 2 && ii2 === 1)) {
-              obj[idx(hx + ii2, hy + jj2)] = null;
-              bloq[idx(hx + ii2, hy + jj2)] = 1;
-              suelo[idx(hx + ii2, hy + jj2)] = reg.bioma === 'rio' && suelo[idx(hx + ii2, hy + jj2)] === 2 ? 0 : suelo[idx(hx + ii2, hy + jj2)];
-            }
-          }
-          deco.push({ tipo: 'casa', x: hx, y: hy, v: n, ancho: 3, alto: 3 });
-        }
+    orden.forEach(function (h, n) {
+      var lvl = niveles[n], ay = h.hy + 3; /* fila de la entrada de la casa */
+      if (castillo) {
+        K.libre(h.hx - 1, h.hy, h.hx + 3, ay + 1, true); /* sala tallada en la piedra */
+        K.pav(h.hx - 1, ay, h.hx + 3, ay + 1);
+        K.poner(h.hx - 1, h.hy + 1, n % 2 ? 'libros' : 'cartel', 0); K.poner(h.hx + 3, h.hy + 1, n % 3 === 0 ? 'cofre' : 'farola', 0);
+        K.poner(h.hx + 1, h.hy, 'farola', 0);
       } else {
-        poner(pos[0] + lado, pos[1], n % 2 ? 'libros' : 'cartel', 0, true);
-        if (n % 3 === 0) poner(pos[0] - lado, pos[1] + 1, 'cofre', 0, true);
+        K.casa(h.hx, h.hy, (n + reg.id) % 5);
+        K.pav(h.hx, ay, h.hx + 2, ay);
+        K.libre(h.hx - 2, ay, h.hx + 4, ay, false);
+        K.pav(h.hx, ay, h.hx + 2, ay);
+        /* arbustos y farola a los lados */
+        K.poner(h.hx - 2, ay, n % 2 ? 'farola' : 'arbusto', 0); K.poner(h.hx + 4, ay, 'arbusto', 0);
       }
+      var nombre = NOMBRES[(hash(lvl.id) + n * 7) % NOMBRES.length];
+      K.npcs.push({ tipo: 'quest', id: lvl.id, x: h.hx + 1, y: ay, nombre: nombre, oficio: oficios[n % oficios.length], aspecto: aspectoNPC(lvl.id, oficios[n % oficios.length]), nivel: lvl, orden: n });
     });
-
-    /* entrada, jefe y salida */
-    despejar(2, 13, 2, 3);
-    for (var ey = 12; ey <= 16; ey++) for (var ex = 2; ex <= 6; ex++) if (ok(ex, ey)) suelo[idx(ex, ey)] = 1;
-    var bx = W - 10,
-      by = 14;
-    despejar(bx, by, 6, 5);
-    for (var jy = -4; jy <= 5; jy++) for (var jx = -6; jx <= 6; jx++) if (jx * jx / 40 + jy * jy / 28 <= 1) suelo[idx(bx + jx, by + jy)] = 1;
-    despejar(W - 4, 13, 2, 3);
-    for (var gy = 12; gy <= 16; gy++) for (var gx = W - 6; gx <= W - 3; gx++) if (ok(gx, gy)) suelo[idx(gx, gy)] = 1;
-    portales.push({ x: 1, y: 13, destino: 'atras' });
-    portales.push({ x: W - 3, y: 13, destino: 'siguiente' });
-    /* el bloqueo de los portales */
-    [[1, 13], [W - 3, 13]].forEach(function (p) {
-      for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) bloq[idx(p[0] + i, p[1] + j)] = 0;
-    });
-    /* antorchas / farolas en la arena del jefe y en la entrada */
-    [[bx - 6, by - 4], [bx + 6, by - 4], [bx - 6, by + 5], [bx + 6, by + 5]].forEach(function (p) {
-      poner(p[0], p[1], reg.bioma === 'fortaleza' || reg.bioma === 'torre' || reg.bioma === 'cueva' ? 'farola' : 'arbusto', 0, true);
-    });
-    /* fortín del jefe: muralla con dos puertas (oeste y este) y torres en las esquinas */
-    var kx0 = bx - 7, kx1 = bx + 5, ky0 = by - 6, ky1 = by + 6;
-    for (var wx = kx0; wx <= kx1; wx++) for (var wy = ky0; wy <= ky1; wy++) {
-      var enBorde = wx === kx0 || wx === kx1 || wy === ky0 || wy === ky1;
-      if (!enBorde || !ok(wx, wy) || suelo[idx(wx, wy)] !== 0) continue;
-      if ((wx === kx0 || wx === kx1) && wy >= by - 1 && wy <= by + 1) continue;
-      poner(wx, wy, 'muro', (wx + wy) % 5 === 0 ? 1 : 0);
+    /* zona central entre las dos calles: plaza, estanque, jardines (o río en la región del río) */
+    var yM0 = yA + 3, yM1 = yB - 7; /* 11..17 */
+    if (castillo) {
+      K.pav(10, yA + 2, 11, yB - 1); K.pav(30, yA + 2, 31, yB - 1); K.pav(50, yA + 2, 51, yB - 1);
+      K.libre(14, yM0 + 1, 27, yM1 - 1, true); K.libre(34, yM0 + 1, 47, yM1 - 1, true);
+      [[15, 12], [26, 12], [15, 16], [26, 16], [35, 12], [46, 12], [35, 16], [46, 16]].forEach(function (p) { K.poner(p[0], p[1], 'farola', 0); });
+    } else {
+      /* pasos entre calles para que no haya que dar toda la vuelta */
+      K.pav(14, yA + 2, 15, yB - 1); K.pav(36, yA + 2, 37, yB - 1);
+      K.libre(18, yM0, 33, yM1, false);
+      if (bio === 'rio') {
+        K.agua(3, yM0 + 1, 62, yM1 - 1);
+        K.puente(14, yM0, 15, yM1); K.puente(36, yM0, 37, yM1); K.puente(xE, yM0, xE + 1, yM1);
+      } else if (bio === 'ciudad') {
+        K.pav(20, yM0, 31, yM1); K.deco.push({ tipo: 'fuente', x: 25, y: yM0 + 2, ancho: 2, alto: 2 }); K.bloq[K.idx(25, yM0 + 2)] = K.bloq[K.idx(26, yM0 + 2)] = K.bloq[K.idx(25, yM0 + 3)] = K.bloq[K.idx(26, yM0 + 3)] = 1;
+        K.libre(40, yM0, 56, yM1, false); K.casa(41, yM0 + 1, 2); K.casa(47, yM0 + 1, 4); K.casa(53, yM0 + 1, 1);
+        K.libre(4, yM0, 12, yM1, false); K.casa(5, yM0 + 1, 3); K.casa(9, yM0 + 1, 0);
+      } else {
+        K.agua(21, yM0 + 1, 30, yM1 - 1); K.agua(22, yM0, 29, yM0); K.agua(22, yM1, 29, yM1);
+        K.libre(44, yM0, 55, yM1, false); K.agua(46, yM0 + 1, 52, yM1 - 1);
+      }
+      /* despeja los bordes de las calles de árboles */
+      K.libre(3, yA - 1, xE + 1, yA - 1, false); K.libre(4, yB + 2, xE + 1, yB + 3, false);
     }
-    [[kx0 - 1, ky0 - 1], [kx1 - 1, ky0 - 1], [kx0 - 1, ky1 - 1], [kx1 - 1, ky1 - 1]].forEach(function (t) {
-      for (var tj = 0; tj < 3; tj++) for (var ti = 0; ti < 2; ti++) if (ok(t[0] + ti, t[1] + tj)) { obj[idx(t[0] + ti, t[1] + tj)] = null; if (suelo[idx(t[0] + ti, t[1] + tj)] === 0) bloq[idx(t[0] + ti, t[1] + tj)] = 1; }
-      deco.push({ tipo: 'torreM', x: t[0], y: t[1], ancho: 2, alto: 3 });
-    });
-    poner(5, 11, 'farola', 0, true);
-    poner(5, 17, 'farola', 0, true);
-
-    return { w: W, h: H, suelo: suelo, obj: obj, bloq: bloq, deco: deco, npcs: npcs, portales: portales, jefe: { x: bx + 3, y: by, region: reg }, inicio: { x: 5, y: 14 }, bioma: reg.bioma, reg: reg };
+    /* vallas a lo largo de las calles y casas/huertos extra en las zonas verdes */
+    if (!castillo) {
+      function vallar(yv, desde, hasta) {
+        for (var vx = desde; vx <= hasta; vx++) {
+          var kv = K.idx(vx, yv), cerca = orden.some(function (h) { return vx >= h.hx - 2 && vx <= h.hx + 4; });
+          var pasillo = (vx >= 14 && vx <= 15) || (vx >= 36 && vx <= 37) || vx >= xE - 1;
+          if (!cerca && !pasillo && K.suelo[kv] === 0 && !K.bloq[kv] && vx > 5) K.poner(vx, yv, 'valla', 0);
+        }
+      }
+      vallar(yA - 1, 4, xE); vallar(yB - 1, 4, xE);
+      if (bio !== 'rio' && bio !== 'ciudad') {
+        vallar(yA + 2, 4, xE);
+        K.libre(4, yM0 + 1, 13, yM1, false); K.casa(5, yM0 + 1, 1); K.casa(9, yM0 + 1, 3);
+        for (var gx = 4; gx <= 12; gx++) { if (gx % 2 === 0) { K.arbusto(gx, yM1 - 1); K.arbusto(gx, yM1); } K.poner(gx, yM1 + 1, 'valla', 0); }
+        K.libre(38, yM0 + 1, 43, yM1, false); K.casa(39, yM0 + 1, 4);
+        for (var hxg = 38; hxg <= 43; hxg++) { K.arbusto(hxg, yM1); K.poner(hxg, yM1 + 1, 'valla', 0); }
+        for (var hy4 = yM0 + 1; hy4 <= yM1; hy4++) K.poner(44, hy4, 'valla', 0);
+      }
+    }
+    /* entrada y portal de salida */
+    K.libre(1, yA - 1, 2, yA + 2, true); K.pav(1, yA - 1, 5, yA + 2);
+    K.portales.push({ x: 1, y: yA, destino: 'atras' });
+    K.libre(1, yA, 2, yA + 1, true);
+    /* fortín del jefe (suroeste): muralla con torres alineadas y puerta al norte */
+    var kx0 = 2, ky0 = 28, kx1 = castillo ? 61 : 24, ky1 = 38;
+    K.libre(kx0, ky0, kx1, ky1);
+    for (var yy = ky0; yy <= ky1; yy++) for (var xx = kx0; xx <= kx1; xx++) { K.suelo[K.idx(xx, yy)] = 1; K.obj[K.idx(xx, yy)] = null; K.bloq[K.idx(xx, yy)] = 0; }
+    K.pav(9, yB + 2, 10, ky0); /* camino desde la calle B hasta la puerta */
+    if (castillo) {
+      K.libre(kx0 + 1, ky0 + 1, kx1 - 1, ky1 - 1, true);
+      for (var px2 = 8; px2 <= 56; px2 += 6) { K.poner(px2, ky0 + 2, 'pilar', 0); K.poner(px2, ky1 - 3, 'pilar', 0); }
+      for (var fx2 = 5; fx2 <= 59; fx2 += 18) { K.poner(fx2, ky0 + 1, 'farola', 0); K.poner(fx2, ky1 - 1, 'farola', 0); }
+    } else {
+      K.muralla(kx0, ky0, kx1, ky1, [{ lado: 'N', pos: 9, ancho: 2 }]);
+      K.pav(9, ky0, 10, ky0);
+      [[5, 31], [20, 31], [5, 35], [20, 35]].forEach(function (p) { K.poner(p[0], p[1], 'farola', 0); });
+    }
+    var bx = castillo ? 40 : 13, by = castillo ? 33 : 32, pxs = castillo ? 51 : 11;
+    K.libre(kx0 + 1, ky0 + 1, kx1 - 1, ky1 - 1, true);
+    if (castillo) { for (var ppx = 8; ppx <= 56; ppx += 6) { K.poner(ppx, ky0 + 2, 'pilar', 0); K.poner(ppx, ky1 - 3, 'pilar', 0); } }
+    K.portales.push({ x: pxs, y: ky1 - 3, destino: 'siguiente' });
+    K.libre(pxs, ky1 - 3, pxs + 1, ky1 - 2, true);
+    /* zona sureste: estanque con huerto (aire libre) o barrio de casas (ciudad) */
+    if (!castillo) {
+      if (bio === 'ciudad') {
+        K.pav(28, yB + 2, 29, 36); K.pav(28, 33, 60, 34);
+        for (var cx3 = 31; cx3 <= 55; cx3 += 6) { K.libre(cx3 - 1, 29, cx3 + 3, 32, false); K.casa(cx3, 30 - 0, (cx3 + 1) % 5); K.libre(cx3 - 1, 35, cx3 + 3, 37, false); K.casa(cx3, 35, (cx3 + 3) % 5); }
+      } else {
+        K.libre(30, 29, 60, 38, false); K.agua(38, 31, 54, 36); K.pav(28, yB + 2, 29, 34);
+        for (var hx3 = 31; hx3 <= 60; hx3 += 3) for (var hy3 = 29; hy3 <= 38; hy3 += 9) if (!K.bloq[K.idx(hx3, hy3)]) K.poner(hx3, hy3, fil, (hx3 + hy3) % 3);
+      }
+    }
+    /* un poco de vida: flores sueltas y arbustos fuera de las calles */
+    for (var fy = 3; fy < H2 - 3; fy++) for (var fx = 3; fx < W2 - 3; fx++) {
+      var k2 = K.idx(fx, fy);
+      if (!castillo && K.suelo[k2] === 0 && !K.obj[k2] && !K.bloq[k2] && r() < 0.06) K.arbusto(fx, fy);
+    }
+    if (castillo) acabadoPiedra(K);
+    return resultado(K, { jefe: { x: bx, y: by, region: reg }, inicio: { x: 4, y: yA + 1 }, bioma: bio, reg: reg });
   }
 
   /* ---------- La fortaleza central (Villa Main) ---------- */
   function construirVilla() {
-    var reg = REGIONES[0], r = azar(77);
-    var w = 40, h = 28, suelo = new Uint8Array(w * h), obj = new Array(w * h), bloq = new Uint8Array(w * h), deco = [], npcs = [], portales = [];
-    function idx(x, y) { return y * w + x; }
-    function ok(x, y) { return x >= 0 && y >= 0 && x < w && y < h; }
-    function poner(x, y, tipo, v) { if (!ok(x, y)) return; obj[idx(x, y)] = { tipo: tipo, v: v || 0 }; bloq[idx(x, y)] = 1; }
-    function pavimentar(x0, y0, x1, y1) { for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) if (ok(x, y)) suelo[idx(x, y)] = 1; }
-    var X0 = 3, X1 = 36, Y0 = 3, Y1 = 24, cx = 20;
-    /* patio: camino central, plaza de la fuente, pasillo de los portales y caminos laterales */
-    pavimentar(19, 6, 20, 25);
-    pavimentar(4, 7, 35, 8);
-    for (var y = 9; y <= 17; y++) for (var x = 12; x <= 27; x++) { var d = Math.sqrt((x - 19.5) * (x - 19.5) * 0.9 + (y - 13) * (y - 13) * 1.3); if (d < 4.6) suelo[idx(x, y)] = 1; }
-    pavimentar(8, 19, 31, 20);
-    pavimentar(7, 14, 12, 14); pavimentar(27, 14, 32, 14);
-    for (var gy = 25; gy <= 27; gy++) pavimentar(19, gy, 20, gy);
-    /* bosque exterior */
-    for (var y2 = 0; y2 < h; y2++) for (var x2 = 0; x2 < w; x2++) {
-      var fuera = x2 < X0 - 0 || x2 > X1 || y2 < Y0 || y2 > Y1;
-      if (fuera && suelo[idx(x2, y2)] === 0) poner(x2, y2, 'arbol', Math.floor(r() * 3));
+    var reg = REGIONES[0], K = kit(48, 34), r = azar(77);
+    var X0 = 4, Y0 = 4, X1 = 43, Y1 = 29;
+    for (var y = 0; y < K.h; y++) for (var x = 0; x < K.w; x++) {
+      var dentro = x > X0 && x < X1 && y > Y0 && y < Y1;
+      if (!dentro && y !== Y1 + 1 && !(y === Y1 + 2 && x > 20 && x < 27) && (x < X0 - 1 || x > X1 + 1 || y < Y0 - 1 || y > Y1 + 1 || r() < 0.55)) K.poner(x, y, 'arbol', Math.floor(r() * 3));
     }
-    /* muralla con puerta al sur */
-    for (var wx = X0; wx <= X1; wx++) for (var wy = Y0; wy <= Y1; wy++) {
-      if (!(wx === X0 || wx === X1 || wy === Y0 || wy === Y1)) continue;
-      if (wy === Y1 && (wx === 19 || wx === 20)) continue;
-      poner(wx, wy, 'muro', (wx * 5 + wy * 3) % 9 === 0 ? 1 : 0);
-    }
-    function torre(tx, ty) {
-      for (var j = 0; j < 3; j++) for (var i = 0; i < 2; i++) { obj[idx(tx + i, ty + j)] = null; bloq[idx(tx + i, ty + j)] = 1; }
-      deco.push({ tipo: 'torreM', x: tx, y: ty, ancho: 2, alto: 3 });
-    }
-    torre(X0 - 1, Y0 - 1); torre(X1 - 0, Y0 - 1); torre(X0 - 1, Y1 - 2); torre(X1, Y1 - 2);
-    torre(17, Y1 - 2); torre(21, Y1 - 2);
-    torre(19 - 8, Y0 - 1); torre(19 + 9, Y0 - 1);
-    /* portales: ocho en el salón del norte */
-    var posPortal = [];
-    for (var n = 0; n < 8; n++) {
-      var px = 5 + n * 4 + (n >= 4 ? 0 : 0);
-      posPortal.push([px, 4]);
-      for (var j = 0; j < 3; j++) for (var i = 0; i < 2; i++) { obj[idx(px + i, 4 + j)] = null; bloq[idx(px + i, 4 + j)] = 0; }
-      pavimentar(px - 1, 4, px + 2, 8);
-      portales.push({ x: px, y: 4, destino: 'region', region: n + 1 });
-    }
-    /* quitar los trozos de muro/torre que choquen con los portales */
-    for (var n3 = 0; n3 < 8; n3++) {
-      var pxx = posPortal[n3][0];
-      if (pxx === 11 || pxx === 12 || pxx === 29 || pxx === 28) { /* sin torres decorativas encima */ }
-    }
+    /* patio: salón de los portales, avenida central, plaza, calle transversal */
+    K.pav(X0 + 1, Y0 + 1, X1 - 1, Y0 + 5);
+    K.pav(23, Y0 + 6, 24, K.h - 1);
+    K.pav(X0 + 1, 21, X1 - 1, 22);
+    for (var yy = 11; yy <= 21; yy++) for (var xx = 17; xx <= 30; xx++) { var d = Math.sqrt((xx - 23.5) * (xx - 23.5) * 0.9 + (yy - 16) * (yy - 16) * 1.35); if (d < 4.8) K.pav(xx, yy, xx, yy); }
+    K.libre(X0 + 1, Y0 + 6, X1 - 1, Y1 - 1, false);
+    K.pav(23, Y0 + 6, 24, K.h - 1); K.pav(X0 + 1, 21, X1 - 1, 22);
+    for (var yq = 11; yq <= 21; yq++) for (var xq = 17; xq <= 30; xq++) { var dq = Math.sqrt((xq - 23.5) * (xq - 23.5) * 0.9 + (yq - 16) * (yq - 16) * 1.35); if (dq < 4.8) K.pav(xq, yq, xq, yq); }
+    K.muralla(X0, Y0, X1, Y1, [{ lado: 'S', pos: 23, ancho: 2 }]);
+    K.libre(23, Y1, 24, K.h - 1, true);
+    /* portales en el salón del norte */
+    var px = [7, 11, 16, 20, 26, 30, 35, 39];
+    px.forEach(function (x, n) { K.pav(x - 1, Y0 + 1, x + 2, Y0 + 5); K.portales.push({ x: x, y: Y0 + 1, destino: 'region', region: n + 1 }); });
     /* fuente */
-    for (var j3 = 0; j3 < 2; j3++) for (var i3 = 0; i3 < 2; i3++) bloq[idx(19 + i3, 12 + j3)] = 1;
-    deco.push({ tipo: 'fuente', x: 19, y: 12, ancho: 2, alto: 2 });
-    /* edificios del patio */
-    function casa(x0, y0, v) {
-      for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) { obj[idx(x0 + i, y0 + j)] = null; bloq[idx(x0 + i, y0 + j)] = 1; suelo[idx(x0 + i, y0 + j)] = 0; }
-      deco.push({ tipo: 'casa', x: x0, y: y0, v: v, ancho: 3, alto: 3 });
+    K.deco.push({ tipo: 'fuente', x: 23, y: 14, ancho: 2, alto: 2 });
+    for (var fj = 0; fj < 2; fj++) for (var fi = 0; fi < 2; fi++) K.bloq[K.idx(23 + fi, 14 + fj)] = 1;
+    /* casas: sastrería (oeste) y archivo (este), con su puerta mirando a la calle */
+    K.casa(10, 12, 3); K.pav(10, 15, 12, 16); K.pav(11, 17, 12, 21);
+    K.casa(35, 12, 0); K.pav(35, 15, 37, 16); K.pav(36, 17, 37, 21);
+    K.npcs.push({ tipo: 'sastre', id: 'sastre', x: 11, y: 15, nombre: 'Sastre Rizos', oficio: 'sastre', aspecto: { piel: '#f1c27d', pelo: '#b5651d', ropa: '#d6336c', sombrero: 'gorra', peinado: 'corto' } });
+    K.npcs.push({ tipo: 'biblioteca', id: 'biblioteca', x: 36, y: 15, nombre: 'Archivero Tomo', oficio: 'bibliotecario', aspecto: { piel: '#ffe0bd', pelo: '#aaaaaa', ropa: '#2b6cb0', sombrero: 'ninguno', peinado: 'calvo', baston: false } });
+    K.npcs.push({ tipo: 'guia', id: 'guia', x: 23, y: 19, nombre: 'Maestra Main', oficio: 'archimaga', aspecto: { piel: '#ffd7ad', pelo: '#e8e8f0', ropa: '#7048e8', sombrero: 'mago', sombreroColor: '#5a3ec8', baston: true, peinado: 'largo' } });
+    K.pav(15, 24, 19, 25); K.pav(28, 24, 32, 25);
+    K.npcs.push({ tipo: 'tienda', id: 'tienda', x: 17, y: 24, nombre: 'Mercader Cobre', oficio: 'mercader', aspecto: { piel: '#c68642', pelo: '#5a3a1a', ropa: '#2f9e44', sombrero: 'paja', peinado: 'corto' } });
+    K.npcs.push({ tipo: 'tablon', id: 'tablon', x: 30, y: 24, nombre: 'Heraldo Logro', oficio: 'cronista', aspecto: { piel: '#d9a066', pelo: '#1e1e1e', ropa: '#f08c00', sombrero: 'fiesta', peinado: 'corto' } });
+    /* farolas y jardines */
+    [[21, 12], [26, 12], [21, 20], [26, 20], [21, 26], [26, 26], [8, 22], [40, 22]].forEach(function (p) { if (!K.bloq[K.idx(p[0], p[1])]) K.poner(p[0], p[1], 'farola', 0); });
+    for (var ay = Y0 + 7; ay < Y1; ay++) for (var ax = X0 + 2; ax < X1 - 1; ax++) {
+      var kk = K.idx(ax, ay);
+      if (K.suelo[kk] === 0 && !K.obj[kk] && !K.bloq[kk] && r() < 0.09) K.arbusto(ax, ay);
     }
-    casa(6, 16, 0); casa(31, 16, 2); casa(13, 21, 3); casa(25, 21, 4);
-    /* personajes (se pasean cerca de su sitio) */
-    npcs.push({ tipo: 'guia', id: 'guia', x: 20, y: 17, nombre: 'Maestra Main', oficio: 'archimaga', aspecto: { piel: '#ffd7ad', pelo: '#e8e8f0', ropa: '#7048e8', sombrero: 'mago', sombreroColor: '#5a3ec8', baston: true, peinado: 'largo' } });
-    npcs.push({ tipo: 'sastre', id: 'sastre', x: 8, y: 20, nombre: 'Sastre Rizos', oficio: 'sastre', aspecto: { piel: '#f1c27d', pelo: '#b5651d', ropa: '#d6336c', sombrero: 'gorra', peinado: 'corto' } });
-    npcs.push({ tipo: 'biblioteca', id: 'biblioteca', x: 31, y: 20, nombre: 'Archivero Tomo', oficio: 'bibliotecario', aspecto: { piel: '#ffe0bd', pelo: '#aaaaaa', ropa: '#2b6cb0', sombrero: 'ninguno', peinado: 'calvo', baston: false } });
-    npcs.push({ tipo: 'tienda', id: 'tienda', x: 16, y: 17, nombre: 'Mercader Cobre', oficio: 'mercader', aspecto: { piel: '#c68642', pelo: '#5a3a1a', ropa: '#2f9e44', sombrero: 'paja', peinado: 'corto' } });
-    npcs.push({ tipo: 'tablon', id: 'tablon', x: 22, y: 23, nombre: 'Heraldo Logro', oficio: 'cronista', aspecto: { piel: '#d9a066', pelo: '#1e1e1e', ropa: '#f08c00', sombrero: 'fiesta', peinado: 'corto' } });
-    /* antorchas y arbustos del patio */
-    [[18, 10], [21, 10], [10, 19], [29, 19], [18, 23], [21, 23]].forEach(function (p) { if (suelo[idx(p[0], p[1])] === 1 || true) { if (!bloq[idx(p[0], p[1])]) poner(p[0], p[1], 'farola', 0); } });
-    for (var yy = Y0 + 1; yy < Y1; yy++) for (var xx = X0 + 1; xx < X1; xx++) if (suelo[idx(xx, yy)] === 0 && !obj[idx(xx, yy)] && !bloq[idx(xx, yy)] && r() < 0.07) deco.push({ tipo: 'arbusto', x: xx, y: yy, v: 0, sinBloqueo: true });
-    return { w: w, h: h, suelo: suelo, obj: obj, bloq: bloq, deco: deco, npcs: npcs, portales: portales, jefe: null, inicio: { x: 20, y: 16 }, bioma: 'villa', reg: reg, villa: true };
+    return resultado(K, { inicio: { x: 23, y: 18 }, bioma: 'villa', reg: reg, villa: true });
   }
 
   root.Mundos = { REGIONES: REGIONES, construir: construir, construirVilla: construirVilla, W: W, H: H, aspectoNPC: aspectoNPC };

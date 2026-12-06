@@ -282,9 +282,14 @@
       R(x, '#cdbb92', 5, 22, 38, 3);
       R(x, '#b9a77d', 5, 41, 38, 3);
       for (var yy = 25; yy < 41; yy += 5) for (var xx = 5; xx < 43; xx += 8) R(x, 'rgba(0,0,0,.08)', xx + (yy % 10 ? 4 : 0), yy, 1, 5);
-      for (var t = 0; t < 14; t++) R(x, t < 2 ? tono(techo, 1.3) : t % 3 === 0 ? tono(techo, 0.85) : techo, 2 + t, 8 + t, 44 - t * 2 - 0, 1);
-      R(x, techo, 2, 8, 44, 1);
-      for (var t2 = 0; t2 < 14; t2++) R(x, tono(techo, t2 % 2 ? 0.8 : 1), 2 + Math.floor(t2 / 2) * 2, 8 + t2, 2, 1);
+      R(x, '#7a5a3a', 34, 5, 5, 9);
+      R(x, '#6a4a2a', 33, 4, 7, 2);
+      for (var t = 0; t < 14; t++) {
+        var rx = 18 - Math.round(t * 16 / 13), rw = 12 + Math.round(t * 32 / 13);
+        R(x, t === 0 ? tono(techo, 1.3) : t % 3 === 0 ? tono(techo, 0.82) : techo, rx, 8 + t, rw, 1);
+        R(x, tono(techo, 1.2), rx, 8 + t, 1, 1);
+        R(x, tono(techo, 0.7), rx + rw - 1, 8 + t, 1, 1);
+      }
       R(x, tono(techo, 0.7), 2, 21, 44, 2);
       R(x, '#6b4423', 20, 30, 9, 14);
       R(x, '#8a5a2e', 21, 31, 7, 13);
@@ -310,6 +315,29 @@
       for (var my = 12; my < 32; my += 5) for (var mx = 0; mx < 16; mx += 8) R(x, 'rgba(0,0,0,.18)', mx + ((my / 5 | 0) % 2 ? 4 : 0), my, 1, 5), R(x, 'rgba(0,0,0,.14)', 0, my, 16, 1);
       R(x, 'rgba(0,0,0,.22)', 0, 29, 16, 3);
       if (v === 1) { R(x, '#0d0a1f', 6, 16, 4, 7); R(x, '#0d0a1f', 7, 14, 2, 2); }
+    } else if (tipo === 'valla') {
+      c = lienzo(16, 16);
+      x = g(c);
+      x.globalAlpha = 0.2; R(x, '#000', 0, 14, 16, 2); x.globalAlpha = 1;
+      R(x, '#7b4a2a', 1, 5, 3, 9); R(x, '#7b4a2a', 12, 5, 3, 9);
+      R(x, '#a06a3c', 1, 5, 1, 9); R(x, '#a06a3c', 12, 5, 1, 9);
+      R(x, '#9a6a3c', 0, 6, 16, 2); R(x, '#9a6a3c', 0, 10, 16, 2);
+      R(x, '#c28a52', 0, 6, 16, 1); R(x, '#c28a52', 0, 10, 16, 1);
+    } else if (tipo === 'muroV' || tipo === 'muroT') {
+      c = lienzo(16, 16);
+      x = g(c);
+      var pc = { villa: ['#b8b3c9', '#9d97b3', '#d3cfe2'], ciudad: ['#b9b4a6', '#9d9788', '#d6d1c3'], torre: ['#8c97c4', '#7580ad', '#a8b2da'], fortaleza: ['#3d4170', '#2d3057', '#555a94'], cueva: ['#6d6479', '#585064', '#857c91'] }[bioma] || ['#a9a4b8', '#8e889f', '#c6c1d6'];
+      if (tipo === 'muroT') {
+        R(x, pc[0], 0, 0, 16, 16);
+        for (var ti = 0; ti < 6; ti++) P(x, 'rgba(0,0,0,.12)', 2 + Math.floor(azar(hash(bioma + v + ti))() * 12), 2 + Math.floor(azar(hash(bioma + ti + v))() * 12));
+        
+      } else {
+        /* tramo vertical de muralla visto desde arriba: franja de piedra con borde */
+        R(x, pc[1], 3, 0, 10, 16);
+        R(x, pc[0], 4, 0, 8, 16);
+        R(x, pc[2], 4, 0, 1, 16); R(x, 'rgba(0,0,0,.22)', 11, 0, 1, 16);
+        for (var vy = 2; vy < 16; vy += 5) R(x, 'rgba(0,0,0,.15)', 4, vy, 8, 1);
+      }
     } else if (tipo === 'torreM') {
       c = lienzo(32, 48);
       x = g(c);
@@ -322,8 +350,8 @@
       for (var ty = 22; ty < 46; ty += 5) R(x, 'rgba(0,0,0,.16)', 5, ty, 22, 1);
       R(x, '#0d0a1f', 14, 26, 4, 8); R(x, '#0d0a1f', 15, 24, 2, 2);
       R(x, tc[1], 3, 16, 26, 3); R(x, tc[2], 3, 16, 26, 1);
-      for (var tt = 0; tt < 12; tt++) R(x, tt % 3 === 0 ? tono(techoC, 0.8) : techoC, 6 + tt * 0 + Math.floor(tt / 2), 6 + tt, 20 - Math.floor(tt / 2) * 2, 1);
-      R(x, tono(techoC, 1.25), 6, 6, 20, 1);
+      for (var tt = 0; tt < 12; tt++) { var tw = 4 + tt * 2; R(x, tt % 3 === 0 ? tono(techoC, 0.8) : techoC, 16 - tw / 2, 6 + tt, tw, 1); }
+      R(x, tono(techoC, 1.25), 14, 6, 4, 1); R(x, tono(techoC, 0.7), 3, 17, 26, 1);
       R(x, '#5c3519', 15, 0, 1, 7);
       R(x, '#ff6b6b', 16, 0, 5, 3);
     } else if (tipo === 'fuente') {

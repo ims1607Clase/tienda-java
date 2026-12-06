@@ -297,9 +297,7 @@
       } else if (e.k === 'deco') {
         var d = e.d,
           s2 = Sprites.objeto(M.bioma, d.tipo, d.v);
-        if (d.tipo === 'arbusto') cx.drawImage(s2, d.x * T, d.y * T);
-        else if (d.tipo === 'fuente') cx.drawImage(s2, d.x * T, d.y * T);
-        else cx.drawImage(s2, d.x * T, d.y * T);
+        cx.drawImage(s2, d.x * T + (d.dx || 0), d.y * T);
       } else if (e.k === 'portal') {
         var p = e.p,
           ab = portalAbierto(p),
@@ -429,7 +427,18 @@
     for (var i = 0; i < (n || 24); i++) parts.push({ x: x * T, y: y * T - 10, vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 50 - 10, v: 0.9, c: color || '#ffd43b', r: 2 });
   }
 
+  /* para pruebas: dibuja el mapa entero en una imagen (escala 2) */
+  function vistaMapa() {
+    var g = [cv.width, cv.height, S, VW, VH, cam.x, cam.y, fade.a];
+    cv.width = M.w * T * 2; cv.height = M.h * T * 2; S = 2; VW = M.w * T; VH = M.h * T; cam.x = 0; cam.y = 0; fade.a = 0;
+    cx.imageSmoothingEnabled = false; dibujar();
+    var url = cv.toDataURL('image/png');
+    cv.width = g[0]; cv.height = g[1]; S = g[2]; VW = g[3]; VH = g[4]; cam.x = g[5]; cam.y = g[6]; fade.a = g[7];
+    return url;
+  }
+
   root.Motor = {
+    vistaMapa: vistaMapa,
     init: init,
     cargar: cargar,
     ponerAspecto: ponerAspecto,
