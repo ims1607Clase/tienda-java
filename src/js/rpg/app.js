@@ -323,6 +323,7 @@
     b.onclick = function () {
       Audio2.sfx('clic'); var a = b.dataset.a;
       if (a === 'seguir') pausa(false);
+      else if (a === 'entreno') { pausa(false); Entreno.hub(); }
       else if (a === 'grimorio') { pausa(false); abrirGrimorio(); }
       else if (a === 'logros') { pausa(false); abrirLogros(); }
       else if (a === 'ajustes') { pausa(false); abrirAjustes(function () { pausa(true); }); }
@@ -334,6 +335,8 @@
   function mostrarTitulo() {
     enJuego = false; Motor.bloquear(true);
     $('#titulo').classList.remove('oculto'); $('#hud').classList.add('oculto'); $('#aviso-cerca').classList.add('oculto');
+    var rc = Estado.racha(), dh = Estado.get().diaria === Estado.hoy();
+    $('#titulo-racha').textContent = rc || !dh ? '🔥 Racha: ' + rc + (rc === 1 ? ' día' : ' días') + (dh ? ' · misión diaria hecha ✓' : ' · ¡tienes la misión diaria pendiente!') : '';
     $('#t-continuar').style.display = Estado.get().nuevo ? 'none' : '';
     var m = mapa(0); Motor.cargar(m); Audio2.musica('menu');
   }
@@ -355,7 +358,13 @@
   $('#t-continuar').onclick = function () { Audio2.init(); Audio2.sfx('clic'); empezar(false); };
   $('#t-apuntes').onclick = function () { Audio2.init(); Audio2.sfx('clic'); abrirApuntes(); };
   $('#t-practicas').onclick = function () { Audio2.init(); Audio2.sfx('clic'); abrirPracticas(); };
+  $('#t-entreno').onclick = function () { Audio2.init(); Audio2.sfx('clic'); Entreno.hub(); };
   $('#t-ajustes').onclick = function () { Audio2.init(); abrirAjustes(function () { Motor.bloquear(true); }); };
+
+  function mostrarTituloRacha() {
+    var rc = Estado.racha(), dh = Estado.get().diaria === Estado.hoy();
+    $('#titulo-racha').textContent = rc || !dh ? '🔥 Racha: ' + rc + (rc === 1 ? ' día' : ' días') + (dh ? ' · misión diaria hecha ✓' : ' · ¡tienes la misión diaria pendiente!') : '';
+  }
 
   /* ---------- Arranque ---------- */
   function arranque() {
@@ -363,6 +372,7 @@
     Motor.init($('#mundo'));
     var ic = $('#ico-moneda').getContext('2d'); ic.imageSmoothingEnabled = false; ic.drawImage(Sprites.icono('moneda'), 0, 0);
     Motor.ponerAspecto(Estado.get().aspecto);
+    Entreno.init({ salir: function () { Motor.bloquear(!enJuego || dialogoAbierto); mostrarTituloRacha(); }, hud: hud });
     mostrarTitulo();
     document.addEventListener('click', function () { Audio2.init(); }, { once: true });
   }

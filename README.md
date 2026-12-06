@@ -12,6 +12,13 @@ Exploras Villa Main y 8 regiones (una por unidad del curso). En cada región los
 Al final de cada región hay un **jefe (un Bug)**: preguntas rápidas (cada fallo cuesta un corazón) y un último reto de código.
 Ganas XP, monedas, estrellas y logros; el **Grimorio** de la biblioteca guarda las lecciones para repasar; el sastre cambia tu aspecto.
 
+## Menú de inicio
+
+- **📚 Apuntes para repasar:** toda la teoría por unidad, abierta desde el principio.
+- **🧭 Prácticas guiadas:** lección → ejercicios → código con pistas, de cualquier tema.
+- **🧠 Entrenamiento:** misión diaria con racha, repaso espaciado (vuelve lo que fallas), modo examen (10 preguntas, 15 min, nota), retos de lógica sin código, depurador paso a paso y panel de progreso.
+- Los errores de compilación y las excepciones llevan una explicación en lenguaje sencillo.
+
 ## Regiones
 
 | # | Región | Unidad | Misiones |

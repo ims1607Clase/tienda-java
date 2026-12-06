@@ -5546,6 +5546,7 @@
   };
   I.exec = function (s, fr) {
     this.tick();
+    if (this.opts.onStmt && s.line && s.k !== 'block' && s.k !== 'empty') this.opts.onStmt(s.line, fr, this);
     switch (s.k) {
       case 'block':
         return this.execBlock(s, fr);

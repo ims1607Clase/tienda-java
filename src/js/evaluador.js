@@ -12,6 +12,30 @@
     return s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   }
 
+  /* Explica en lenguaje sencillo los errores más típicos (compilación y excepciones) */
+  var EXPLICACIONES = [
+    [/se esperaba ';'/, 'Cada instrucción termina en punto y coma (;). Mira el final de esa línea o de la anterior.'],
+    [/no se encuentra el símbolo/, 'Java no conoce esa palabra. ¿La has declarado antes? ¿Está escrita igual, con las mismas mayúsculas y minúsculas?'],
+    [/tipos incompatibles/, 'Intentas guardar un dato de un tipo en una variable de otro tipo (por ejemplo un double en un int). Cambia el tipo de la variable o usa un casting.'],
+    [/la condición debe ser boolean/, 'Dentro del if o del while va una condición que valga true o false, por ejemplo x > 5 o x == 3 (con == se compara, con = se asigna).'],
+    [/no se encuentra el método/, 'Revisa el nombre del método y los argumentos que le pasas (cuántos son y de qué tipo).'],
+    [/debe devolver un valor/, 'Falta un return: el método debe devolver un valor del tipo indicado antes de su nombre.'],
+    [/constante \(final\)/, 'Una variable final no puede cambiar de valor después de darle el primero.'],
+    [/no hay ningún método main/, 'El programa necesita public static void main(String[] args).'],
+    [/se esperaba '\}'|se esperaba '\)'|se esperaba '\{'/, 'Revisa los paréntesis y las llaves: cada ( y cada { tiene que cerrarse con su ) o }.'],
+    [/ArrayIndexOutOfBounds|fuera de (los )?límites|fuera del rango/i, 'Te sales del array: el primer índice es 0 y el último es length - 1.'],
+    [/ArithmeticException|by zero/, 'Estás dividiendo entre cero. Comprueba el divisor antes de dividir.'],
+    [/NumberFormatException/, 'Ese texto no se puede convertir a número. Comprueba que solo tiene dígitos.'],
+    [/NullPointerException/, 'Usas una variable que vale null (no apunta a ningún objeto). Asegúrate de crear el objeto con new antes de usarlo.'],
+    [/InputMismatchException/, 'Scanner esperaba otro tipo de dato (por ejemplo un número) y ha leído otra cosa.'],
+    [/NoSuchElementException/, 'El programa pide más datos de los que hay. Escribe todas las entradas, una por línea.'],
+    [/bucle infinito|tardó demasiado/, 'La condición del bucle nunca se vuelve falsa: comprueba que la variable cambia dentro del bucle.']
+  ];
+  function explicar(msg) {
+    for (var i = 0; i < EXPLICACIONES.length; i++) if (EXPLICACIONES[i][0].test(msg)) return EXPLICACIONES[i][1];
+    return '';
+  }
+
   /* Ejecuta un programa con una entrada de teclado y devuelve { ok, salida, error } */
   function correr(codigo, entrada) {
     var r = JavaI.run(codigo, { input: entrada || '', ea: true, maxSteps: 400000 });
@@ -19,6 +43,8 @@
     if (r.compile) error = 'Error de compilación en la línea ' + r.compile.line + ': ' + r.compile.msg;
     else if (r.exception) error = 'Excepción sin tratar: ' + r.exception;
     else if (r.halted) error = r.halted;
+    var ex = error ? explicar(error) : '';
+    if (ex) error += '\n💡 ' + ex;
     return { ok: !error, salida: r.out || '', error: error, compile: r.compile || null };
   }
 
@@ -58,6 +84,31 @@
     return out;
   }
 
-  root.Evaluador = { evaluar: evaluar, correr: correr, sinComentarios: sinComentarios };
+  /* Ejecuta anotando, antes de cada instrucción, la línea, las variables y la salida hasta ese momento */
+  function trazar(codigo, entrada) {
+    var pasos = [], MAX = 600;
+    var r = JavaI.run(codigo, {
+      input: entrada || '', ea: true, maxSteps: 400000,
+      onStmt: function (line, fr, it) {
+        if (pasos.length >= MAX) return;
+        var vars = [];
+        fr.scopes.forEach(function (sc) {
+          sc.forEach(function (en, nombre) {
+            var t;
+            try { t = en.val === undefined ? '—' : it.toStr(en.val); } catch (x) { t = '?'; }
+            if (nombre === 'args') return;
+            vars.push({ n: nombre, t: typeof en.type === 'string' ? en.type : 'objeto', v: t });
+          });
+        });
+        var o = it.out.join(''), u = pasos[pasos.length - 1], clave = JSON.stringify(vars);
+        if (u && u.line === line && u.clave === clave && u.out === o) return;
+        pasos.push({ line: line, vars: vars, out: o, clave: clave });
+      }
+    });
+    var error = r.compile ? 'Error de compilación en la línea ' + r.compile.line + ': ' + r.compile.msg : r.exception ? 'Excepción: ' + r.exception : r.halted || '';
+    return { pasos: pasos, salida: r.out || '', error: error, truncado: pasos.length >= MAX };
+  }
+
+  root.Evaluador = { evaluar: evaluar, correr: correr, trazar: trazar, explicar: explicar, sinComentarios: sinComentarios };
   if (typeof module !== 'undefined') module.exports = root.Evaluador;
 })(typeof window !== 'undefined' ? window : globalThis);

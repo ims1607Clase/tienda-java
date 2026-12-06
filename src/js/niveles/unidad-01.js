@@ -26,13 +26,13 @@ NIVELES.push({
   teoria:
     '<p>Un programa en Java empieza siempre en el método <code>main</code>. Las instrucciones se ejecutan <b>una detrás de otra, de arriba abajo</b>, y cada una acaba en <code>;</code></p>' +
     '<p>Para escribir un texto en la consola se usa <code>System.out.println("Hola");</code> El texto va entre comillas.</p>',
-  objetivo: 'Escribe en la consola exactamente: <code>Bienvenido a Tienda Java</code>',
-  pistas: ['Dentro de main escribe una instrucción con System.out.println.', '<code>System.out.println("Bienvenido a Tienda Java");</code>'],
+  objetivo: 'Escribe en la consola exactamente: <code>Bienvenido a Java Quest</code>',
+  pistas: ['Dentro de main escribe una instrucción con System.out.println.', '<code>System.out.println("Bienvenido a Java Quest");</code>'],
   inicio: P1,
-  casos: [caso1({ salida: 'Bienvenido a Tienda Java' })],
+  casos: [caso1({ salida: 'Bienvenido a Java Quest' })],
   meta: metaSalida,
   reglas: [{ re: /System\.out\.println\s*\(/, msg: 'Escribe en la consola con System.out.println(...);' }],
-  solucion: programa('        System.out.println("Bienvenido a Tienda Java");\n')
+  solucion: programa('        System.out.println("Bienvenido a Java Quest");\n')
 });
 
 NIVELES.push({

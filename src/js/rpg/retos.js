@@ -167,10 +167,12 @@
       if (cerrado) return;
       if (ok) {
         cerrado = true; Audio2.sfx('ok'); mensaje(est.pie, '¡Correcto!', 'ok');
+        if (!opts.sinRegistro) Estado.registrar(mini.nivel.id, (opts.fallos || 0) === 0);
         $('.btn.oro', cont) && ($('.btn.oro', cont).disabled = true);
         est.pie.appendChild(boton('Siguiente ▶', 'ok', function () { cb(true, opts.fallos); }));
       } else {
         Audio2.sfx('mal'); opts.fallos = (opts.fallos || 0) + 1;
+        if (opts.fallos === 1 && !opts.sinRegistro) Estado.registrar(mini.nivel.id, false);
         if (opts.unico) {
           cerrado = true; if (mostrar) mostrar();
           mensaje(est.pie, (txt || 'Fallaste.') + ' Esa era la respuesta correcta.', 'mal');
@@ -335,5 +337,5 @@
     arena(est0, jf.frase);
   }
 
-  root.Retos = { mision: mision, jefe: jefe, cerrar: cerrar, panel: { abrir: abrir, cerrar: cerrar, estructura: estructura, boton: boton, el: el, esc: esc, icono: icono }, ponerHud: function (f) { hud = f; } };
+  root.Retos = { montarMini: montarMini, opcionesMini: opcionesMini, mezclar: mezclar, estructura: estructura, boton: boton, mensaje: mensaje, mision: mision, jefe: jefe, cerrar: cerrar, panel: { abrir: abrir, cerrar: cerrar, estructura: estructura, boton: boton, el: el, esc: esc, icono: icono }, ponerHud: function (f) { hud = f; } };
 })(window);

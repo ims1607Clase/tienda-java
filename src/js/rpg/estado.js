@@ -13,10 +13,14 @@
     { id: 'jefe4', nombre: 'Exterminador', desc: 'Derrota a 4 jefes.' },
     { id: 'jefe8', nombre: 'Leyenda del Código', desc: 'Derrota a Nullus y salva el reino.' },
     { id: 'nivel5', nombre: 'Veterano', desc: 'Llega al nivel 5.' },
-    { id: 'rico', nombre: 'Bolsillos llenos', desc: 'Reúne 200 monedas.' }
+    { id: 'rico', nombre: 'Bolsillos llenos', desc: 'Reúne 200 monedas.' },
+    { id: 'racha3', nombre: 'Constancia', desc: 'Completa la misión diaria 3 días seguidos.' },
+    { id: 'examen9', nombre: 'Sobresaliente', desc: 'Saca un 9 o más en un examen.' },
+    { id: 'depurador', nombre: 'Cazador de bugs', desc: 'Usa el depurador paso a paso.' },
+    { id: 'logica10', nombre: 'Mente lógica', desc: 'Resuelve 10 retos de lógica.' }
   ];
   var base = function () {
-    return { v: 1, nombre: 'Aprendiz', aspecto: { ropa: '#4263eb', sombrero: 'mago', sombreroColor: '#5a3ec8', peinado: 'corto', pelo: '#4a3320', piel: '#ffd7ad', baston: true }, hechos: {}, jefes: {}, xp: 0, monedas: 0, logros: {}, tiempo: 0, ajustes: { musica: 0.5, sonido: 0.8 }, tutorial: false, region: 0, nuevo: true };
+    return { v: 1, nombre: 'Aprendiz', aspecto: { ropa: '#4263eb', sombrero: 'mago', sombreroColor: '#5a3ec8', peinado: 'corto', pelo: '#4a3320', piel: '#ffd7ad', baston: true }, hechos: {}, jefes: {}, xp: 0, monedas: 0, logros: {}, tiempo: 0, ajustes: { musica: 0.5, sonido: 0.8 }, tutorial: false, region: 0, nuevo: true, fallos: {}, stats: {}, racha: 0, ultimoDia: '', diaria: '', examenes: {}, depurados: 0, logica: 0 };
   };
   var S = base();
   function cargar() {
@@ -58,6 +62,28 @@
   function contarJefes() {
     return Object.keys(S.jefes).length;
   }
+  function hoy(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function ayer() { var d = new Date(); d.setDate(d.getDate() - 1); return hoy(d); }
+  /* racha vigente (se pierde si ayer no se hizo la diaria) */
+  function racha() { return S.ultimoDia === hoy() || S.ultimoDia === ayer() ? S.racha : 0; }
+  function completarDiaria() {
+    if (S.diaria === hoy()) return false;
+    S.racha = S.ultimoDia === ayer() ? S.racha + 1 : 1;
+    S.ultimoDia = hoy(); S.diaria = hoy();
+    revisarLogros(); guardar();
+    return true;
+  }
+  /* registra un acierto o fallo en un ejercicio de un nivel (alimenta el repaso y el progreso) */
+  function registrar(id, ok) {
+    var u = parseInt(String(id).slice(1), 10) || 0, st = (S.stats[u] = S.stats[u] || { ok: 0, mal: 0 });
+    if (ok) { st.ok++; if (S.fallos[id]) S.fallos[id] = Math.max(0, S.fallos[id] - 1); }
+    else { st.mal++; S.fallos[id] = (S.fallos[id] || 0) + 1; }
+    guardar();
+  }
+  function pendientesRepaso() { return Object.keys(S.fallos).filter(function (k) { return S.fallos[k] > 0; }); }
   var avisos = [];
   function desbloquear(id) {
     if (S.logros[id]) return;
@@ -79,6 +105,10 @@
     if (j >= 8) desbloquear('jefe8');
     if (nivelXP(S.xp).nivel >= 5) desbloquear('nivel5');
     if (S.monedas >= 200) desbloquear('rico');
+    if (S.racha >= 3) desbloquear('racha3');
+    if (Object.keys(S.examenes).some(function (k) { return S.examenes[k] >= 9; })) desbloquear('examen9');
+    if (S.depurados >= 1) desbloquear('depurador');
+    if (S.logica >= 10) desbloquear('logica10');
   }
   function dar(xp, monedas) {
     var antes = nivelXP(S.xp).nivel;
@@ -92,6 +122,6 @@
   root.Estado = {
     get: function () { return S; },
     cargar: cargar, guardar: guardar, reiniciar: reiniciar, nivelXP: nivelXP, dar: dar, LOGROS: LOGROS, revisarLogros: revisarLogros,
-    contarHechos: contarHechos, contarJefes: contarJefes, avisos: avisos
+    contarHechos: contarHechos, hoy: hoy, racha: racha, completarDiaria: completarDiaria, registrar: registrar, pendientesRepaso: pendientesRepaso, contarJefes: contarJefes, avisos: avisos
   };
 })(window);
