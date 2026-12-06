@@ -9,6 +9,7 @@
   var cv, cx, S = 3, VW = 0, VH = 0;
   var M = null; /* mapa actual */
   var cap = [null, null]; /* suelo prerenderizado (2 fotogramas del agua) */
+  var padA = false, padS = false, padCorre = false;
   var heroe = { x: 0, y: 0, dir: 'abajo', anda: false, t: 0, hoja: null };
   var teclas = {};
   var cam = { x: 0, y: 0 };
@@ -120,10 +121,32 @@
       if (teclas.ArrowUp || teclas.w || teclas.W) my -= 1;
       if (teclas.ArrowDown || teclas.s || teclas.S) my += 1;
     }
+    /* mando: palanca izquierda o cruceta; A = hablar, Start = pausa */
+    try {
+      var gps = navigator.getGamepads ? navigator.getGamepads() : [], gp = null;
+      for (var gi = 0; gi < gps.length; gi++) if (gps[gi]) { gp = gps[gi]; break; }
+      if (gp && !bloqueado) {
+        var ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+        if (gp.buttons[14] && gp.buttons[14].pressed) ax = -1;
+        if (gp.buttons[15] && gp.buttons[15].pressed) ax = 1;
+        if (gp.buttons[12] && gp.buttons[12].pressed) ay = -1;
+        if (gp.buttons[13] && gp.buttons[13].pressed) ay = 1;
+        if (Math.abs(ax) > 0.35) mx += ax > 0 ? 1 : -1;
+        if (Math.abs(ay) > 0.35) my += ay > 0 ? 1 : -1;
+        mx = Math.max(-1, Math.min(1, mx)); my = Math.max(-1, Math.min(1, my));
+        padCorre = !!(gp.buttons[2] && gp.buttons[2].pressed);
+      }
+      if (gp) {
+        var a0 = !!(gp.buttons[0] && gp.buttons[0].pressed), st = !!(gp.buttons[9] && gp.buttons[9].pressed);
+        if (a0 && !padA && !bloqueado && cerca && cb.interactuar) cb.interactuar(cerca);
+        if (st && !padS) cb.escape && cb.escape();
+        padA = a0; padS = st;
+      }
+    } catch (ge) {}
     heroe.anda = mx !== 0 || my !== 0;
     if (heroe.anda) {
       var l = Math.sqrt(mx * mx + my * my),
-        v = (teclas.Shift ? 6.8 : 4.6) * dt;
+        v = (teclas.Shift || padCorre ? 6.8 : 4.6) * dt;
       var nx = heroe.x + (mx / l) * v,
         ny = heroe.y + (my / l) * v;
       if (libre(nx, heroe.y)) heroe.x = nx;

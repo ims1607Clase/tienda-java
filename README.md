@@ -57,3 +57,8 @@ Para los compañeros: el instalador está en la pestaña **Releases** (la últim
 ## Apuntes
 
 Los apuntes están en `docs/apuntes/unidad-XX.md`. Tras editarlos: `node tools/generar-apuntes.js` (los mete en el juego).
+
+## Extras
+
+Mercader (tienda), clasificación por tarjetas, exportar/importar partida (Ajustes), mando, F11 pantalla completa, novedades al actualizar y examen final.
+Editor de código: escribe `sout`, `fori`, `for`, `if`, `while`, `main` o `sc` y pulsa **Tab** para expandir.

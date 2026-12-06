@@ -82,14 +82,14 @@
     pinta();
   }
   function itemsDeNivel(n) { return Retos.opcionesMini(n); }
-  function finPantalla(titulo, linea, xp, mon, extra, volver, txtVolver) {
+  function finPantalla(titulo, linea, xp, mon, extra, volver, txtVolver, extraBtn) {
     var sub = Estado.dar(xp, mon); Estado.guardar(); cfg.hud();
     var est = estructura(titulo, null);
     var r = el('div', 'recompensa'); r.appendChild(el('div', 'titulo-q', linea));
     var bo = el('div', 'botin'); bo.innerHTML = '<span>+' + xp + ' XP</span><span>+' + mon + ' 🪙</span>'; r.appendChild(bo);
     if (sub) r.appendChild(el('div', 'titulo-q', '⭐ ¡Subes al nivel ' + sub + '!'));
     if (extra) { var e = el('div', 'sub-q'); e.innerHTML = extra; r.appendChild(e); }
-    est.cuerpo.appendChild(r); est.pie.appendChild(boton(txtVolver || 'Volver', 'oro', volver));
+    est.cuerpo.appendChild(r); if (extraBtn) est.pie.appendChild(boton(extraBtn.txt, '', extraBtn.fn)); est.pie.appendChild(boton(txtVolver || 'Volver', 'oro', volver));
     Audio2.sfx(sub ? 'nivel' : 'victoria');
   }
 
@@ -132,6 +132,8 @@
     limpiar(); var est = estructura('📝 Modo examen', null), S = Estado.get();
     est.cuerpo.appendChild(el('div', 'sub-q', '10 preguntas mezcladas de una unidad, 15 minutos y un solo intento por pregunta. Al final recibes tu nota y qué repasar.'));
     var g = el('div', 'rejilla');
+    var fin = el('div', 'item practica', '<b>🎓 Examen final</b><small>20 preguntas de todas las unidades que has desbloqueado · 30 minutos<br>Mejor nota: ' + (S.examenes[0] !== undefined ? S.examenes[0] : '—') + '</small>');
+    fin.onclick = function () { examen(0); }; g.appendChild(fin);
     for (var u = 1; u <= 8; u++) (function (u) {
       var mejor = S.examenes[u], it = el('div', 'item practica', '<b>' + u + '. ' + esc(Mundos.REGIONES[u].nombre) + '</b><small>' + esc(Mundos.REGIONES[u].tema) + '<br>Mejor nota: ' + (mejor !== undefined ? mejor : '—') + '</small>');
       it.onclick = function () { examen(u); }; g.appendChild(it);
@@ -139,18 +141,30 @@
     est.cuerpo.appendChild(g); est.pie.appendChild(boton('Volver', 'oro', hub));
   }
   function examen(u) {
-    var pool = [];
-    mezclar(nivelesDe(u)).forEach(function (n) { var o = itemsDeNivel(n); if (o.length) pool.push(mezclar(o)); });
+    var pool = [], total = u ? 10 : 20, tope2 = unidadMax();
+    mezclar(u ? nivelesDe(u) : NIVELES.filter(function (n) { return n.unidad <= tope2; })).forEach(function (n) { var o = itemsDeNivel(n); if (o.length) pool.push(mezclar(o)); });
     var items = [], k = 0;
-    while (items.length < 10 && pool.length) { var l = pool[k % pool.length]; var it = l.shift(); if (it) items.push(it); if (!l.length) { pool.splice(k % pool.length, 1); continue; } k++; }
+    while (items.length < total && pool.length) { var l = pool[k % pool.length]; var it = l.shift(); if (it) items.push(it); if (!l.length) { pool.splice(k % pool.length, 1); continue; } k++; }
     items = mezclar(items);
-    sesion({ titulo: '📝 Examen · Unidad ' + u, items: items, unico: true, segundos: 900, fin: function (r) {
+    var nom = u ? 'Unidad ' + u : 'final';
+    sesion({ titulo: '📝 Examen · ' + nom, items: items, unico: true, segundos: u ? 900 : 1800, fin: function (r) {
       var nota = Math.round(r.bien / r.total * 100) / 10, S = Estado.get();
       if (S.examenes[u] === undefined || nota > S.examenes[u]) S.examenes[u] = nota;
       var rep = {};
       r.malos.forEach(function (m) { rep[m.nivel.id] = m.nivel.titulo; });
       var lista = Object.keys(rep).map(function (k) { return '• ' + esc(rep[k]); }).join('<br>');
-      finPantalla('📝 Examen · Unidad ' + u, 'Nota: ' + nota + ' / 10 (' + r.bien + ' de ' + r.total + ')' + (r.motivo === 'tiempo' ? ' · se acabó el tiempo' : ''), r.bien * 6 + (nota >= 5 ? 25 : 0), r.bien * 2, lista ? '<b>Repasa estos temas:</b><br>' + lista : '¡Sin ningún fallo! Estás listo para el examen de verdad.', examenElegir, 'Otro examen');
+      finPantalla('📝 Examen · ' + nom, 'Nota: ' + nota + ' / 10 (' + r.bien + ' de ' + r.total + ')' + (r.motivo === 'tiempo' ? ' · se acabó el tiempo' : ''), r.bien * 6 + (nota >= 5 ? 25 : 0), r.bien * 2, lista ? '<b>Repasa estos temas:</b><br>' + lista : '¡Sin ningún fallo! Estás listo para el examen de verdad.', examenElegir, 'Otro examen', r.malos.length ? { txt: '🔁 Repasar lo que fallé', fn: function () { repasarFallos(r.malos); } } : null);
+    } });
+  }
+
+  function repasarFallos(malos) {
+    var items = malos.map(function (m) {
+      if (m.tipo === 'logica') return m;
+      var o = itemsDeNivel(m.nivel), igual = o.filter(function (x) { return x.tipo === m.tipo; })[0];
+      return igual || o[0] || m;
+    });
+    sesion({ titulo: '🔁 Repaso de fallos', items: mezclar(items), fin: function (r) {
+      finPantalla('🔁 Repaso de fallos', r.bien + ' de ' + r.total + ' a la primera', r.bien * 4, r.bien, r.bien === r.total ? '¡Los fallos de antes ya están dominados!' : 'Vuelve a intentarlo: cada vuelta ves una versión distinta del ejercicio.', examenElegir, 'Volver a exámenes');
     } });
   }
 

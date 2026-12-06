@@ -310,7 +310,7 @@ function crearArreglar(n) {
   var sol = n.solucion, r = rng(hash(n.id) + 4), res = [];
   /* errores de lógica (hasta 2, en sitios distintos) */
   var cands = barajar(candidatosMutacion(sol), r), usados = {}, nl = 0;
-  for (var i = 0; i < cands.length && nl < 2; i++) {
+  for (var i = 0; i < cands.length && nl < 3; i++) {
     var c = cands[i], malo = aplicar(sol, c), lin = lineaDe(sol, c.ini);
     if (usados[lin]) continue;
     var ev = Evaluador.evaluar(n, malo);
@@ -323,7 +323,7 @@ function crearArreglar(n) {
   var ls0 = sol.split('\n'), sint = [];
   var puntos = [];
   ls0.forEach(function (ln, idx) { if (/;\s*$/.test(ln) && !/^\s*for\s*\(/.test(ln) && !esLineaTecnica(ln)) puntos.push(idx); });
-  barajar(puntos, r).slice(0, 3).forEach(function (idx) {
+  barajar(puntos, r).slice(0, 4).forEach(function (idx) {
     var ls = ls0.slice(); ls[idx] = ls[idx].replace(/;\s*$/, ''); sint.push({ codigo: ls.join('\n'), linea: idx + 1, tipo: 'punto' });
   });
   var pr = []; ls0.forEach(function (ln, idx) { if (/System\.out\.println\(/.test(ln)) pr.push(idx); });
@@ -336,7 +336,7 @@ function crearArreglar(n) {
   });
   var tipos = {}, ns = 0;
   barajar(sint, r).forEach(function (v) {
-    if (ns >= 2 || tipos[v.tipo]) return;
+    if (ns >= 3 || tipos[v.tipo]) return;
     var ev2 = Evaluador.evaluar(n, v.codigo);
     if (!ev2.ok && ev2.compile) { tipos[v.tipo] = 1; ns++; res.push({ sintaxis: { codigo: v.codigo, linea: ev2.compile.line || v.linea, error: ev2.mensaje, tipo: v.tipo, lineaOrigen: v.linea } }); }
   });
@@ -354,14 +354,14 @@ NIVELES.forEach(function (n) {
     var p = crearPredecir(n, n.solucion, c, k);
     if (p && !pre.some(function (q) { return q.opciones[q.correcta] === p.opciones[p.correcta] && q.codigo === p.codigo; })) pre.push(p);
   });
-  mutantes(n, n.solucion, n.casos[0].entrada, 3, r).forEach(function (cod, k) {
+  mutantes(n, n.solucion, n.casos[0].entrada, 5, r).forEach(function (cod, k) {
     var p = crearPredecir(n, cod, n.casos[0], 10 + k);
     if (p) pre.push(p);
   });
-  if (pre.length) { o.predecir = pre.slice(0, 4); cuenta.predecir += o.predecir.length; }
+  if (pre.length) { o.predecir = pre.slice(0, 7); cuenta.predecir += o.predecir.length; }
   /* huecos: distintos huecos cada vez */
   var hue = [], usados = {};
-  for (var k = 0; k < 8 && hue.length < 3; k++) {
+  for (var k = 0; k < 14 && hue.length < 5; k++) {
     var h = crearHuecos(n, n.solucion, k, usados);
     if (h) hue.push(h);
   }
@@ -369,11 +369,11 @@ NIVELES.forEach(function (n) {
   /* ordenar: la solución y versiones modificadas del programa */
   var ord = [], d = crearOrdenar(n, n.solucion, 0);
   if (d) ord.push(d);
-  mutantes(n, n.solucion, n.casos[0].entrada, 2, r).forEach(function (cod, k) {
+  mutantes(n, n.solucion, n.casos[0].entrada, 3, r).forEach(function (cod, k) {
     var d2 = crearOrdenar(n, cod, 5 + k);
     if (d2) ord.push(d2);
   });
-  if (ord.length) { o.ordenar = ord.slice(0, 3); cuenta.ordenar += o.ordenar.length; }
+  if (ord.length) { o.ordenar = ord.slice(0, 4); cuenta.ordenar += o.ordenar.length; }
   var a = crearArreglar(n);
   if (a) { o.arreglar = a; cuenta.arreglar += a.length; }
   salida[n.id] = o;

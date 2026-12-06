@@ -134,5 +134,5 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); var i = document.getElementById('a-buscar'); i && i.focus(); }
     else if (e.key === 'Escape' && document.getElementById('panel').classList.contains('oculto')) { e.stopPropagation(); cerrar(); }
   }, true);
-  root.Apuntes = { abrir: abrir, cerrar: cerrar, alPracticar: function (f) { cb.practicar = f; }, alCerrar: function (f) { cb.cerrar = f; }, refrescar: function () { if (!document.getElementById('apuntes').classList.contains('oculto')) { var m = document.getElementById('a-main'), y = m ? m.scrollTop : 0; abrir(); document.getElementById('a-main').scrollTop = y; } } };
+  root.Apuntes = { colorear: colorear, abrir: abrir, cerrar: cerrar, alPracticar: function (f) { cb.practicar = f; }, alCerrar: function (f) { cb.cerrar = f; }, refrescar: function () { if (!document.getElementById('apuntes').classList.contains('oculto')) { var m = document.getElementById('a-main'), y = m ? m.scrollTop : 0; abrir(); document.getElementById('a-main').scrollTop = y; } } };
 })(window);

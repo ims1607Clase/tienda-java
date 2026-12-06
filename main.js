@@ -20,6 +20,9 @@ function crearVentana() {
     webPreferences: { contextIsolation: true, nodeIntegration: false }
   });
   Menu.setApplicationMenu(null); /* sin barra de menús */
+  ventana.webContents.on('before-input-event', (ev, input) => {
+    if (input.type === 'keyDown' && input.key === 'F11') { ventana.setFullScreen(!ventana.isFullScreen()); ev.preventDefault(); }
+  });
   ventana.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 

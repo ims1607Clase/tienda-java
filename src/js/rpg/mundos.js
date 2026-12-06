@@ -476,6 +476,7 @@
     npcs.push({ tipo: 'guia', id: 'guia', x: 20, y: 17, nombre: 'Maestra Main', oficio: 'archimaga', aspecto: { piel: '#ffd7ad', pelo: '#e8e8f0', ropa: '#7048e8', sombrero: 'mago', sombreroColor: '#5a3ec8', baston: true, peinado: 'largo' } });
     npcs.push({ tipo: 'sastre', id: 'sastre', x: 8, y: 20, nombre: 'Sastre Rizos', oficio: 'sastre', aspecto: { piel: '#f1c27d', pelo: '#b5651d', ropa: '#d6336c', sombrero: 'gorra', peinado: 'corto' } });
     npcs.push({ tipo: 'biblioteca', id: 'biblioteca', x: 31, y: 20, nombre: 'Archivero Tomo', oficio: 'bibliotecario', aspecto: { piel: '#ffe0bd', pelo: '#aaaaaa', ropa: '#2b6cb0', sombrero: 'ninguno', peinado: 'calvo', baston: false } });
+    npcs.push({ tipo: 'tienda', id: 'tienda', x: 16, y: 17, nombre: 'Mercader Cobre', oficio: 'mercader', aspecto: { piel: '#c68642', pelo: '#5a3a1a', ropa: '#2f9e44', sombrero: 'paja', peinado: 'corto' } });
     npcs.push({ tipo: 'tablon', id: 'tablon', x: 22, y: 23, nombre: 'Heraldo Logro', oficio: 'cronista', aspecto: { piel: '#d9a066', pelo: '#1e1e1e', ropa: '#f08c00', sombrero: 'fiesta', peinado: 'corto' } });
     /* antorchas y arbustos del patio */
     [[18, 10], [21, 10], [10, 19], [29, 19], [18, 23], [21, 23]].forEach(function (p) { if (suelo[idx(p[0], p[1])] === 1 || true) { if (!bloq[idx(p[0], p[1])]) poner(p[0], p[1], 'farola', 0); } });

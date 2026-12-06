@@ -140,6 +140,7 @@
     if (n.tipo === 'sastre') return abrirSastre();
     if (n.tipo === 'biblioteca') return abrirGrimorio();
     if (n.tipo === 'tablon') return abrirLogros();
+    if (n.tipo === 'tienda') return Extras.tienda();
   });
   function hablarQuest(n) {
     var m = marcaNPC(n);
@@ -300,6 +301,13 @@
     }
     ctl('Música', 'musica'); ctl('Efectos', 'sonido');
     est.cuerpo.appendChild(el('div', 'sub-q', 'Se guarda automáticamente.'));
+    var fila2 = el('div'); fila2.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
+    fila2.appendChild(boton('💾 Exportar partida', '', function () { Extras.exportar(); }));
+    fila2.appendChild(boton('📂 Importar partida', '', function () { Extras.importar(); }));
+    fila2.appendChild(boton('👥 Clasificación', '', function () { Retos.cerrar(); Extras.clasificacion(function () { abrirAjustes(volver); }); }));
+    fila2.appendChild(boton('✨ Novedades', '', function () { Retos.cerrar(); Extras.novedades(true); }));
+    est.cuerpo.appendChild(fila2);
+    est.cuerpo.appendChild(el('div', 'sub-q', 'Exportar guarda tu partida en un archivo (para copiarla a otro PC o tenerla de copia de seguridad). F11 = pantalla completa. Se puede jugar con mando.'));
     var br = boton('🗑 Borrar partida', '', function (b) { if (b.dataset.seguro) { Estado.reiniciar(); mapas = {}; Retos.cerrar(); mostrarTitulo(); } else { b.dataset.seguro = 1; b.textContent = '¿Seguro? Pulsa otra vez'; } });
     est.cuerpo.appendChild(br);
     est.pie.appendChild(boton('Cerrar', 'oro', function () { Retos.cerrar(); if (volver) volver(); else Motor.bloquear(!enJuego); }));
@@ -324,6 +332,7 @@
       else if (a === 'entreno') { pausa(false); Entreno.hub(); }
       else if (a === 'grimorio') { pausa(false); abrirGrimorio(); }
       else if (a === 'logros') { pausa(false); abrirLogros(); }
+      else if (a === 'clasif') { pausa(false); Extras.clasificacion(function () { pausa(true); }); }
       else if (a === 'ajustes') { pausa(false); abrirAjustes(function () { pausa(true); }); }
       else if (a === 'titulo') { pausa(false); mostrarTitulo(); }
     };
@@ -347,6 +356,7 @@
     enJuego = true; hud();
     irA(0, null, true);
     if (nueva) setTimeout(function () { var g = mapa(0).npcs[0]; hablarGuia(g); }, 700);
+    else setTimeout(function () { Extras.novedades(); }, 900);
   }
   $('#t-nueva').onclick = function () {
     Audio2.init(); Audio2.sfx('clic');
@@ -370,6 +380,7 @@
     Motor.init($('#mundo'));
     var ic = $('#ico-moneda').getContext('2d'); ic.imageSmoothingEnabled = false; ic.drawImage(Sprites.icono('moneda'), 0, 0);
     Motor.ponerAspecto(Estado.get().aspecto);
+    Extras.init({ hud: hud });
     Entreno.init({ salir: function () { Motor.bloquear(!enJuego || dialogoAbierto); mostrarTituloRacha(); }, hud: hud });
     mostrarTitulo();
     document.addEventListener('click', function () { Audio2.init(); }, { once: true });

@@ -188,3 +188,13 @@ h2 { font-size: 30px; margin: 4px 0 30px; color: #e5deff; letter-spacing: 3px; }
 #apuntes .a-logo, #apuntes .a-lat a, #apuntes .a-btn { font-weight: 600; }
 #apuntes .a-lat a { font-weight: 500; }
 .explicacion { margin-top: 14px; font-size: 15px; line-height: 1.55; } .explicacion ol { margin: 6px 0 6px 22px; padding: 0; } .explicacion code { background: rgba(0,0,0,.35); padding: 1px 6px; border-radius: 4px; }
+/* editor de código */
+.ed-j { display: flex; background: #120c28; border: 2px solid #4a3d99; border-radius: 10px; overflow: hidden; font-family: 'JetBrains Mono', monospace; font-size: 14.5px; line-height: 1.5; min-height: 120px; }
+.ed-j:focus-within { border-color: var(--azul); }
+.ed-gut { padding: 12px 8px 12px 10px; text-align: right; color: #6b5fb0; user-select: none; white-space: pre; overflow: hidden; background: #0e0922; border-right: 1px solid #2c2650; min-width: 36px; }
+.ed-cap { position: relative; flex: 1; min-width: 0; }
+.ed-hl, .ed-j textarea.ed-ta { position: absolute; inset: 0; margin: 0; padding: 12px; font: inherit; line-height: inherit; white-space: pre; overflow: auto; tab-size: 4; border: 0; }
+.ed-hl { color: #e5deff; pointer-events: none; overflow: hidden; }
+.ed-j textarea.ed-ta { width: 100%; height: 100%; min-height: 0; resize: none; background: transparent; color: transparent; caret-color: #fff; outline: none; border: 0; border-radius: 0; user-select: text; }
+.ed-j textarea.ed-ta::selection { background: rgba(120,100,255,.45); }
+.ed-hl .h-c { color: #7f8bb3; font-style: italic; } .ed-hl .h-s { color: #a5e075; } .ed-hl .h-k { color: #ff7eb6; font-weight: 600; } .ed-hl .h-n { color: #ffd43b; } .ed-hl .h-t { color: #74c0fc; } .ed-hl .h-m { color: #d0bfff; } .ed-hl .h-a { color: #ffa94d; }

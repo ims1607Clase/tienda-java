@@ -128,14 +128,67 @@
     var info = el('div', 'mision');
     info.innerHTML = logico ? '<b class="t">Debería mostrar</b><code>' + esc(a.esperada) + '</code><br><b class="t" style="margin-top:6px">Pero muestra</b><code>' + esc(a.obtenida) + '</code>' + entradaTxt(ent) : '<b class="t">El compilador dice</b>' + esc(a.error);
     c.appendChild(info);
-    var ta = el('textarea'); ta.spellcheck = false; ta.value = a.codigo; ta.style.cssText = 'width:100%;height:240px;margin-top:12px;resize:none;background:#120c28;color:#e5deff;border:2px solid #4a3d99;border-radius:10px;padding:12px;font-size:14.5px;line-height:1.5;outline:none;white-space:pre;tab-size:4';
-    tabs(ta); c.appendChild(ta);
+    var ta = el('textarea'); ta.spellcheck = false; ta.value = a.codigo;
+    var ew = editor(ta, 260); ew.style.marginTop = '12px'; c.appendChild(ew);
     var bt = boton('Comprobar', 'oro', function () {
       var r = Evaluador.correr(ta.value, ent), bien;
       if (logico) bien = r.ok && r.salida.trim() === a.esperada; else bien = !r.compile;
-      res(bien, function () { ta.value = a.codigo; }, bien ? '' : r.error || (logico ? 'Muestra «' + r.salida.trim() + '» y debería mostrar «' + a.esperada + '».' : ''));
+      res(bien, function () { ta.value = a.codigo; ta.dispatchEvent(new Event('input')); }, bien ? '' : r.error || (logico ? 'Muestra «' + r.salida.trim() + '» y debería mostrar «' + a.esperada + '».' : ''));
     });
     bt.style.marginTop = '12px'; c.appendChild(bt);
+  }
+  /* Editor con números de línea, colores, sangría automática, cierre de paréntesis/llaves/comillas y atajos con Tab
+     (sout, main, fori, for, if, while, sc → se expanden al pulsar Tab). */
+  var SNIPS = {
+    sout: ['System.out.println($);', 0], main: ['public static void main(String[] args) {\n    $\n}', 0],
+    fori: ['for (int i = 0; i < $; i++) {\n    \n}', 0], 'for': ['for (int i = 0; i < $; i++) {\n    \n}', 0],
+    'if': ['if ($) {\n    \n}', 0], 'while': ['while ($) {\n    \n}', 0], sc: ['Scanner teclado = new Scanner(System.in);$', 0]
+  };
+  function editor(ta, alto) {
+    var w = el('div', 'ed-j'), gut = el('div', 'ed-gut'), cap = el('div', 'ed-cap'), hl = el('pre', 'ed-hl');
+    ta.className = 'ed-ta'; if (alto) w.style.height = alto + 'px';
+    function pinta() {
+      var n = ta.value.split('\n').length, g = '';
+      for (var i = 1; i <= n; i++) g += i + '\n';
+      gut.textContent = g;
+      hl.innerHTML = Apuntes.colorear(ta.value, 'java') + '\n';
+    }
+    function sync() { hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; gut.scrollTop = ta.scrollTop; }
+    function meter(txt, selDentro) {
+      var a = ta.selectionStart, b = ta.selectionEnd;
+      ta.value = ta.value.slice(0, a) + txt + ta.value.slice(b);
+      ta.selectionStart = ta.selectionEnd = a + (selDentro === undefined ? txt.length : selDentro); pinta();
+    }
+    ta.addEventListener('input', pinta); ta.addEventListener('scroll', sync);
+    ta.addEventListener('keydown', function (e) {
+      var v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        var m = v.slice(0, a).match(/(?:^|[^\w])(\w+)$/), pal = m && m[1];
+        if (a === b && pal && SNIPS[pal]) {
+          var ini = a - pal.length, linea = v.slice(0, ini).split('\n').pop(), sang = linea.match(/^\s*/)[0];
+          var txt = SNIPS[pal][0].replace(/\n/g, '\n' + sang), pos = txt.indexOf('$');
+          ta.value = v.slice(0, ini) + txt.replace('$', '') + v.slice(b);
+          ta.selectionStart = ta.selectionEnd = ini + (pos < 0 ? txt.length : pos); pinta();
+        } else meter('    ');
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        var l = v.slice(0, a).split('\n').pop(), s2 = l.match(/^\s*/)[0], abre = /\{\s*$/.test(l), cierra = /^\s*\}/.test(v.slice(b));
+        if (abre && cierra) meter('\n' + s2 + '    \n' + s2, s2.length + 5); else meter('\n' + s2 + (abre ? '    ' : ''));
+      } else if (e.key === '}' && /^\s+$/.test(v.slice(v.lastIndexOf('\n', a - 1) + 1, a)) && a === b) {
+        e.preventDefault(); var ls = v.lastIndexOf('\n', a - 1) + 1, sp = v.slice(ls, a); ta.value = v.slice(0, ls) + sp.slice(4) + '}' + v.slice(b); ta.selectionStart = ta.selectionEnd = ls + Math.max(0, sp.length - 4) + 1; pinta();
+      } else if ('({["\''.indexOf(e.key) >= 0 && a === b && e.key.length === 1) {
+        var par = { '(': ')', '{': '}', '[': ']', '"': '"', "'": "'" }[e.key], sig = v.charAt(a);
+        if ((e.key === '"' || e.key === "'") && sig === e.key) { e.preventDefault(); ta.selectionStart = ta.selectionEnd = a + 1; return; }
+        if (e.key === '"' || e.key === "'" ? /\w/.test(v.charAt(a - 1)) : false) return;
+        e.preventDefault(); meter(e.key + par, 1);
+      } else if (')}]'.indexOf(e.key) >= 0 && a === b && v.charAt(a) === e.key) { e.preventDefault(); ta.selectionStart = ta.selectionEnd = a + 1; }
+      else if (e.key === 'Backspace' && a === b && a > 0 && { '(': ')', '{': '}', '[': ']', '"': '"' }[v.charAt(a - 1)] === v.charAt(a)) { e.preventDefault(); ta.value = v.slice(0, a - 1) + v.slice(a + 1); ta.selectionStart = ta.selectionEnd = a - 1; pinta(); }
+      e.stopPropagation();
+    });
+    ta.addEventListener('keyup', function (e) { e.stopPropagation(); });
+    cap.appendChild(hl); cap.appendChild(ta); w.appendChild(gut); w.appendChild(cap); pinta();
+    return w;
   }
   function tabs(ta) {
     ta.addEventListener('keydown', function (e) {
@@ -219,8 +272,8 @@
   function montarCodigo(est, nivel, opts, cb) {
     est.cuerpo.innerHTML = ''; est.pie.innerHTML = '';
     var ed = el('div', 'editor'), izq = el('div'), lado = el('div', 'lado');
-    var ta = el('textarea'); ta.spellcheck = false; ta.value = opts.codigo || nivel.inicio; tabs(ta);
-    izq.style.minHeight = '0'; izq.appendChild(ta);
+    var ta = el('textarea'); ta.spellcheck = false; ta.value = opts.codigo || nivel.inicio;
+    izq.style.minHeight = '0'; var ew2 = editor(ta); ew2.style.height = '100%'; ew2.style.minHeight = '360px'; izq.appendChild(ew2);
     var obj = el('div', 'mision', '<b class="t">⚔ Misión</b>' + nivel.objetivo);
     lado.appendChild(obj);
     var c0 = nivel.casos[0], esp = el('div', 'tarjeta');
@@ -237,9 +290,9 @@
     ed.appendChild(izq); ed.appendChild(lado); est.cuerpo.appendChild(ed);
     var usadas = 0;
     est.pie.appendChild(boton('💡 Pista (' + nivel.pistas.length + ')', '', function (b) {
-      if (usadas < nivel.pistas.length) { pistas.appendChild(el('div', 'pista', '💡 ' + nivel.pistas[usadas])); usadas++; opts.pistas = usadas; b.textContent = '💡 Pista (' + (nivel.pistas.length - usadas) + ')'; if (usadas === nivel.pistas.length) b.disabled = true; }
+      if (usadas < nivel.pistas.length) { var SP = Estado.get(); if (usadas === 0 && SP.inv && SP.inv.pergamino > 0) { SP.inv.pergamino--; opts.gratis = 1; Estado.guardar(); } pistas.appendChild(el('div', 'pista', (opts.gratis && usadas === 0 ? '📜 ' : '💡 ') + nivel.pistas[usadas])); usadas++; opts.pistas = usadas - (opts.gratis || 0); b.textContent = '💡 Pista (' + (nivel.pistas.length - usadas) + ')'; if (usadas === nivel.pistas.length) b.disabled = true; }
     }));
-    est.pie.appendChild(boton('↺ Reiniciar', '', function () { ta.value = nivel.inicio; }));
+    est.pie.appendChild(boton('↺ Reiniciar', '', function () { ta.value = nivel.inicio; ta.dispatchEvent(new Event('input')); }));
     est.pie.appendChild(boton('▶ Ejecutar', '', function () {
       var r = Evaluador.correr(ta.value, entrada.value);
       sal.className = 'salida mono' + (r.ok ? '' : ' mal'); sal.textContent = r.ok ? (r.salida || '(el programa no ha mostrado nada)') : (r.salida ? r.salida + '\n' : '') + r.error;
@@ -317,14 +370,15 @@
     var jf = region.jefe, finalN = niveles[niveles.length - 1], pool = [];
     niveles.slice(0, -1).forEach(function (n) { pool = pool.concat(opcionesMini(n)); });
     pool = mezclar(pool);
-    var GOLPES = 4, vida = GOLPES, corazones = 3, idx = 0, opts = { fallos: 0, pistas: 0 };
+    var SI = Estado.get(), conPocion = SI.inv && SI.inv.pocion > 0; if (conPocion) { SI.inv.pocion--; Estado.guardar(); }
+    var GOLPES = 4, vida = GOLPES, MAXC = conPocion ? 4 : 3, corazones = MAXC, idx = 0, opts = { fallos: 0, pistas: 0 };
     function cierre(v) { cerrar(); Motor.bloquear(false); onCerrar && onCerrar(v); }
     function arena(est, texto) {
       var a = el('div', 'jefe-arena');
       var izq = el('div', 'lado'); var cj = el('canvas'); cj.width = 48; cj.height = 48; cj.getContext('2d').drawImage(Sprites.jefe({ color: jf.color, ojos: jf.ojos, ojoColor: jf.ojoColor, cuernos: jf.cuernos, alas: jf.alas, circuitos: jf.circuitos }), 0, 0);
       var info = el('div', 'lado'); info.innerHTML = '<b style="font-size:20px">' + esc(jf.nombre) + '</b><div class="vida"><div style="width:' + (vida / GOLPES * 100) + '%"></div></div><div class="sub-q" style="margin-top:6px">«' + esc(texto || jf.frase) + '»</div>';
       var de = el('div', 'lado'); de.style.textAlign = 'right'; de.innerHTML = '<b>Tus corazones</b>'; var cor = el('div', 'corazones'); cor.style.justifyContent = 'flex-end';
-      for (var i = 0; i < 3; i++) cor.appendChild(icono(i < corazones ? 'corazon' : 'corazonVacio', 28));
+      for (var i = 0; i < MAXC; i++) cor.appendChild(icono(i < corazones ? 'corazon' : 'corazonVacio', 28));
       de.appendChild(cor);
       a.appendChild(cj); a.appendChild(info); a.appendChild(de);
       est.cuerpo.insertBefore(a, est.cuerpo.firstChild);
@@ -365,7 +419,7 @@
     var est0 = estructura('⚔ ' + jf.nombre, null);
     est0.cuerpo.appendChild(el('div', 'recompensa', '<div class="titulo-q">¡Un jefe te corta el paso!</div><div class="sub-q">' + esc(jf.nombre) + ' te desafía. Responde preguntas rápidas: cada acierto le quita vida; cada fallo te cuesta un corazón. Si le dejas sin vida, tendrás que superar un último reto de código.</div>'));
     est0.pie.appendChild(boton('Huir', '', function () { cierre(false); }));
-    est0.pie.appendChild(boton('¡A luchar! ⚔', 'oro', function () { Audio2.musica('jefe'); ronda(); }));
+    est0.pie.appendChild(boton('¡A luchar! ⚔', 'oro', function () { Audio2.sfx('rugido'); Audio2.musica('jefe'); ronda(); }));
     arena(est0, jf.frase);
   }
 
