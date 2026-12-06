@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reino del Código · Aprende Java jugando</title>
+<meta name="description" content="Aventura RPG para aprender Java y practicar lógica de programación. Descárgala para Windows o juega en el navegador.">
+<meta property="og:title" content="Reino del Código · Aprende Java jugando">
+<meta property="og:description" content="Explora el reino, ayuda a los aldeanos y derrota a los Bugs escribiendo Java de verdad.">
+<meta property="og:image" content="img/titulo.png">
+<link rel="icon" href="img/icono.png">
+<style>
+@font-face{font-family:Fredoka;font-weight:500;src:url(fonts/fredoka-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Fredoka;font-weight:600;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Fredoka;font-weight:700;src:url(fonts/fredoka-latin-700-normal.woff2) format('woff2')}
+:root{--fondo:#0f0a24;--caja:#1a1338;--borde:#5a4bc0;--texto:#fff;--suave:#b9b0ef;--oro:#ffd43b}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Fredoka,system-ui,sans-serif;font-weight:500;background:var(--fondo);color:var(--texto);line-height:1.5;font-size:18px}
+a{color:inherit}
+.hero{position:relative;text-align:center;padding:64px 20px 56px;background:linear-gradient(rgba(15,10,36,.55),var(--fondo)),url(img/valle.png) center/cover}
+.hero img.logo{width:92px;height:92px;image-rendering:pixelated;border-radius:20px;border:3px solid var(--borde);box-shadow:0 8px 30px #0008}
+.tag{color:var(--oro);letter-spacing:.14em;font-size:14px;font-weight:700;margin:18px 0 4px;text-transform:uppercase}
+h1{font-size:clamp(42px,8vw,84px);line-height:1;margin:0;font-weight:700;color:var(--oro);text-shadow:0 5px 0 #c77700,0 10px 24px #0009}
+.sub{max-width:620px;margin:18px auto 30px;color:#e6e0ff;font-size:clamp(18px,2.4vw,22px)}
+.botones{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:10px;font:inherit;font-weight:700;text-decoration:none;font-size:20px;padding:15px 30px;border-radius:14px;border:3px solid;border-bottom-width:6px;transition:transform .1s,filter .15s}
+.btn:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.btn:active{transform:translateY(2px);border-bottom-width:3px}
+.btn.oro{background:linear-gradient(#ffd43b,#f59f00);border-color:#ffe98a #c77700 #a85d00 #ffe98a;color:#3a2700}
+.btn.mor{background:linear-gradient(#5a4bc0,#3f3390);border-color:#8577e6 #2c2370 #2c2370 #8577e6;color:#fff}
+.mini{margin-top:14px;font-size:14px;color:var(--suave)}
+section{max-width:1040px;margin:0 auto;padding:54px 20px}
+h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px;text-align:center}
+.lead{text-align:center;color:var(--suave);margin:0 auto 34px;max-width:620px}
+.pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;counter-reset:p}
+.paso{background:var(--caja);border:2px solid var(--borde);border-radius:16px;padding:22px;position:relative;counter-increment:p}
+.paso::before{content:counter(p);position:absolute;top:-16px;left:18px;background:var(--oro);color:#3a2700;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700}
+.paso h3{margin:6px 0 6px;font-size:21px}.paso p{margin:0;color:var(--suave);font-size:16px}
+.aviso{margin-top:26px;background:rgba(255,212,59,.1);border:2px dashed #b99a1f;border-radius:14px;padding:18px 22px;font-size:16px}
+.aviso b{color:var(--oro)}
+.capturas{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.capturas img{width:100%;border-radius:14px;border:3px solid var(--borde);image-rendering:auto;display:block;box-shadow:0 10px 30px #0007}
+.cosas{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.cosa{background:var(--caja);border:2px solid #3a3170;border-radius:14px;padding:18px}
+.cosa span{font-size:32px;display:block}.cosa b{display:block;margin:4px 0 2px}.cosa p{margin:0;color:var(--suave);font-size:15px}
+.final{text-align:center;padding-bottom:70px}
+footer{text-align:center;color:var(--suave);font-size:14px;padding:26px 20px 40px;border-top:1px solid #2a2255}
+footer a{color:var(--suave)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img class="logo" src="img/icono.png" alt="">
+  <div class="tag">⚔ Una aventura para aprender a programar ⚔</div>
+  <h1>Reino del Código</h1>
+  <p class="sub">Explora el reino, ayuda a sus habitantes y derrota a los Bugs escribiendo <b>Java de verdad</b>. Practica jugando, a tu ritmo.</p>
+  <div class="botones">
+    <a class="btn oro" id="descargar" href="https://github.com/ims1607Clase/tienda-java/releases/latest/download/Java-Quest-Instalador.exe">⬇ Descargar para Windows</a>
+    <a class="btn mor" href="jugar/">▶ Jugar en el navegador</a>
+  </div>
+  <div class="mini">Gratis · Sin registro · Se actualiza solo</div>
+</header>
+
+<section id="instalar">
+  <h2>Instalar es muy fácil</h2>
+  <p class="lead">Tres pasos y ya estás dentro del juego.</p>
+  <div class="pasos">
+    <div class="paso"><h3>Descarga</h3><p>Pulsa el botón amarillo de arriba. Se baja un archivo llamado <b>Java-Quest-Instalador.exe</b>.</p></div>
+    <div class="paso"><h3>Ábrelo</h3><p>Haz doble clic sobre el archivo y espera un momento. Se crea un acceso directo en tu escritorio.</p></div>
+    <div class="paso"><h3>¡A jugar!</h3><p>Abre <b>Reino del Código</b> desde el escritorio. Cuando haya novedades, el propio juego te avisará.</p></div>
+  </div>
+  <div class="aviso">
+    <b>¿Windows dice "Windows protegió su PC"?</b> Es normal en programas nuevos y no significa que haya un virus. Pulsa <b>«Más información»</b> y después <b>«Ejecutar de todas formas»</b>. Solo hace falta la primera vez.<br>
+    ¿No quieres instalar nada? Usa <a href="jugar/"><b>Jugar en el navegador</b></a>: funciona igual en cualquier ordenador.
+  </div>
+</section>
+
+<section>
+  <h2>Así se ve</h2>
+  <p class="lead">Un mundo en pixel art con 8 regiones, cada una dedicada a una unidad de Programación.</p>
+  <div class="capturas">
+    <img src="img/valle.png" alt="El Valle del Hola Mundo" loading="lazy">
+    <img src="img/bosque.png" alt="El Bosque de las Decisiones" loading="lazy">
+  </div>
+</section>
+
+<section>
+  <h2>Qué vas a encontrar</h2>
+  <p class="lead">Cada misión tiene tres pasos: lección, práctica rápida y reto de código.</p>
+  <div class="cosas">
+    <div class="cosa"><span>📚</span><b>Apuntes</b><p>Toda la teoría de las 8 unidades, con buscador.</p></div>
+    <div class="cosa"><span>🧩</span><b>Ejercicios que cambian</b><p>Muchas variantes, con explicación tras cada respuesta.</p></div>
+    <div class="cosa"><span>⌨️</span><b>Editor de código</b><p>Escribes Java y el juego lo ejecuta y lo comprueba.</p></div>
+    <div class="cosa"><span>🧠</span><b>Entrenamiento</b><p>Misión diaria, repaso, modo examen y depurador.</p></div>
+    <div class="cosa"><span>👑</span><b>Jefes y logros</b><p>Un Bug final por región, XP, monedas y tienda.</p></div>
+    <div class="cosa"><span>🏅</span><b>Clasificación</b><p>Compárate con tus compañeros.</p></div>
+  </div>
+</section>
+
+<section class="final">
+  <h2>¿Listo para empezar?</h2>
+  <p class="lead">El reino necesita un programador.</p>
+  <div class="botones">
+    <a class="btn oro" href="https://github.com/ims1607Clase/tienda-java/releases/latest/download/Java-Quest-Instalador.exe">⬇ Descargar para Windows</a>
+    <a class="btn mor" href="jugar/">▶ Jugar en el navegador</a>
+  </div>
+</section>
+
+<footer>Reino del Código · hecho para practicar Programación de 1º DAM · <a href="https://github.com/ims1607Clase/tienda-java">código en GitHub</a></footer>
+</body>
+</html>

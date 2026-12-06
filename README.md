@@ -87,3 +87,7 @@ Cada cambio en `main` hace que GitHub Actions cree el instalador y lo publique e
 ### Apuntes
 
 Están en `docs/apuntes/unidad-XX.md`. Tras editarlos: `node tools/generar-apuntes.js`.
+
+### Página web de descarga
+
+La carpeta `web/` es una página sencilla con el botón de descarga y la versión jugable en el navegador (`/jugar`). Se publica en Vercel importando este repositorio: `vercel.json` ya indica cómo construirla.

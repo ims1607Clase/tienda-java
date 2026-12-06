@@ -1,0 +1,5 @@
+{
+  "buildCommand": "rm -rf web/jugar && mkdir -p web/jugar && cp -r src/. web/jugar/",
+  "outputDirectory": "web",
+  "cleanUrls": true
+}
