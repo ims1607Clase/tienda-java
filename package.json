@@ -1,13 +1,14 @@
 {
   "name": "java-quest",
   "productName": "Java Quest",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Aventura RPG para aprender Java y mejorar la lógica de programación (Programación 1º DAM)",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "verificar": "node test/verificar.js",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "electron-builder --win nsis --publish never",
+    "publicar": "electron-builder --win nsis --publish always"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -32,6 +33,17 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Java Quest"
     },
-    "artifactName": "Java-Quest-Instalador.exe"
+    "artifactName": "Java-Quest-Instalador.exe",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ims1607Clase",
+        "repo": "tienda-java",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
   }
 }

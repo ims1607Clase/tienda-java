@@ -298,6 +298,34 @@
       R(x, '#6b4423', 33, 31, 7, 1);
       R(x, '#7a5a3a', 36, 10, 5, 8);
       R(x, '#6a4a2a', 35, 9, 7, 2);
+    } else if (tipo === 'muro') {
+      c = lienzo(16, 32);
+      x = g(c);
+      var pc = { villa: ['#b8b3c9', '#9d97b3', '#d3cfe2'], ciudad: ['#b9b4a6', '#9d9788', '#d6d1c3'], torre: ['#8c97c4', '#7580ad', '#a8b2da'], fortaleza: ['#3d4170', '#2d3057', '#555a94'], cueva: ['#6d6479', '#585064', '#857c91'] }[bioma] || ['#a9a4b8', '#8e889f', '#c6c1d6'];
+      R(x, pc[1], 0, 14, 16, 18);
+      R(x, pc[0], 0, 8, 16, 24);
+      R(x, pc[0], 0, 2, 4, 8); R(x, pc[0], 6, 2, 4, 8); R(x, pc[0], 12, 2, 4, 8);
+      R(x, pc[2], 0, 2, 4, 1); R(x, pc[2], 6, 2, 4, 1); R(x, pc[2], 12, 2, 4, 1);
+      R(x, pc[2], 0, 8, 16, 1);
+      for (var my = 12; my < 32; my += 5) for (var mx = 0; mx < 16; mx += 8) R(x, 'rgba(0,0,0,.18)', mx + ((my / 5 | 0) % 2 ? 4 : 0), my, 1, 5), R(x, 'rgba(0,0,0,.14)', 0, my, 16, 1);
+      R(x, 'rgba(0,0,0,.22)', 0, 29, 16, 3);
+      if (v === 1) { R(x, '#0d0a1f', 6, 16, 4, 7); R(x, '#0d0a1f', 7, 14, 2, 2); }
+    } else if (tipo === 'torreM') {
+      c = lienzo(32, 48);
+      x = g(c);
+      var tc = { villa: ['#c9c4da', '#a9a3c1', '#e0dcee'], ciudad: ['#c9c3b3', '#a8a290', '#e2ddcf'], torre: ['#9ba6d4', '#7f8bbb', '#b9c3e8'], fortaleza: ['#454a82', '#323665', '#5f65a8'], cueva: ['#776e84', '#5f566c', '#938a9f'] }[bioma] || ['#bdb8cd', '#9a94ad', '#d8d3e6'];
+      var techoC = { villa: '#c0392b', ciudad: '#2b6cb0', torre: '#7a4ec2', fortaleza: '#19e6ff', cueva: '#6b4a8a' }[bioma] || '#c0392b';
+      x.globalAlpha = 0.25; disco(x, '#000', 16, 45, 14, 3); x.globalAlpha = 1;
+      R(x, tc[0], 5, 18, 22, 28);
+      R(x, tc[1], 20, 18, 7, 28);
+      R(x, tc[2], 5, 18, 3, 28);
+      for (var ty = 22; ty < 46; ty += 5) R(x, 'rgba(0,0,0,.16)', 5, ty, 22, 1);
+      R(x, '#0d0a1f', 14, 26, 4, 8); R(x, '#0d0a1f', 15, 24, 2, 2);
+      R(x, tc[1], 3, 16, 26, 3); R(x, tc[2], 3, 16, 26, 1);
+      for (var tt = 0; tt < 12; tt++) R(x, tt % 3 === 0 ? tono(techoC, 0.8) : techoC, 6 + tt * 0 + Math.floor(tt / 2), 6 + tt, 20 - Math.floor(tt / 2) * 2, 1);
+      R(x, tono(techoC, 1.25), 6, 6, 20, 1);
+      R(x, '#5c3519', 15, 0, 1, 7);
+      R(x, '#ff6b6b', 16, 0, 5, 3);
     } else if (tipo === 'fuente') {
       c = lienzo(32, 32);
       x = g(c);

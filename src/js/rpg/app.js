@@ -180,7 +180,8 @@
 
   /* ---------- Grimorio (repaso de lecciones) ---------- */
   function abrirGrimorio() {
-    cerrarDialogo(); Retos.panel.abrir();
+    cerrarDialogo(); abrirApuntes(); return;
+    Retos.panel.abrir();
     function lista() {
       var est = Retos.panel.estructura('📖 Grimorio: repaso de lecciones', null);
       var S = Estado.get();
@@ -255,18 +256,15 @@
   }
 
 
-  /* ---------- Apuntes (repaso libre desde el título) ---------- */
+  /* ---------- Apuntes (visor tipo web) ---------- */
   function abrirApuntes(unidad) {
-    Retos.panel.abrir(); unidad = unidad || 1;
-    var est = Retos.panel.estructura('📚 Apuntes para repasar', null);
-    var p = el('div', 'pestanas');
-    for (var u = 1; u <= 8; u++) (function (u) {
-      var b = el('button', u === unidad ? 'sel' : ''); b.textContent = u + '. ' + Mundos.REGIONES[u].tema;
-      b.onclick = function () { abrirApuntes(u); }; p.appendChild(b);
-    })(u);
-    est.cuerpo.appendChild(p);
-    nivelesDe(unidad).forEach(function (n) { est.cuerpo.appendChild(el('div', 'apunte', '<h4>' + esc(n.titulo) + '</h4><small>' + esc(n.apartado) + '</small>' + n.teoria + '<div class="mision"><b class="t">Ejemplo de ejercicio</b>' + n.objetivo + '</div>')); });
-    est.pie.appendChild(boton('Volver', 'oro', function () { Retos.cerrar(); Motor.bloquear(!enJuego); }));
+    Motor.bloquear(true);
+    Apuntes.alCerrar(function () { Motor.bloquear(!enJuego || dialogoAbierto); });
+    Apuntes.alPracticar(function (id) {
+      var n = NIVELES.filter(function (x) { return x.id === id; })[0];
+      Retos.mision(n, { nombre: 'Maestra Main' }, function () { Motor.bloquear(true); hud(); Apuntes.refrescar(); });
+    });
+    Apuntes.abrir(unidad || 1);
   }
 
   /* ---------- Prácticas guiadas (todo abierto, sin combates) ---------- */

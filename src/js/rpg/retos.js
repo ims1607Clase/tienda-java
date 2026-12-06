@@ -146,27 +146,59 @@
   }
   var RENDER = { predecir: miniPredecir, huecos: miniHuecos, ordenar: miniOrdenar, arreglar: miniArreglar };
 
+  /* Elige una variante que el jugador aún no haya visto (si ya las vio todas, empieza otra vuelta) */
+  function elegir(nivel, tipo, lista) {
+    var S = Estado.get(); S.vistos = S.vistos || {};
+    var base = nivel.id + '|' + tipo + '|';
+    var libres = lista.map(function (d, i) { return i; }).filter(function (i) { return !S.vistos[base + i]; });
+    if (!libres.length) { lista.forEach(function (d, i) { delete S.vistos[base + i]; }); libres = lista.map(function (d, i) { return i; }); }
+    var i = libres[Math.floor(Math.random() * libres.length)];
+    return { datos: lista[i], clave: base + i };
+  }
   function opcionesMini(nivel) {
     var g = RETOS_GEN[nivel.id] || {}, o = [];
-    ['predecir', 'huecos', 'ordenar'].forEach(function (t) { if (g[t]) o.push({ tipo: t, datos: g[t], nivel: nivel }); });
-    if (g.arreglar) {
-      var variantes = [];
-      if (g.arreglar.logico) variantes.push({ logico: g.arreglar.logico });
-      if (g.arreglar.sintaxis) variantes.push({ sintaxis: g.arreglar.sintaxis });
-      if (variantes.length) o.push({ tipo: 'arreglar', datos: mezclar(variantes)[0], nivel: nivel });
-    }
+    ['predecir', 'huecos', 'ordenar'].forEach(function (t) {
+      if (g[t] && g[t].length) { var e = elegir(nivel, t, g[t]); o.push({ tipo: t, datos: e.datos, clave: e.clave, nivel: nivel }); }
+    });
+    if (g.arreglar && g.arreglar.length) { var e = elegir(nivel, 'arreglar', g.arreglar); o.push({ tipo: 'arreglar', datos: e.datos, clave: e.clave, nivel: nivel }); }
     return o;
+  }
+
+  /* Explicación que se enseña después de responder */
+  function explicarMini(mini) {
+    var d = mini.datos, h = '';
+    if (mini.tipo === 'predecir' && d.explica && d.explica.length) {
+      h = '<b>Así lo ejecuta el ordenador, paso a paso:</b><ol>' + d.explica.map(function (p) {
+        return '<li>' + (p.l ? '<code>' + esc(p.c) + '</code>' : '…') + (p.v ? ' → <b>' + esc(p.v) + '</b>' : '') + (p.o ? ' · muestra <code>' + esc(p.o) + '</code>' : '') + '</li>';
+      }).join('') + '</ol>Solución: <code>' + esc(d.opciones[d.correcta].replace(/\n/g, ' ↵ ')) + '</code>';
+    } else if (mini.tipo === 'huecos' && d.tokens) {
+      h = '<b>Cómo queda completo:</b> ' + d.tokens.map(function (t) { return '<code>' + esc(t) + '</code>'; }).join(', ') + '.<br>Cada hueco es una pieza que Java necesita en ese sitio: léelo línea a línea y piensa qué falta para que tenga sentido y compile.';
+    } else if (mini.tipo === 'ordenar') {
+      h = '<b>Orden correcto:</b><div class="codigo" style="margin-top:6px">' + d.correcto.map(function (u, k) { return '<div class="l"><i>' + (k + 1) + '</i><span>' + esc(u.trim()) + '</span></div>'; }).join('') + '</div>Las instrucciones se ejecutan de arriba abajo: una variable tiene que declararse antes de usarse y la salida depende del orden.';
+    } else if (mini.tipo === 'arreglar') {
+      if (d.logico) h = '<b>El fallo estaba en la línea ' + d.logico.linea + ':</b> se había cambiado <code>' + esc(d.logico.original) + '</code> por <code>' + esc(d.logico.cambiado) + '</code>. Con la entrada dada, el programa daba <code>' + esc(d.logico.obtenida) + '</code> en vez de <code>' + esc(d.logico.esperada) + '</code>.<br>Truco: compara lo que sale con lo que debería salir y repasa la línea que calcula ese valor.';
+      else {
+        var T = { punto: 'Faltaba el <code>;</code> al final de la instrucción: cada instrucción en Java acaba en punto y coma.', nombre: 'El método estaba mal escrito (<code>printn</code> en vez de <code>println</code>): Java distingue cada letra.', parentesis: 'Faltaba cerrar un paréntesis <code>)</code>: cada <code>(</code> necesita su pareja.' };
+        h = '<b>El fallo estaba en la línea ' + (d.sintaxis.lineaOrigen || d.sintaxis.linea) + ':</b> ' + (T[d.sintaxis.tipo] || '') + '<br>El compilador te da la línea y una pista; si no ves el fallo, mira también la línea anterior.';
+      }
+    }
+    return h;
   }
 
   /* Pone un mini reto en el cuerpo del panel. cb(ok) cuando acierta; 'unico' = un solo intento (jefes). */
   function montarMini(est, mini, opts, cb) {
     est.cuerpo.innerHTML = ''; est.pie.innerHTML = '';
     var cont = el('div'); est.cuerpo.appendChild(cont);
-    var cerrado = false;
+    var cerrado = false, expl = explicarMini(mini);
+    if (mini.clave) { var SS = Estado.get(); SS.vistos = SS.vistos || {}; SS.vistos[mini.clave] = 1; Estado.guardar(); }
+    function verExpl(forzar) {
+      if (!expl || $('.explicacion', est.cuerpo)) return;
+      var e = el('div', 'explicacion mision', '<b class="t">📖 Explicación</b>' + expl); est.cuerpo.appendChild(e); e.scrollIntoView && e.scrollIntoView({ block: 'nearest' });
+    }
     function res(ok, mostrar, txt) {
       if (cerrado) return;
       if (ok) {
-        cerrado = true; Audio2.sfx('ok'); mensaje(est.pie, '¡Correcto!', 'ok');
+        cerrado = true; Audio2.sfx('ok'); mensaje(est.pie, '¡Correcto!', 'ok'); verExpl();
         if (!opts.sinRegistro) Estado.registrar(mini.nivel.id, (opts.fallos || 0) === 0);
         $('.btn.oro', cont) && ($('.btn.oro', cont).disabled = true);
         est.pie.appendChild(boton('Siguiente ▶', 'ok', function () { cb(true, opts.fallos); }));
@@ -174,10 +206,10 @@
         Audio2.sfx('mal'); opts.fallos = (opts.fallos || 0) + 1;
         if (opts.fallos === 1 && !opts.sinRegistro) Estado.registrar(mini.nivel.id, false);
         if (opts.unico) {
-          cerrado = true; if (mostrar) mostrar();
+          cerrado = true; if (mostrar) mostrar(); verExpl();
           mensaje(est.pie, (txt || 'Fallaste.') + ' Esa era la respuesta correcta.', 'mal');
           est.pie.appendChild(boton('Siguiente ▶', '', function () { cb(false, opts.fallos); }));
-        } else mensaje(est.pie, txt || 'Casi. Inténtalo otra vez.', 'mal');
+        } else { mensaje(est.pie, (txt || 'Casi. Inténtalo otra vez.') + (opts.fallos >= 2 ? ' (Te enseño la explicación.)' : ''), 'mal'); if (opts.fallos >= 2) verExpl(); }
       }
     }
     RENDER[mini.tipo](cont, mini.datos, mini.nivel, res);

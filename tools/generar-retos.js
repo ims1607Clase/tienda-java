@@ -119,14 +119,42 @@ function correr(src, entrada) {
   return r.out.trim();
 }
 
+
+/* Cómo lo ejecuta el ordenador, paso a paso (para explicar después de responder) */
+function traza(sol, entrada) {
+  var t = Evaluador.trazar(sol, entrada), lineas = sol.split('\n'), res = [];
+  for (var k = 0; k < t.pasos.length && res.length < 16; k++) {
+    var p = t.pasos[k], q = t.pasos[k + 1];
+    var cambios = [];
+    if (q) q.vars.forEach(function (v) {
+      var a = p.vars.filter(function (x) { return x.n === v.n; })[0];
+      if (!a || a.v !== v.v) cambios.push(v.n + ' = ' + v.v);
+    });
+    var sale = (q ? q.out : t.salida).slice(p.out.length);
+    var cod = (lineas[p.line - 1] || '').trim();
+    if (!cambios.length && !sale && /^(for|while|if|else|switch|do)\b|^\}/.test(cod)) continue;
+    res.push({ l: p.line, c: cod, v: cambios.join(', '), o: sale.replace(/\n$/, '') });
+  }
+  if (t.pasos.length > 16) res.push({ l: 0, c: '…', v: '', o: '' });
+  return res;
+}
+/* Una versión ligeramente distinta de la solución (cambia un número u operador) que siga funcionando */
+function mutantes(n, sol, entrada, cuantos, r) {
+  var res = [], vistos = {}, cands = barajar(candidatosMutacion(sol).filter(function (c) { return /^\d+$/.test(c.a) || /^(<=|>=|<|>|\+|-|\*|%|&&|\|\|)$/.test(c.a); }), r);
+  for (var i = 0; i < cands.length && res.length < cuantos; i++) {
+    var codigo = aplicar(sol, cands[i]), o = correr(codigo, entrada);
+    if (o === null || !o || o.split('\n').length > 8 || o === correr(sol, entrada) || vistos[o]) continue;
+    vistos[o] = 1; res.push(codigo);
+  }
+  return res;
+}
+
 /* ---- tipo: predecir ---- */
-function crearPredecir(n) {
-  var sol = n.solucion,
-    caso = n.casos[0];
+function crearPredecir(n, sol, caso, extra) {
   if (sol.split('\n').length > 42) return null;
   var buena = correr(sol, caso.entrada);
   if (buena === null || !buena || buena.split('\n').length > 8) return null;
-  var r = rng(hash(n.id) + 1);
+  var r = rng(hash(n.id) + 1 + extra * 101);
   var malas = {};
   var cands = barajar(candidatosMutacion(sol), r);
   for (var i = 0; i < cands.length && Object.keys(malas).length < 3; i++) {
@@ -149,7 +177,7 @@ function crearPredecir(n) {
   }
   if (lista.length < 3) return null;
   var opciones = barajar([buena].concat(lista.slice(0, 3)), r);
-  return { codigo: sol, entrada: caso.entrada || '', opciones: opciones, correcta: opciones.indexOf(buena) };
+  return { codigo: sol, entrada: caso.entrada || '', opciones: opciones, correcta: opciones.indexOf(buena), explica: traza(sol, caso.entrada || '') };
 }
 
 /* ---- tipo: huecos ---- */
@@ -158,10 +186,9 @@ var POOLS = {
   kw: ['for', 'while', 'if', 'else', 'return', 'break', 'continue', 'static', 'void', 'new', 'int', 'double', 'boolean', 'String', 'class'],
   met: ['println', 'print', 'equals', 'length', 'add', 'get', 'size', 'nextInt', 'nextLine', 'charAt', 'substring', 'toUpperCase', 'contains', 'put']
 };
-function crearHuecos(n) {
-  var sol = n.solucion;
+function crearHuecos(n, sol, extra, usados) {
   if (sol.split('\n').length > 38) return null;
-  var r = rng(hash(n.id) + 2);
+  var r = rng(hash(n.id) + 2 + extra * 211);
   var cands = [];
   zonasCodigo(sol).forEach(function (z) {
     var tr = sol.slice(z[0], z[1]);
@@ -199,6 +226,9 @@ function crearHuecos(n) {
   elegidos.sort(function (a, b) {
     return a.ini - b.ini;
   });
+  var firma = elegidos.map(function (c) { return c.ini; }).join(',');
+  if (usados && usados[firma]) return null;
+  if (usados) usados[firma] = 1;
   var partes = [],
     huecos = [],
     pos = 0;
@@ -220,12 +250,12 @@ function crearHuecos(n) {
     huecos.push({ opciones: ops, correcta: ops.indexOf(c.t), linea: c.linea });
   });
   partes.push(sol.slice(pos));
-  return { partes: partes, huecos: huecos };
+  return { partes: partes, huecos: huecos, tokens: elegidos.map(function (c) { return c.t; }) };
 }
 
 /* ---- tipo: ordenar ---- */
-function crearOrdenar(n) {
-  var lines = n.solucion.split('\n');
+function crearOrdenar(n, sol, extra) {
+  var lines = sol.split('\n');
   var iMain = -1;
   for (var i = 0; i < lines.length; i++) if (/public static void main\s*\(/.test(lines[i])) iMain = i;
   if (iMain < 0) return null;
@@ -261,7 +291,7 @@ function crearOrdenar(n) {
   while (fijas < unidades.length && /new Scanner|nextInt|nextLine|nextDouble/.test(unidades[fijas]) && /Scanner teclado/.test(unidades[fijas])) fijas++;
   var movibles = unidades.slice(fijas);
   if (movibles.length < 3) return null;
-  var r = rng(hash(n.id) + 3);
+  var r = rng(hash(n.id) + 3 + extra * 307);
   var mezcla = movibles.slice(),
     t = 0;
   do {
@@ -275,68 +305,79 @@ function crearOrdenar(n) {
 }
 
 /* ---- tipo: arreglar ---- */
+/* devuelve una lista de variantes: { logico:{...} } o { sintaxis:{...} } */
 function crearArreglar(n) {
-  var sol = n.solucion,
-    r = rng(hash(n.id) + 4);
-  var res = {};
-  /* error de lógica */
-  var cands = barajar(candidatosMutacion(sol), r);
-  for (var i = 0; i < cands.length; i++) {
-    var c = cands[i],
-      malo = aplicar(sol, c);
+  var sol = n.solucion, r = rng(hash(n.id) + 4), res = [];
+  /* errores de lógica (hasta 2, en sitios distintos) */
+  var cands = barajar(candidatosMutacion(sol), r), usados = {}, nl = 0;
+  for (var i = 0; i < cands.length && nl < 2; i++) {
+    var c = cands[i], malo = aplicar(sol, c), lin = lineaDe(sol, c.ini);
+    if (usados[lin]) continue;
     var ev = Evaluador.evaluar(n, malo);
     if (!ev.ok && !ev.compile && ev.esperada !== undefined) {
-      res.logico = { codigo: malo, linea: lineaDe(sol, c.ini), original: c.a, cambiado: c.b, esperada: ev.esperada, obtenida: ev.obtenida, caso: ev.caso };
-      break;
+      usados[lin] = 1; nl++;
+      res.push({ logico: { codigo: malo, linea: lin, original: c.a, cambiado: c.b, esperada: ev.esperada, obtenida: ev.obtenida, caso: ev.caso } });
     }
   }
-  /* error de sintaxis: falta un punto y coma */
+  /* errores de sintaxis: falta ;  /  nombre de método mal escrito  /  falta un paréntesis  /  falta una llave */
+  var ls0 = sol.split('\n'), sint = [];
   var puntos = [];
-  sol.split('\n').forEach(function (ln, idx) {
-    if (/;\s*$/.test(ln) && !/^\s*for\s*\(/.test(ln) && !esLineaTecnica(ln)) puntos.push(idx);
+  ls0.forEach(function (ln, idx) { if (/;\s*$/.test(ln) && !/^\s*for\s*\(/.test(ln) && !esLineaTecnica(ln)) puntos.push(idx); });
+  barajar(puntos, r).slice(0, 3).forEach(function (idx) {
+    var ls = ls0.slice(); ls[idx] = ls[idx].replace(/;\s*$/, ''); sint.push({ codigo: ls.join('\n'), linea: idx + 1, tipo: 'punto' });
   });
-  puntos = barajar(puntos, r);
-  for (var k = 0; k < puntos.length; k++) {
-    var ls = sol.split('\n');
-    ls[puntos[k]] = ls[puntos[k]].replace(/;\s*$/, '');
-    var malo2 = ls.join('\n');
-    var ev2 = Evaluador.evaluar(n, malo2);
-    if (!ev2.ok && ev2.compile) {
-      res.sintaxis = { codigo: malo2, linea: puntos[k] + 1, error: ev2.mensaje };
-      break;
-    }
-  }
-  return res.logico || res.sintaxis ? res : null;
+  var pr = []; ls0.forEach(function (ln, idx) { if (/System\.out\.println\(/.test(ln)) pr.push(idx); });
+  barajar(pr, r).slice(0, 1).forEach(function (idx) {
+    var ls = ls0.slice(); ls[idx] = ls[idx].replace('println', 'printn'); sint.push({ codigo: ls.join('\n'), linea: idx + 1, tipo: 'nombre' });
+  });
+  var par = []; ls0.forEach(function (ln, idx) { if (/\)\s*;\s*$/.test(ln) && !esLineaTecnica(ln) && !/^\s*for/.test(ln)) par.push(idx); });
+  barajar(par, r).slice(0, 1).forEach(function (idx) {
+    var ls = ls0.slice(); ls[idx] = ls[idx].replace(/\)\s*;\s*$/, ';'); sint.push({ codigo: ls.join('\n'), linea: idx + 1, tipo: 'parentesis' });
+  });
+  var tipos = {}, ns = 0;
+  barajar(sint, r).forEach(function (v) {
+    if (ns >= 2 || tipos[v.tipo]) return;
+    var ev2 = Evaluador.evaluar(n, v.codigo);
+    if (!ev2.ok && ev2.compile) { tipos[v.tipo] = 1; ns++; res.push({ sintaxis: { codigo: v.codigo, linea: ev2.compile.line || v.linea, error: ev2.mensaje, tipo: v.tipo, lineaOrigen: v.linea } }); }
+  });
+  /* intercalar lógica y sintaxis para que no salgan siempre en el mismo orden */
+  return res.length ? res : null;
 }
 
 var salida = {},
-  cuenta = { predecir: 0, huecos: 0, ordenar: 0, arreglar: 0, logico: 0, sintaxis: 0 };
+  cuenta = { predecir: 0, huecos: 0, ordenar: 0, arreglar: 0 };
 NIVELES.forEach(function (n) {
-  var o = {};
-  var p = crearPredecir(n);
-  if (p) {
-    o.predecir = p;
-    cuenta.predecir++;
+  var o = {}, r = rng(hash(n.id) + 99);
+  /* predecir: la solución con cada caso + versiones ligeramente distintas del programa */
+  var pre = [], casos = n.casos.slice(0, 3);
+  casos.forEach(function (c, k) {
+    var p = crearPredecir(n, n.solucion, c, k);
+    if (p && !pre.some(function (q) { return q.opciones[q.correcta] === p.opciones[p.correcta] && q.codigo === p.codigo; })) pre.push(p);
+  });
+  mutantes(n, n.solucion, n.casos[0].entrada, 3, r).forEach(function (cod, k) {
+    var p = crearPredecir(n, cod, n.casos[0], 10 + k);
+    if (p) pre.push(p);
+  });
+  if (pre.length) { o.predecir = pre.slice(0, 4); cuenta.predecir += o.predecir.length; }
+  /* huecos: distintos huecos cada vez */
+  var hue = [], usados = {};
+  for (var k = 0; k < 8 && hue.length < 3; k++) {
+    var h = crearHuecos(n, n.solucion, k, usados);
+    if (h) hue.push(h);
   }
-  var h = crearHuecos(n);
-  if (h) {
-    o.huecos = h;
-    cuenta.huecos++;
-  }
-  var d = crearOrdenar(n);
-  if (d) {
-    o.ordenar = d;
-    cuenta.ordenar++;
-  }
+  if (hue.length) { o.huecos = hue; cuenta.huecos += hue.length; }
+  /* ordenar: la solución y versiones modificadas del programa */
+  var ord = [], d = crearOrdenar(n, n.solucion, 0);
+  if (d) ord.push(d);
+  mutantes(n, n.solucion, n.casos[0].entrada, 2, r).forEach(function (cod, k) {
+    var d2 = crearOrdenar(n, cod, 5 + k);
+    if (d2) ord.push(d2);
+  });
+  if (ord.length) { o.ordenar = ord.slice(0, 3); cuenta.ordenar += o.ordenar.length; }
   var a = crearArreglar(n);
-  if (a) {
-    o.arreglar = a;
-    cuenta.arreglar++;
-    if (a.logico) cuenta.logico++;
-    if (a.sintaxis) cuenta.sintaxis++;
-  }
+  if (a) { o.arreglar = a; cuenta.arreglar += a.length; }
   salida[n.id] = o;
-  console.log(n.id + '  ' + ['predecir', 'huecos', 'ordenar', 'arreglar'].map(function (k) { return o[k] ? k[0].toUpperCase() : '·'; }).join(''));
+  console.log(n.id + '  P' + (o.predecir || []).length + ' H' + (o.huecos || []).length + ' O' + (o.ordenar || []).length + ' A' + (o.arreglar || []).length);
 });
 fs.writeFileSync(
   path.join(base, 'rpg', 'retos-generados.js'),

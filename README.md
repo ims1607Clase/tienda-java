@@ -47,3 +47,13 @@ En GitHub: pestaña **Actions → Crear instalador de Windows → Run workflow**
 - `node test/java-real.js [prefijo]`: compara el intérprete con `javac`/`java` reales (necesita JDK).
 - `node tools/generar-retos.js`: regenera `src/js/rpg/retos-generados.js` (ejercicios de predecir, huecos, ordenar y arreglar generados a partir de las soluciones y comprobados con el intérprete).
 - Estructura: `src/js/interprete-java.js` (intérprete), `src/js/niveles/` (niveles), `src/js/rpg/` (sprites, mapas, motor, retos, interfaz). Guía para escribir niveles en `docs/GUIA-NIVELES.md`.
+
+## Actualizaciones automáticas
+
+Cada vez que se sube un cambio a `main`, GitHub Actions crea el instalador y lo publica como una versión nueva en **Releases** (1.0.N).
+El juego instalado busca versiones nuevas al arrancar (y cada media hora), las descarga solo y pregunta si reiniciar; si dices «Más tarde», se instala al cerrar.
+Para los compañeros: el instalador está en la pestaña **Releases** (la última versión). Solo hay que instalarlo una vez.
+
+## Apuntes
+
+Los apuntes están en `docs/apuntes/unidad-XX.md`. Tras editarlos: `node tools/generar-apuntes.js` (los mete en el juego).

@@ -1,15 +1,15 @@
-# Crea el INSTALADOR para Windows (Java-Quest-Instalador.exe) en los servidores de GitHub.
+# Crea el INSTALADOR para Windows y lo PUBLICA como versión nueva en "Releases".
+# Los juegos ya instalados detectan esa versión solos y se actualizan (nadie tiene que descargar nada más).
 #
-# Cómo usarlo:
-#   1. En GitHub: pestaña "Actions" -> "Crear instalador de Windows" -> "Run workflow".
-#   2. Cuando termine (unos 3-5 minutos), entra en la ejecución y descarga el archivo desde "Artifacts".
-#   3. Para dárselo a los compañeros: crea un "Release" en GitHub y sube ahí el instalador,
-#      o sube una etiqueta (tag) que empiece por "v" (por ejemplo v1.0) y se publica solo.
+# Se ejecuta SOLO cada vez que se sube un cambio del juego a la rama main.
+# También se puede lanzar a mano: pestaña "Actions" -> "Crear instalador de Windows" -> "Run workflow".
+# El instalador para compartir con los compañeros está en la pestaña "Releases" (la última versión).
 name: Crear instalador de Windows
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['src/**', 'main.js', 'package.json', 'build/**', '.github/workflows/crear-exe.yml']
 permissions:
   contents: write
 jobs:
@@ -22,12 +22,13 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run verificar
-      - run: npm run dist
+      - name: Poner número de versión (1.0.N)
+        run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version
+      - name: Crear y publicar la versión
+        run: npm run publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-artifact@v4
         with:
           name: Java-Quest-Instalador
           path: dist/Java-Quest-Instalador.exe
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/v')
-        with:
-          files: dist/Java-Quest-Instalador.exe

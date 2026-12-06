@@ -42,8 +42,8 @@
     if (celdaBloq(Math.floor(x - hx), Math.floor(y - 0.2)) || celdaBloq(Math.floor(x + hx), Math.floor(y - 0.2)) || celdaBloq(Math.floor(x - hx), Math.floor(y + 0.1)) || celdaBloq(Math.floor(x + hx), Math.floor(y + 0.1))) return false;
     for (var i = 0; i < M.npcs.length; i++) {
       var n = M.npcs[i],
-        dx = x - (n.x + 0.5),
-        dy = y - (n.y + 0.7);
+        dx = x - ((n.px === undefined ? n.x : n.px) + 0.5),
+        dy = y - ((n.py === undefined ? n.y : n.py) + 0.7);
       if (dx * dx + dy * dy < 0.5) return false;
     }
     if (M.jefe && !M.jefe.vencido) {
@@ -94,8 +94,8 @@
       cam.x = tx;
       cam.y = ty;
     } else {
-      cam.x += (tx - cam.x) * 0.14;
-      cam.y += (ty - cam.y) * 0.14;
+      cam.x = tx;
+      cam.y = ty;
     }
   }
 
@@ -128,10 +128,12 @@
         ny = heroe.y + (my / l) * v;
       if (libre(nx, heroe.y)) heroe.x = nx;
       if (libre(heroe.x, ny)) heroe.y = ny;
-      if (Math.abs(mx) > Math.abs(my) || (mx && !my)) heroe.dir = mx < 0 ? 'izq' : 'der';
-      else heroe.dir = my < 0 ? 'arriba' : 'abajo';
+      var dh = mx < 0 ? 'izq' : 'der', dv = my < 0 ? 'arriba' : 'abajo';
+      if (!my) heroe.dir = dh;
+      else if (!mx) heroe.dir = dv;
+      else if (heroe.dir !== dh && heroe.dir !== dv) heroe.dir = dv; /* en diagonal se mantiene la dirección que ya llevaba */
       var antes = Math.floor(heroe.t * 8);
-      heroe.t += dt;
+      heroe.t += dt * (teclas.Shift ? 1.4 : 1);
       if (Math.floor(heroe.t * 8) !== antes && Math.floor(heroe.t * 8) % 2 === 0) {
         Audio2.sfx('paso');
         if (Math.random() < 0.6) parts.push({ x: heroe.x * T, y: heroe.y * T, vx: (Math.random() - 0.5) * 8, vy: -Math.random() * 6, v: 0.4, c: 'rgba(255,255,255,.45)', r: 1 });
@@ -140,14 +142,38 @@
     heroe.x = Math.max(0.5, Math.min(M.w - 0.5, heroe.x));
     heroe.y = Math.max(0.6, Math.min(M.h - 0.3, heroe.y));
 
+    /* los personajes se pasean cerca de su sitio (se paran si les hablas o hay un panel abierto) */
+    M.npcs.forEach(function (n) {
+      if (n.px === undefined) { n.px = n.x; n.py = n.y; n.espera = 1 + Math.random() * 3; n.paso = 0; }
+      var dh = Math.hypot(heroe.x - (n.px + 0.5), heroe.y - (n.py + 0.7));
+      if (bloqueado || dh < 2.2) { n.anda = false; return; }
+      if (n.meta) {
+        var ddx = n.meta.x - n.px, ddy = n.meta.y - n.py, dd = Math.hypot(ddx, ddy);
+        if (dd < 0.08) { n.meta = null; n.anda = false; n.espera = 1.5 + Math.random() * 4; return; }
+        var vv = 0.9 * dt, nx2 = n.px + ddx / dd * vv, ny2 = n.py + ddy / dd * vv;
+        var bx2 = celdaBloq(Math.floor(nx2 + 0.5), Math.floor(n.py + 0.7)), by2 = celdaBloq(Math.floor(n.px + 0.5), Math.floor(ny2 + 0.7));
+        var cerH = Math.hypot(heroe.x - (nx2 + 0.5), heroe.y - (ny2 + 0.7)) < 0.9;
+        if (cerH || (bx2 && by2) || celdaBloq(Math.floor(nx2 + 0.5), Math.floor(ny2 + 0.7))) { n.meta = null; n.anda = false; n.espera = 1; return; }
+        n.px = nx2; n.py = ny2; n.anda = true; n.paso += dt;
+        n.mira = Math.abs(ddx) > Math.abs(ddy) ? (ddx < 0 ? 'izq' : 'der') : ddy < 0 ? 'arriba' : 'abajo';
+      } else {
+        n.anda = false; n.espera -= dt;
+        if (n.espera <= 0) {
+          var ax = n.x + Math.round((Math.random() * 2 - 1) * 2), ay = n.y + Math.round((Math.random() * 2 - 1) * 1.5);
+          if (!celdaBloq(ax, ay) && !celdaBloq(ax, ay + 1) && (ax !== Math.floor(heroe.x) || ay !== Math.floor(heroe.y))) n.meta = { x: ax, y: ay };
+          else n.espera = 1;
+        }
+      }
+    });
+
     /* qué tengo cerca */
     cerca = null;
     var mejor = 1.7;
     M.npcs.forEach(function (n) {
-      var dx = heroe.x - (n.x + 0.5),
-        dy = heroe.y - (n.y + 0.7),
+      var dx = heroe.x - ((n.px === undefined ? n.x : n.px) + 0.5),
+        dy = heroe.y - ((n.py === undefined ? n.y : n.py) + 0.7),
         d2 = Math.sqrt(dx * dx + dy * dy);
-      n.mira = d2 < 3.2 ? (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'der' : 'izq') : dy > 0 ? 'abajo' : 'arriba') : 'abajo';
+      if (!n.anda) n.mira = d2 < 3.2 ? (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'der' : 'izq') : dy > 0 ? 'abajo' : 'arriba') : 'abajo';
       if (d2 < mejor) {
         mejor = d2;
         cerca = { tipo: 'npc', ref: n };
@@ -209,8 +235,8 @@
     if (!M) return;
     cx.setTransform(S, 0, 0, S, 0, 0);
     cx.imageSmoothingEnabled = false;
-    var ox = Math.round(cam.x),
-      oy = Math.round(cam.y);
+    var ox = Math.round(cam.x * S) / S,
+      oy = Math.round(cam.y * S) / S;
     cx.translate(-ox, -oy);
     cx.drawImage(cap[Math.floor(reloj * 2) % 2], 0, 0);
 
@@ -233,7 +259,7 @@
       lista.push({ y: (p.y + 2) * T, p: p, k: 'portal' });
     });
     M.npcs.forEach(function (n) {
-      lista.push({ y: (n.y + 0.7) * T, n: n, k: 'npc' });
+      lista.push({ y: ((n.py === undefined ? n.y : n.py) + 0.7) * T, n: n, k: 'npc' });
     });
     if (M.jefe) lista.push({ y: (M.jefe.y + 0.8) * T, j: M.jefe, k: 'jefe' });
     lista.push({ y: heroe.y * T, k: 'heroe' });
@@ -267,10 +293,12 @@
         var n = e.n,
           hoja = Sprites.personaje(n.aspecto),
           fila = { abajo: 0, izq: 1, der: 2, arriba: 3 }[n.mira || 'abajo'],
-          bob = Math.sin(reloj * 2 + n.x) > 0.7 ? 1 : 0;
-        dibujarSprite(hoja, 0, fila * 32, 16, 32, n.x * T + 0.5 * T - 8, (n.y + 0.7) * T - 29 - bob);
+          bob = !n.anda && Math.sin(reloj * 2 + n.x) > 0.7 ? 1 : 0,
+          nxp = n.px === undefined ? n.x : n.px, nyp = n.py === undefined ? n.y : n.py,
+          nfr = n.anda ? [0, 1, 0, 3][Math.floor(n.paso * 6) % 4] : 0;
+        dibujarSprite(hoja, nfr * 16, fila * 32, 16, 32, nxp * T + 0.5 * T - 8, (nyp + 0.7) * T - 29 - bob);
         var m = n.tipo === 'quest' ? estadoNPC(n) : n.tipo === 'guia' ? 'nueva' : null;
-        if (m) cx.drawImage(Sprites.marca(m), Math.round(n.x * T + T / 2 - 6), Math.round((n.y + 0.7) * T - 38 - Math.abs(Math.sin(reloj * 3)) * 2));
+        if (m) cx.drawImage(Sprites.marca(m), Math.round(nxp * T + T / 2 - 6), Math.round((nyp + 0.7) * T - 38 - Math.abs(Math.sin(reloj * 3)) * 2));
       } else if (e.k === 'jefe') {
         var jf = e.j.region.jefe,
           spj = Sprites.jefe({ color: jf.color, ojos: jf.ojos, ojoColor: jf.ojoColor, cuernos: jf.cuernos, alas: jf.alas, circuitos: jf.circuitos });
@@ -278,7 +306,7 @@
       } else {
         var fila2 = { abajo: 0, izq: 1, der: 2, arriba: 3 }[heroe.dir],
           fr = heroe.anda ? [0, 1, 0, 3][Math.floor(heroe.t * 8) % 4] : 0;
-        if (heroe.hoja) dibujarSprite(heroe.hoja, fr * 16, fila2 * 32, 16, 32, heroe.x * T - 8, heroe.y * T - 29);
+        if (heroe.hoja) cx.drawImage(heroe.hoja, fr * 16, fila2 * 32, 16, 32, Math.round((heroe.x * T - 8) * S) / S, Math.round((heroe.y * T - 29) * S) / S, 16, 32);
       }
     });
 
@@ -302,7 +330,7 @@
       M.portales.forEach(function (p) {
         var r = Mundos.REGIONES[p.region],
           sx = (p.x * T + 16 - ox) * S,
-          sy = (p.y * T - 8 - oy) * S;
+          sy = (p.y * T + 46 - oy) * S;
         var ab = portalAbierto(p),
           txt = p.region + '. ' + r.nombre;
         cx.fillStyle = 'rgba(10,8,24,.7)';
@@ -332,7 +360,7 @@
   }
 
   function bucle(t) {
-    var dt = Math.min(0.05, (t - ultimo) / 1000 || 0);
+    var dt = Math.min(0.033, (t - ultimo) / 1000 || 0);
     ultimo = t;
     actualizar(dt);
     dibujar();
