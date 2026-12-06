@@ -41,6 +41,18 @@
     $('#hud-region').textContent = id === 0 ? 'Villa Main' : id + '. ' + r.nombre;
   }
 
+  /* ---------- Discord (solo en la app de escritorio) ---------- */
+  function presenciaDiscord() {
+    if (!window.actualizador || !window.actualizador.presencia) return;
+    var S = Estado.get();
+    if (S.ajustes.discord === false) return window.actualizador.presencia(null);
+    var n = Estado.nivelXP(S.xp).nivel;
+    if (!enJuego) return window.actualizador.presencia({ detalle: 'Jugando a Reino del Código', estado: 'En el menú principal' });
+    var reg = regionActual === 0 ? 'Villa Main' : Mundos.REGIONES[regionActual].nombre;
+    window.actualizador.presencia({ detalle: 'Explorando: ' + reg, estado: 'Nivel ' + n + ' · ' + Estado.contarHechos() + '/63 misiones' });
+  }
+  setInterval(presenciaDiscord, 15000); setTimeout(presenciaDiscord, 3000);
+
   /* ---------- Diálogos ---------- */
   var tipeo = null;
   function retrato(aspecto) {
@@ -335,6 +347,10 @@
         seccion('Pantalla');
         var fs = boton('🖥 Pantalla completa (F11)', '', function () { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} });
         cont.appendChild(fs);
+        if (window.actualizador && window.actualizador.presencia) {
+          seccion('Discord');
+          interruptor('🎮 Mostrar «Jugando a Reino del Código» en Discord', 'discord', function () { presenciaDiscord(); });
+        }
         seccion('Controles');
         cont.appendChild(el('div', 'tarjeta', '<b>Moverse:</b> flechas o WASD · <b>Correr:</b> Shift · <b>Hablar / entrar:</b> E, Espacio o Enter · <b>Menú:</b> Esc<br><b>Mando:</b> palanca o cruceta para moverse, A para hablar, X para correr, Start para el menú.<br><b>Editor de código:</b> escribe <code>sout</code>, <code>for</code>, <code>if</code>, <code>while</code>, <code>main</code> o <code>sc</code> y pulsa Tab.'));
       } else if (actual === 'partida') {

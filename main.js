@@ -5,6 +5,7 @@
    ============================================================ */
 const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const path = require('path');
+const discord = require('./discord');
 
 let ventana = null;
 
@@ -26,6 +27,7 @@ function crearVentana() {
   ventana.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 
+ipcMain.on('presencia', (_e, p) => { try { discord.presencia(p && typeof p === 'object' ? { detalle: String(p.detalle || '').slice(0, 100), estado: String(p.estado || '').slice(0, 100) } : null); } catch (e) {} });
 ipcMain.on('version', (e) => { e.returnValue = app.getVersion(); });
 function avisar(datos) { if (ventana && !ventana.isDestroyed()) ventana.webContents.send('actualizacion', datos); }
 
@@ -47,4 +49,5 @@ function buscarActualizaciones() {
 }
 
 app.whenReady().then(() => { crearVentana(); setTimeout(buscarActualizaciones, 4000); });
+app.on('before-quit', () => discord.cerrar());
 app.on('window-all-closed', () => app.quit());

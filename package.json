@@ -20,6 +20,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "discord.js",
+      "discord.json",
       "src/**/*",
       "build/icon.png"
     ],
@@ -45,6 +47,7 @@
     ]
   },
   "dependencies": {
+    "discord-rpc": "^4.0.1",
     "electron-updater": "^6.3.9"
   }
 }
