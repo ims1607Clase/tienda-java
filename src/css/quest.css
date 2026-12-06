@@ -198,3 +198,9 @@ h2 { font-size: 30px; margin: 4px 0 30px; color: #e5deff; letter-spacing: 3px; }
 .ed-j textarea.ed-ta { width: 100%; height: 100%; min-height: 0; resize: none; background: transparent; color: transparent; caret-color: #fff; outline: none; border: 0; border-radius: 0; user-select: text; }
 .ed-j textarea.ed-ta::selection { background: rgba(120,100,255,.45); }
 .ed-hl .h-c { color: #7f8bb3; font-style: italic; } .ed-hl .h-s { color: #a5e075; } .ed-hl .h-k { color: #ff7eb6; font-weight: 600; } .ed-hl .h-n { color: #ffd43b; } .ed-hl .h-t { color: #74c0fc; } .ed-hl .h-m { color: #d0bfff; } .ed-hl .h-a { color: #ffa94d; }
+
+/* aviso de actualización (mensaje de un personaje, abajo a la derecha) */
+#aviso-actu { position: fixed; right: 18px; bottom: 18px; width: 320px; z-index: 90; background: #1b1738; border: 3px solid #ffd43b; border-radius: 14px; padding: 12px 14px; box-shadow: 0 10px 40px #000a; transform: translateY(160%); transition: transform .35s ease; color: #fff; }
+#aviso-actu.visible { transform: none; }
+#aviso-actu .actu-cab { display: flex; align-items: center; gap: 8px; color: #ffd43b; margin-bottom: 6px; } #aviso-actu canvas { width: 40px; height: 40px; image-rendering: pixelated; background: #2c2650; border-radius: 8px; }
+#aviso-actu .actu-txt { font-size: 15px; line-height: 1.45; } #aviso-actu .actu-bt { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }

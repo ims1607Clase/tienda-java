@@ -3,7 +3,7 @@
    Abre src/index.html. Solo al abrir el juego (una vez, para no cargar GitHub) busca una versión nueva en GitHub (Releases), la descarga en
    segundo plano y la instala sola al cerrar el juego (o ahora, si el jugador quiere).
    ============================================================ */
-const { app, BrowserWindow, Menu, dialog } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const path = require('path');
 
 let ventana = null;
@@ -17,7 +17,7 @@ function crearVentana() {
     title: 'Reino del Código',
     icon: path.join(__dirname, 'build', 'icon.png'),
     backgroundColor: '#0c0818',
-    webPreferences: { contextIsolation: true, nodeIntegration: false }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.js') }
   });
   Menu.setApplicationMenu(null); /* sin barra de menús */
   ventana.webContents.on('before-input-event', (ev, input) => {
@@ -26,25 +26,23 @@ function crearVentana() {
   ventana.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 
+function avisar(datos) { if (ventana && !ventana.isDestroyed()) ventana.webContents.send('actualizacion', datos); }
+
+/* Busca al abrir el juego y luego cada hora (una petición ligera a GitHub). Los avisos salen dentro del juego. */
 function buscarActualizaciones() {
   if (!app.isPackaged) return; /* solo en el juego instalado */
   let autoUpdater;
   try { autoUpdater = require('electron-updater').autoUpdater; } catch (e) { return; }
   autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true; /* si no reinicia ahora, se instala al cerrar */
-  autoUpdater.on('error', () => {}); /* sin internet o sin versión nueva: no molestar */
-  autoUpdater.on('update-downloaded', (info) => {
-    dialog.showMessageBox(ventana, {
-      type: 'info',
-      title: 'Reino del Código',
-      message: 'Hay una versión nueva (' + info.version + ')',
-      detail: 'Ya está descargada. Se instalará sola al cerrar el juego, o puedes reiniciar ahora para jugarla ya.',
-      buttons: ['Reiniciar y actualizar', 'Más tarde'],
-      defaultId: 0,
-      cancelId: 1
-    }).then((r) => { if (r.response === 0) autoUpdater.quitAndInstall(); });
-  });
-  autoUpdater.checkForUpdates().catch(() => {});
+  autoUpdater.autoInstallOnAppQuit = true; /* si no actualiza ahora, se instala al cerrar */
+  autoUpdater.on('error', () => {}); /* sin internet: no molestar */
+  autoUpdater.on('update-available', (info) => avisar({ estado: 'bajando', version: info.version }));
+  autoUpdater.on('update-downloaded', (info) => avisar({ estado: 'lista', version: info.version }));
+  ipcMain.on('actualizacion-instalar', () => autoUpdater.quitAndInstall());
+  const buscar = () => autoUpdater.checkForUpdates().catch(() => {});
+  ipcMain.on('actualizacion-buscar', buscar);
+  buscar();
+  setInterval(buscar, 60 * 60 * 1000);
 }
 
 app.whenReady().then(() => { crearVentana(); setTimeout(buscarActualizaciones, 4000); });

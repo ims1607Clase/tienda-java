@@ -19,6 +19,7 @@
     "productName": "Reino del Código",
     "files": [
       "main.js",
+      "preload.js",
       "src/**/*",
       "build/icon.png"
     ],

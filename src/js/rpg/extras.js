@@ -124,5 +124,29 @@
     est.pie.appendChild(boton('¡A jugar!', 'oro', function () { Retos.cerrar(); Motor.bloquear(false); }));
   }
 
-  root.Extras = { init: function (c) { cfg = c; }, tienda: tienda, clasificacion: clasificacion, exportar: exportar, importar: importar, novedades: novedades, tengoSombrero: tengoSombrero, miTarjeta: miTarjeta };
+  /* ---------- aviso de actualización: mensaje de un personaje, abajo a la derecha ---------- */
+  function avisoActualizacion(d) {
+    var caja = document.getElementById('aviso-actu');
+    if (!caja) { caja = el('div'); caja.id = 'aviso-actu'; document.body.appendChild(caja); }
+    var lista = d.estado === 'lista';
+    caja.innerHTML = '';
+    var cv = el('canvas'); cv.width = 16; cv.height = 16; var c2 = cv.getContext('2d'); c2.imageSmoothingEnabled = false;
+    try { c2.drawImage(Sprites.personaje({ piel: '#ffd7ad', pelo: '#e8e8f0', ropa: '#7048e8', sombrero: 'mago', sombreroColor: '#5a3ec8', baston: true, peinado: 'largo' }), 0, 8, 16, 16, 0, 0, 16, 16); } catch (e) {}
+    var cab = el('div', 'actu-cab'); cab.appendChild(cv); cab.appendChild(el('b', '', 'Maestra Main'));
+    var cuerpo = el('div', 'actu-txt', lista
+      ? '¡Aprendiz! Ha llegado una <b>versión nueva</b> del reino (' + esc(d.version || '') + '). Ya la tengo preparada: ¿actualizamos ahora?'
+      : 'Psst… hay una versión nueva del reino (' + esc(d.version || '') + '). La estoy descargando; te aviso cuando esté lista.');
+    caja.appendChild(cab); caja.appendChild(cuerpo);
+    var bt = el('div', 'actu-bt');
+    if (lista) {
+      var si = el('button', 'btn ok', 'Actualizar ahora'); si.onclick = function () { Estado.guardar(); window.actualizador.instalar(); };
+      var no = el('button', 'btn', 'Luego'); no.onclick = function () { caja.classList.remove('visible'); };
+      bt.appendChild(si); bt.appendChild(no);
+    } else { var ok = el('button', 'btn', 'Vale'); ok.onclick = function () { caja.classList.remove('visible'); }; bt.appendChild(ok); }
+    caja.appendChild(bt);
+    caja.classList.add('visible'); Audio2.sfx('hablar');
+  }
+  if (window.actualizador) window.actualizador.alRecibir(avisoActualizacion);
+
+  root.Extras = { probarAviso: avisoActualizacion, init: function (c) { cfg = c; }, tienda: tienda, clasificacion: clasificacion, exportar: exportar, importar: importar, novedades: novedades, tengoSombrero: tengoSombrero, miTarjeta: miTarjeta };
 })(window);

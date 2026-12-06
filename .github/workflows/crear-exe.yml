@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['src/**', 'main.js', 'package.json', 'build/**', '.github/workflows/crear-exe.yml']
+    paths: ['src/**', 'main.js', 'preload.js', 'package.json', 'build/**', '.github/workflows/crear-exe.yml']
 permissions:
   contents: write
 jobs:
