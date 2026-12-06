@@ -436,7 +436,7 @@
     Motor.ponerAspecto(Estado.get().aspecto);
     Extras.init({ hud: hud });
     Entreno.init({ salir: function () { Motor.bloquear(!enJuego || dialogoAbierto); mostrarTituloRacha(); }, hud: hud });
-    var vt = document.createElement('div'); vt.id = 'titulo-version'; vt.textContent = 'v' + Extras.version(); $('#titulo').appendChild(vt);
+    var vt = document.createElement('div'); vt.id = 'titulo-version'; vt.textContent = (/^\d/.test(String(Extras.version())) ? 'v' : '') + Extras.version(); $('#titulo').appendChild(vt);
     mostrarTitulo();
     document.addEventListener('click', function () { Audio2.init(); }, { once: true });
   }

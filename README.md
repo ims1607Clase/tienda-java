@@ -1,25 +1,60 @@
-# ⚔ Java Quest: El Reino del Código
+<div align="center">
 
-Aventura RPG de escritorio (Windows) para **aprender Java y mejorar la lógica de programación**, siguiendo los apuntes de
-Programación de 1º DAM (<https://apuntesdamdaw.vercel.app/libros/programacion-1-dam-1-daw/>) y usando solo lo que se da en clase.
+# ⚔️ Reino del Código
 
-Exploras Villa Main y 8 regiones (una por unidad del curso). En cada región los aldeanos te piden ayuda; cada misión tiene tres pasos:
+### Aprende Java jugando: una aventura RPG para Windows
 
-1. **Lección** con la teoría (con los términos del profe).
-2. **Práctica rápida**: predecir qué imprime un programa, rellenar huecos, ordenar líneas o arreglar un error.
-3. **Reto de código**: escribes Java de verdad y un intérprete propio lo ejecuta y lo comprueba.
+[![Descargar para Windows](https://img.shields.io/badge/⬇_Descargar_para_Windows-ffd43b?style=for-the-badge&labelColor=5a3ec8)](https://github.com/ims1607Clase/tienda-java/releases/latest/download/Java-Quest-Instalador.exe)
+[![Última versión](https://img.shields.io/github/v/release/ims1607Clase/tienda-java?style=for-the-badge&label=versión&color=51cf66)](https://github.com/ims1607Clase/tienda-java/releases/latest)
+[![Descargas](https://img.shields.io/github/downloads/ims1607Clase/tienda-java/total?style=for-the-badge&color=4263eb)](https://github.com/ims1607Clase/tienda-java/releases)
 
-Al final de cada región hay un **jefe (un Bug)**: preguntas rápidas (cada fallo cuesta un corazón) y un último reto de código.
-Ganas XP, monedas, estrellas y logros; el **Grimorio** de la biblioteca guarda las lecciones para repasar; el sastre cambia tu aspecto.
+<img src="docs/img/titulo.png" alt="Pantalla de inicio de Reino del Código" width="720">
 
-## Menú de inicio
+</div>
 
-- **📚 Apuntes para repasar:** toda la teoría por unidad, abierta desde el principio.
-- **🧭 Prácticas guiadas:** lección → ejercicios → código con pistas, de cualquier tema.
-- **🧠 Entrenamiento:** misión diaria con racha, repaso espaciado (vuelve lo que fallas), modo examen (10 preguntas, 15 min, nota), retos de lógica sin código, depurador paso a paso y panel de progreso.
-- Los errores de compilación y las excepciones llevan una explicación en lenguaje sencillo.
+---
 
-## Regiones
+## 🎮 ¿Qué es?
+
+Un juego pensado para **practicar Programación (Java) de 1º DAM/DAW**, siguiendo los apuntes del curso
+y usando solo lo que se da en clase. Exploras **Villa Main** y **8 regiones** (una por unidad). Los aldeanos te piden ayuda y cada misión tiene tres pasos:
+
+| 1️⃣ Lección | 2️⃣ Práctica rápida | 3️⃣ Reto de código |
+|---|---|---|
+| La teoría, con los términos del profe. | Predecir qué imprime, rellenar huecos, ordenar líneas o arreglar errores. | Escribes Java de verdad y un intérprete propio lo ejecuta y lo comprueba. |
+
+Al final de cada región te espera un **jefe (un Bug)**. Ganas XP, monedas, estrellas y logros, compras en el mercader y personalizas tu personaje.
+
+<div align="center">
+<img src="docs/img/valle.png" alt="Valle del Hola Mundo" width="49%">
+<img src="docs/img/bosque.png" alt="Bosque de las Decisiones" width="49%">
+</div>
+
+## ⬇️ Instalación (1 minuto)
+
+1. Pulsa el botón amarillo de arriba, o ve a **[Releases](https://github.com/ims1607Clase/tienda-java/releases/latest)** y baja `Java-Quest-Instalador.exe` de *Assets*.
+2. Ábrelo e instálalo. Se crea un acceso directo en el escritorio.
+3. **Se actualiza solo**: cuando haya versión nueva, la Maestra Main te avisará dentro del juego.
+
+> **¿Windows dice "Windows protegió su PC"?** Es normal: el instalador no está firmado con un certificado de pago.
+> Pulsa **Más información → Ejecutar de todas formas**. Solo hace falta la primera vez.
+> El código es abierto y se compila automáticamente en GitHub Actions: puedes revisarlo aquí mismo.
+
+## ✨ Qué incluye
+
+- 📚 **Apuntes** de las 8 unidades, con buscador y código coloreado.
+- 🧠 **Entrenamiento:** misión diaria con racha, repaso de lo que fallas, modo examen, retos de lógica y depurador paso a paso.
+- 🧩 **Ejercicios que cambian:** muchas variantes que no se repiten hasta verlas todas, con explicación tras cada respuesta.
+- ⌨️ **Editor de código** con colores, números de línea y atajos (escribe `sout`, `fori`, `if`… y pulsa Tab).
+- 🏅 **Clasificación** entre compañeros con tarjetas selladas (no se pueden editar) y copia de seguridad de la partida.
+- 🎵 **Ajustes** de volumen, música a elegir, velocidad del texto y pantalla completa.
+- 🎮 Teclado o mando · 💾 guardado automático · 🔔 avisos de actualización.
+
+<div align="center">
+<img src="docs/img/pausa.png" alt="Menú de pausa" width="60%">
+</div>
+
+## 🗺️ Regiones
 
 | # | Región | Unidad | Misiones |
 |---|---|---|---|
@@ -32,33 +67,23 @@ Ganas XP, monedas, estrellas y logros; el **Grimorio** de la biblioteca guarda l
 | 7 | Montañas de la Herencia | POO avanzada, excepciones, API | 6 |
 | 8 | Fortaleza de los Datos | JDBC | 5 |
 
-## Controles
+## 🕹️ Controles
 
-WASD o flechas para moverte (Shift corre) · **E** o Espacio para hablar · Esc para el menú.
+**WASD** o flechas para moverte (Shift corre) · **E** o Espacio para hablar · **Esc** para el menú · **F11** pantalla completa.
 
-## Instalador de Windows
+---
 
-En GitHub: pestaña **Actions → Crear instalador de Windows → Run workflow**. Al terminar (3-5 min), descarga
-`Java-Quest-Instalador.exe` desde *Artifacts*. También se puede probar con `INICIAR-JUEGO.bat` (necesita Node.js).
-
-## Para desarrolladores
+## 🛠️ Para desarrolladores
 
 - `npm run verificar`: comprueba que la solución de cada nivel lo supera y que el código inicial no.
 - `node test/java-real.js [prefijo]`: compara el intérprete con `javac`/`java` reales (necesita JDK).
 - `node tools/generar-retos.js`: regenera `src/js/rpg/retos-generados.js` (ejercicios de predecir, huecos, ordenar y arreglar generados a partir de las soluciones y comprobados con el intérprete).
 - Estructura: `src/js/interprete-java.js` (intérprete), `src/js/niveles/` (niveles), `src/js/rpg/` (sprites, mapas, motor, retos, interfaz). Guía para escribir niveles en `docs/GUIA-NIVELES.md`.
 
-## Actualizaciones automáticas
+### Actualizaciones automáticas
 
-Cada vez que se sube un cambio a `main`, GitHub Actions crea el instalador y lo publica como una versión nueva en **Releases** (1.0.N).
-El juego instalado busca versiones nuevas al abrirse y luego cada hora; si hay versión nueva, la Maestra Main te avisa dentro del juego, abajo a la derecha, las descarga solo y pregunta si reiniciar; si dices «Más tarde», se instala al cerrar.
-Para los compañeros: el instalador está en la pestaña **Releases** (la última versión). Solo hay que instalarlo una vez.
+Cada cambio en `main` hace que GitHub Actions cree el instalador y lo publique en **Releases** (1.0.N). El juego instalado busca versiones nuevas al abrirse y cada hora, y avisa dentro del juego.
 
-## Apuntes
+### Apuntes
 
-Los apuntes están en `docs/apuntes/unidad-XX.md`. Tras editarlos: `node tools/generar-apuntes.js` (los mete en el juego).
-
-## Extras
-
-Mercader (tienda), clasificación por tarjetas, exportar/importar partida (Ajustes), mando, F11 pantalla completa, novedades al actualizar y examen final.
-Editor de código: escribe `sout`, `fori`, `for`, `if`, `while`, `main` o `sc` y pulsa **Tab** para expandir.
+Están en `docs/apuntes/unidad-XX.md`. Tras editarlos: `node tools/generar-apuntes.js`.
