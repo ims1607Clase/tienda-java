@@ -294,3 +294,6 @@ body:not(.tactil) .tac-caja, body:not(.tactil) .tac-girar { display: none !impor
   .p-cabecera, .p-cab { padding-top: 6px; padding-bottom: 6px; }
 }
 @media (max-width: 820px) { .a-cuerpo { grid-template-columns: minmax(0, 1fr); } .a-toc, .a-indice { max-height: 28vh; overflow-y: auto; } }
+
+.p-salir { padding: 5px 14px; font-size: 14px; flex: none; }
+.p-salir.peligro { background: linear-gradient(#ff6b6b,#c92a2a); border-color: #ffa8a8; color: #fff; }

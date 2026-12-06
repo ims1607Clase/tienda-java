@@ -391,7 +391,7 @@
   $('#btn-menu').onclick = function () { if (enJuego && !dialogoAbierto && $('#panel').classList.contains('oculto')) pausa(!pausaAbierta); };
   Motor.on('escape', function () {
     if (!enJuego) return;
-    if (!$('#panel').classList.contains('oculto')) return;
+    if (!$('#panel').classList.contains('oculto')) return Retos.salirAtajo();
     if (dialogoAbierto) return cerrarDialogo();
     pausa(!pausaAbierta);
   });

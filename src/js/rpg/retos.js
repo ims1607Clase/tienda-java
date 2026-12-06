@@ -18,7 +18,8 @@
     caja.innerHTML = ''; panel.classList.remove('oculto');
     Motor.bloquear(true);
   }
-  function cerrar() { panel.classList.add('oculto'); caja.innerHTML = ''; }
+  var salirFn = null; /* si hay una misión o un combate en curso, permite salir a mitad */
+  function cerrar() { salirFn = null; panel.classList.add('oculto'); caja.innerHTML = ''; }
   function estructura(titulo, pasos, act) {
     caja.innerHTML = '';
     var cab = el('div', 'p-cab'), h = el('h3'); h.textContent = titulo; cab.appendChild(h);
@@ -26,6 +27,15 @@
       var p = el('div', 'paso');
       pasos.forEach(function (n, i) { p.appendChild(el('span', i === act ? 'act' : i < act ? 'ya' : '', (i < act ? '✓ ' : '') + n)); });
       cab.appendChild(p);
+    }
+    if (salirFn && !/^(¡Misión cumplida|¡Jefe derrotado|Has caído)/.test(titulo)) {
+      var x = el('button', 'btn p-salir', '✕ Salir'), armado = false, fnSalir = salirFn;
+      x.onclick = function () {
+        if (armado) { Audio2.sfx('clic'); return fnSalir(); }
+        armado = true; x.textContent = '¿Seguro? Pulsa otra vez'; x.classList.add('peligro');
+        setTimeout(function () { armado = false; x.textContent = '✕ Salir'; x.classList.remove('peligro'); }, 3500);
+      };
+      cab.appendChild(x);
     }
     var cuerpo = el('div', 'p-cuerpo'), pie = el('div', 'p-pie');
     caja.appendChild(cab); caja.appendChild(cuerpo); caja.appendChild(pie);
@@ -343,6 +353,7 @@
     var opts = { fallos: 0, pistas: 0 }, minis = mezclar(opcionesMini(nivel)).slice(0, 2), k = 0;
     var yaHecho = !!Estado.get().hechos[nivel.id];
     function cierre(hecho) { cerrar(); Motor.bloquear(false); onCerrar && onCerrar(hecho); }
+    salirFn = function () { cierre(false); };
     function leccion() {
       var est = estructura(nivel.apartado + ' · ' + nivel.titulo, PASOS, 0);
       var l = el('div', 'leccion');
@@ -384,6 +395,7 @@
     var SI = Estado.get(), conPocion = SI.inv && SI.inv.pocion > 0; if (conPocion) { SI.inv.pocion--; Estado.guardar(); }
     var GOLPES = 4, vida = GOLPES, MAXC = conPocion ? 4 : 3, corazones = MAXC, idx = 0, opts = { fallos: 0, pistas: 0 };
     function cierre(v) { cerrar(); Motor.bloquear(false); onCerrar && onCerrar(v); }
+    salirFn = function () { cierre(false); };
     function arena(est, texto) {
       var a = el('div', 'jefe-arena');
       var izq = el('div', 'lado'); var cj = el('canvas'); cj.width = 48; cj.height = 48; cj.getContext('2d').drawImage(Sprites.jefe({ color: jf.color, ojos: jf.ojos, ojoColor: jf.ojoColor, cuernos: jf.cuernos, alas: jf.alas, circuitos: jf.circuitos }), 0, 0);
@@ -434,5 +446,5 @@
     arena(est0, jf.frase);
   }
 
-  root.Retos = { montarMini: montarMini, opcionesMini: opcionesMini, mezclar: mezclar, estructura: estructura, boton: boton, mensaje: mensaje, mision: mision, jefe: jefe, cerrar: cerrar, panel: { abrir: abrir, cerrar: cerrar, estructura: estructura, boton: boton, el: el, esc: esc, icono: icono }, ponerHud: function (f) { hud = f; } };
+  root.Retos = { montarMini: montarMini, opcionesMini: opcionesMini, mezclar: mezclar, estructura: estructura, boton: boton, mensaje: mensaje, mision: mision, jefe: jefe, cerrar: cerrar, salirAtajo: function () { var b = caja && caja.querySelector('.p-salir'); if (b) b.click(); }, panel: { abrir: abrir, cerrar: cerrar, estructura: estructura, boton: boton, el: el, esc: esc, icono: icono }, ponerHud: function (f) { hud = f; } };
 })(window);
