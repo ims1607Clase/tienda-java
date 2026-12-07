@@ -58,14 +58,13 @@ footer a{color:var(--suave)}
 /* Navidad: solo del 1 de diciembre al 7 de enero (o con ?navidad=1) */
 .solo-nav,.nav-hero{display:none}
 body.navidad .solo-nav{display:block}
-body.navidad .hero{position:relative;overflow:hidden;isolation:isolate;padding:104px 20px 150px;background:#0e1330}
+body.navidad .hero{position:relative;overflow:hidden;isolation:isolate;padding:104px 20px 90px;background:#0e1330}
 body.navidad .hero::before{content:"";position:absolute;inset:-12px;z-index:-2;background:url(img/navidad-hero.jpg) center 35%/cover;filter:blur(5px) brightness(.5) saturate(1.1)}
 body.navidad .hero>.fondo-nav{display:block;position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 60% at 50% 38%,#0e133000 0%,#0e133099 70%),linear-gradient(180deg,#0e1330dd 0%,#0e133088 40%,#0e1330bb 80%,#0f0a24 100%)}
 body.navidad .hero .nav-hero{display:none}
 body.navidad h1{color:#fff;text-shadow:0 5px 0 #b3202a,0 12px 30px #000a}
 body.navidad .tag{color:#ffc9c9;margin-top:14px}
 body.navidad .sub{color:#f3eeff;text-shadow:0 2px 12px #000b}
-body.navidad .hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:92px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20360%2090%27%20preserveAspectRatio%3D%27none%27%3E%3Cg%20fill%3D%27%230f0a24%27%3E%3Cpath%20d%3D%27M0%2090V70l14-22%20-6%200%2014-22%20-6%200%2014-24%2014%2024%20-6%200%2014%2022%20-6%200%2014%2022V90z%27/%3E%3Cpath%20d%3D%27M80%2090V74l12-18%20-5%200%2012-20%20-5%200%2012-20%2012%2020%20-5%200%2012%2020%20-5%200%2012%2018V90z%27/%3E%3Cpath%20d%3D%27M170%2090V66l16-24%20-7%200%2016-26%20-7%200%2016-24%2016%2024%20-7%200%2016%2026%20-7%200%2016%2024V90z%27/%3E%3Cpath%20d%3D%27M262%2090V72l12-18%20-5%200%2012-20%20-5%200%2012-18%2012%2018%20-5%200%2012%2020%20-5%200%2012%2018V90z%27/%3E%3Cpath%20d%3D%27M320%2090V76l10-14%20-4%200%2010-16%2010%2016%20-4%200%2010%2014V90z%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23eaf3fb%27%3E%3Cpath%20d%3D%27M36%202l-8%2014%205%200%20-4%206%2014%200%20-4%20-6%205%200z%27/%3E%3Cpath%20d%3D%27M106%2014l-8%2014%205%200%20-3%206%2012%200%20-3%20-6%205%200z%27/%3E%3Cpath%20d%3D%27M202%200l-9%2016%206%200%20-5%208%2016%200%20-5%20-8%206%200z%27/%3E%3Cpath%20d%3D%27M286%2018l-8%2014%205%200%20-3%206%2012%200%20-3%20-6%205%200z%27/%3E%3Cpath%20d%3D%27M340%2030l-7%2012%205%200%20-3%205%2010%200%20-3%20-5%205%200z%27/%3E%3C/g%3E%3C/svg%3E") repeat-x bottom/360px 92px;pointer-events:none}
 body.navidad .hero img.logo{box-shadow:0 8px 30px #000a,0 0 0 6px #ffffff18}
 body.navidad .botones .btn{box-shadow:0 10px 26px #0008}
 body.navidad .stats span,body.navidad .mini{backdrop-filter:blur(4px)}
