@@ -169,6 +169,8 @@
     K.casa = function (x, y, v) {
       K.libre(x, y, x + 2, y + 2); K.suelo[K.idx(x, y)] = K.suelo[K.idx(x, y)] === 1 ? 0 : K.suelo[K.idx(x, y)];
       for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) { K.bloq[K.idx(x + i, y + j)] = 1; K.suelo[K.idx(x + i, y + j)] = 0; }
+      /* quita las flores y matojos que hubiera debajo de la casa y en su puerta */
+      K.deco = K.deco.filter(function (d) { return !(d.sinBloqueo && d.x >= x && d.x <= x + 2 && d.y >= y && d.y <= y + 3); });
       K.deco.push({ tipo: 'casa', x: x, y: y, v: v, ancho: 3, alto: 3 });
     };
     /* puesto de mercado 5x4: x,y = esquina superior izquierda; el vendedor está dentro (x+2, y+2) y se le habla desde delante del mostrador */
@@ -413,7 +415,7 @@
   function construirVilla() {
     var reg = REGIONES[0], W2 = 80, H2 = 60, K = kit(W2, H2), r = azar(77);
     /* poner un objeto solo en suelo libre (nunca sobre caminos) */
-    function libreT(x, y) { return K.ok(x, y) && (K.suelo[K.idx(x, y)] === 0 || K.suelo[K.idx(x, y)] === 5) && !K.obj[K.idx(x, y)]; }
+    function libreT(x, y) { return K.ok(x, y) && (K.suelo[K.idx(x, y)] === 0 || K.suelo[K.idx(x, y)] === 5) && !K.obj[K.idx(x, y)] && !K.bloq[K.idx(x, y)]; }
     function T(x, y, t, v) { if (libreT(x, y)) K.poner(x, y, t, v); }
     function flor(x, y, v) { if (libreT(x, y)) K.deco.push({ tipo: 'flores', x: x, y: y, v: v === undefined ? Math.floor(r() * 5) : v, sinBloqueo: true }); }
     function arbusto(x, y) { if (libreT(x, y)) K.arbusto(x, y); }
