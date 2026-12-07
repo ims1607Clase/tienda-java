@@ -169,6 +169,15 @@
       for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) { K.bloq[K.idx(x + i, y + j)] = 1; K.suelo[K.idx(x + i, y + j)] = 0; }
       K.deco.push({ tipo: 'casa', x: x, y: y, v: v, ancho: 3, alto: 3 });
     };
+    /* puesto de mercado 5x4: x,y = esquina superior izquierda; el vendedor está dentro (x+2, y+2) y se le habla desde delante del mostrador */
+    K.puesto = function (x, y, v, npc) {
+      K.libre(x, y, x + 4, y + 3);
+      for (var j = 0; j < 4; j++) for (var i = 0; i < 5; i++) { K.bloq[K.idx(x + i, y + j)] = 1; K.suelo[K.idx(x + i, y + j)] = 1; }
+      K.deco.push({ tipo: 'puesto', x: x, y: y, v: v, ancho: 5, alto: 3, sy: y + 2 });
+      K.deco.push({ tipo: 'mostrador', x: x, y: y + 3, v: v, ancho: 5, alto: 1, dy: -4 });
+      npc.x = x + 2; npc.y = y + 2; npc.alcance = 2.9; npc.acceso = { x: x + 2, y: y + 4 }; npc.dentro = true;
+      K.npcs.push(npc);
+    };
     /* torre centrada en la casilla (tx, ty) de una muralla: su base queda en esa fila */
     K.torre = function (tx, ty) {
       K.obj[K.idx(tx, ty)] = null; K.bloq[K.idx(tx, ty)] = 1;
@@ -373,15 +382,15 @@
     /* fuente */
     K.deco.push({ tipo: 'fuente', x: 23, y: 14, ancho: 2, alto: 2 });
     for (var fj = 0; fj < 2; fj++) for (var fi = 0; fi < 2; fi++) K.bloq[K.idx(23 + fi, 14 + fj)] = 1;
-    /* casas: sastrería (oeste) y archivo (este), con su puerta mirando a la calle */
-    K.casa(10, 12, 3); K.pav(10, 15, 12, 16); K.pav(11, 17, 12, 21);
-    K.casa(35, 12, 0); K.pav(35, 15, 37, 16); K.pav(36, 17, 37, 21);
-    K.npcs.push({ tipo: 'sastre', id: 'sastre', x: 11, y: 15, nombre: 'Sastre Rizos', oficio: 'sastre', aspecto: { piel: '#f1c27d', pelo: '#b5651d', ropa: '#d6336c', sombrero: 'gorra', peinado: 'corto' } });
-    K.npcs.push({ tipo: 'biblioteca', id: 'biblioteca', x: 36, y: 15, nombre: 'Archivero Tomo', oficio: 'bibliotecario', aspecto: { piel: '#ffe0bd', pelo: '#aaaaaa', ropa: '#2b6cb0', sombrero: 'ninguno', peinado: 'calvo', baston: false } });
+    /* calle de tiendas: cada vendedor está dentro de su puesto, detrás del mostrador */
+    K.pav(9, 15, 13, 16); K.pav(11, 17, 12, 21);
+    K.pav(34, 15, 38, 16); K.pav(36, 17, 37, 21);
+    K.puesto(9, 11, 1, { tipo: 'sastre', id: 'sastre', nombre: 'Sastre Rizos', oficio: 'sastre', aspecto: { piel: '#f1c27d', pelo: '#b5651d', ropa: '#d6336c', sombrero: 'gorra', peinado: 'corto' } });
+    K.puesto(34, 11, 2, { tipo: 'biblioteca', id: 'biblioteca', nombre: 'Archivero Tomo', oficio: 'bibliotecario', aspecto: { piel: '#ffe0bd', pelo: '#aaaaaa', ropa: '#2b6cb0', sombrero: 'ninguno', peinado: 'calvo', baston: false } });
     K.npcs.push({ tipo: 'guia', id: 'guia', x: 23, y: 19, nombre: 'Maestra Main', oficio: 'archimaga', aspecto: { piel: '#ffd7ad', pelo: '#e8e8f0', ropa: '#7048e8', sombrero: 'mago', sombreroColor: '#5a3ec8', baston: true, peinado: 'largo' } });
-    K.pav(15, 24, 19, 25); K.pav(28, 24, 32, 25);
-    K.npcs.push({ tipo: 'tienda', id: 'tienda', x: 17, y: 24, nombre: 'Mercader Cobre', oficio: 'mercader', aspecto: { piel: '#c68642', pelo: '#5a3a1a', ropa: '#2f9e44', sombrero: 'paja', peinado: 'corto' } });
-    K.npcs.push({ tipo: 'tablon', id: 'tablon', x: 30, y: 24, nombre: 'Heraldo Logro', oficio: 'cronista', aspecto: { piel: '#d9a066', pelo: '#1e1e1e', ropa: '#f08c00', sombrero: 'fiesta', peinado: 'corto' } });
+    K.pav(12, 27, 22, 28); K.pav(25, 27, 35, 28);
+    K.puesto(14, 23, 0, { tipo: 'tienda', id: 'tienda', nombre: 'Mercader Cobre', oficio: 'mercader', aspecto: { piel: '#c68642', pelo: '#5a3a1a', ropa: '#2f9e44', sombrero: 'paja', peinado: 'corto' } });
+    K.puesto(29, 23, 3, { tipo: 'tablon', id: 'tablon', nombre: 'Heraldo Logro', oficio: 'cronista', aspecto: { piel: '#d9a066', pelo: '#1e1e1e', ropa: '#f08c00', sombrero: 'fiesta', peinado: 'corto' } });
     /* farolas y jardines */
     [[21, 12], [26, 12], [21, 20], [26, 20], [21, 26], [26, 26], [8, 22], [40, 22]].forEach(function (p) { if (!K.bloq[K.idx(p[0], p[1])]) K.poner(p[0], p[1], 'farola', 0); });
     for (var ay = Y0 + 7; ay < Y1; ay++) for (var ax = X0 + 2; ax < X1 - 1; ax++) {

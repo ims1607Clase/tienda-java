@@ -16,7 +16,7 @@ function revisar(M, nombre) {
     seen[y * M.w + x] = 1; q.push([x, y]);
   });
   function llega(x, y) { for (var j = -2; j <= 2; j++) for (var i = -2; i <= 2; i++) { var a = x + i, b = y + j; if (a >= 0 && b >= 0 && a < M.w && b < M.h && seen[b * M.w + a]) return true; } return false; }
-  M.npcs.forEach(function (n) { if (!llega(n.x, n.y)) { mal++; console.log(nombre, 'NPC inaccesible', n.id, n.x, n.y); } });
+  M.npcs.forEach(function (n) { if (!llega((n.acceso || n).x, (n.acceso || n).y)) { mal++; console.log(nombre, 'NPC inaccesible', n.id, n.x, n.y); } });
   if (M.jefe && !llega(M.jefe.x, M.jefe.y)) { mal++; console.log(nombre, 'jefe inaccesible'); }
   M.portales.forEach(function (p) { if (!llega(p.x + 1, p.y + 1)) { mal++; console.log(nombre, 'portal inaccesible', p.region || p.destino, p.x, p.y); } });
   var libres = 0; for (var i = 0; i < seen.length; i++) libres += seen[i]; console.log(nombre, 'casillas alcanzables:', libres);

@@ -39,8 +39,9 @@ function buscarActualizaciones() {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true; /* si no actualiza ahora, se instala al cerrar */
   autoUpdater.on('error', () => {}); /* sin internet: no molestar */
-  autoUpdater.on('update-available', (info) => avisar({ estado: 'bajando', version: info.version }));
-  autoUpdater.on('update-downloaded', (info) => avisar({ estado: 'lista', version: info.version }));
+  /* un solo aviso por versión (y solo cuando ya está lista), aunque se vuelva a comprobar cada hora */
+  let avisada = '';
+  autoUpdater.on('update-downloaded', (info) => { if (info.version === avisada) return; avisada = info.version; avisar({ estado: 'lista', version: info.version }); });
   ipcMain.on('actualizacion-instalar', () => autoUpdater.quitAndInstall());
   const buscar = () => autoUpdater.checkForUpdates().catch(() => {});
   ipcMain.on('actualizacion-buscar', buscar);

@@ -6,7 +6,7 @@
   'use strict';
   var P = Retos.panel, el = P.el, esc = P.esc, boton = P.boton;
   var cfg = { hud: function () {}, cerrar: function () {} };
-  var VERSION_NOVEDADES = '4';
+  var VERSION_NOVEDADES = '5';
   var NOVEDADES = [
     '📚 Apuntes con aspecto de web: índice, buscador, código coloreado y botones para practicar.',
     '🧩 Más variantes de ejercicios (no se repiten hasta verlas todas) y explicación después de cada respuesta.',
@@ -16,7 +16,10 @@
     '🔔 Avisos de actualización dentro del juego (¡si lees esto, funciona!).',
     '🏆 Clasificación con tarjetas de compañeros, copia de seguridad de la partida, mando y pantalla completa (F11).',
     '🛡 Clasificación renovada con podio: las tarjetas y las copias de seguridad llevan sello y no se pueden editar.',
-    '📋 Menú de pausa nuevo con tu perfil y accesos en cuadrícula.'
+    '📋 Menú de pausa nuevo con tu perfil y accesos en cuadrícula.',
+    '🏪 Villa Main tiene calle de tiendas: los vendedores te saludan desde su puesto antes de abrir la tienda.',
+    '⌨ Los diálogos se pasan también con E, Espacio o Enter. Y puedes salir de una misión a mitad con «✕ Salir».',
+    '🎨 Menú principal rediseñado.'
   ];
   var TIENDA = [
     { id: 'pocion', ico: '🧪', nombre: 'Poción de vida', desc: 'Un corazón extra en tu próximo combate contra un jefe.', precio: 25, tipo: 'inv' },

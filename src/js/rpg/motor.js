@@ -193,20 +193,20 @@
 
     /* qué tengo cerca */
     cerca = null;
-    var mejor = 1.7;
+    var mejor = 3;
     M.npcs.forEach(function (n) {
       var dx = heroe.x - ((n.px === undefined ? n.x : n.px) + 0.5),
         dy = heroe.y - ((n.py === undefined ? n.y : n.py) + 0.7),
         d2 = Math.sqrt(dx * dx + dy * dy);
       if (!n.anda) n.mira = d2 < 3.2 ? (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'der' : 'izq') : dy > 0 ? 'abajo' : 'arriba') : 'abajo';
-      if (d2 < mejor) {
+      if (d2 < (n.alcance || 1.7) && d2 < mejor) {
         mejor = d2;
         cerca = { tipo: 'npc', ref: n };
       }
     });
     if (M.jefe && !M.jefe.vencido) {
       var jd = Math.sqrt(Math.pow(heroe.x - (M.jefe.x + 0.5), 2) + Math.pow(heroe.y - (M.jefe.y + 0.8), 2));
-      if (jd < 3.2 && jd < mejor + 1.2) cerca = { tipo: 'jefe', ref: M.jefe };
+      if (jd < 3.2 && jd < (cerca ? mejor + 1.2 : 2.9)) cerca = { tipo: 'jefe', ref: M.jefe };
     }
     M.portales.forEach(function (p) {
       var d3 = Math.sqrt(Math.pow(heroe.x - (p.x + 1), 2) + Math.pow(heroe.y - (p.y + 1.4), 2));
@@ -278,7 +278,7 @@
     M.deco.forEach(function (d) {
       var h = d.alto || 1;
       if (d.x > x1 + 4 || d.x + 4 < x0 || d.y > y1 + 4 || d.y + 4 < y0) return;
-      lista.push({ y: (d.y + h) * T - (d.tipo === 'arbusto' ? 0 : 1), d: d, k: 'deco' });
+      lista.push({ y: (d.sy !== undefined ? d.sy : d.y + h) * T - (d.tipo === 'arbusto' ? 0 : 1), d: d, k: 'deco' });
     });
     M.portales.forEach(function (p) {
       lista.push({ y: (p.y + 2) * T, p: p, k: 'portal' });
@@ -299,7 +299,7 @@
       } else if (e.k === 'deco') {
         var d = e.d,
           s2 = Sprites.objeto(M.bioma, d.tipo, d.v);
-        cx.drawImage(s2, d.x * T + (d.dx || 0), d.y * T);
+        cx.drawImage(s2, d.x * T + (d.dx || 0), d.y * T + (d.dy || 0));
       } else if (e.k === 'portal') {
         var p = e.p,
           ab = portalAbierto(p),
@@ -399,7 +399,7 @@
       if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
       teclas[e.key] = true;
       if (/^Arrow/.test(e.key) || e.key === ' ') e.preventDefault();
-      if ((e.key === 'e' || e.key === 'E' || e.key === ' ' || e.key === 'Enter') && !bloqueado && cerca && cb.interactuar) {
+      if ((e.key === 'e' || e.key === 'E' || e.key === ' ' || e.key === 'Enter') && !e.repeat && !bloqueado && cerca && cb.interactuar) {
         e.preventDefault();
         cb.interactuar(cerca);
       }

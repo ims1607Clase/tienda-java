@@ -77,7 +77,7 @@
         if (k >= s.length) { clearInterval(tipeo); botonesFin(); }
       }, { lento: 42, normal: 22, rapido: 9 }[Estado.get().ajustes.texto] || 22);
       function botonesFin() {
-        txt.textContent = s;
+        txt.textContent = s; dlgLista = Date.now(); cont.innerHTML = '';
         if (i < lineas.length - 1) cont.appendChild(boton('Siguiente ▶', '', function () { i++; linea(); }));
         else (botones || [{ txt: 'Cerrar', fn: cerrarDialogo }]).forEach(function (b) { cont.appendChild(boton(b.txt, b.cls || '', function () { b.fn(); })); });
       }
@@ -85,6 +85,18 @@
     }
     linea();
   }
+  /* E, Espacio o Enter: acaban de escribir la línea y pasan a la siguiente (o pulsan el botón principal) */
+  var dlgLista = 0;
+  window.addEventListener('keydown', function (e) {
+    if (!dialogoAbierto || !(e.key === 'e' || e.key === 'E' || e.key === ' ' || e.key === 'Enter')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.repeat) return;
+    var cont = $('#dlg-botones');
+    if (tipeo && !cont.children.length) return $('#dlg-texto').click(); /* acaba de escribir la línea */
+    if (Date.now() - dlgLista < 250) return; /* evita pasar sin leer */
+    var b = cont.querySelector('.btn.oro') || cont.querySelector('.btn');
+    if (b) b.click();
+  }, true);
   function cerrarDialogo() {
     clearInterval(tipeo); $('#dialogo').classList.add('oculto'); dialogoAbierto = false; Motor.bloquear(false);
   }
@@ -149,11 +161,36 @@
     var n = c.ref;
     if (n.tipo === 'quest') return hablarQuest(n);
     if (n.tipo === 'guia') return hablarGuia(n);
-    if (n.tipo === 'sastre') return abrirSastre();
-    if (n.tipo === 'biblioteca') return abrirGrimorio();
-    if (n.tipo === 'tablon') return abrirLogros();
-    if (n.tipo === 'tienda') return Extras.tienda();
+    if (n.tipo === 'sastre' || n.tipo === 'biblioteca' || n.tipo === 'tablon' || n.tipo === 'tienda') return hablarTienda(n);
   });
+  /* los vendedores saludan antes de abrir su tienda */
+  function hablarTienda(n) {
+    var S = Estado.get(), nom = S.nombre, nv = Estado.nivelXP(S.xp).nivel;
+    function azar(a) { return a[Math.floor(Math.random() * a.length)]; }
+    var d = {
+      tienda: {
+        lin: [azar(['¡Bienvenido a mi tienda, ' + nom + '! Tengo de todo un poco.', '¡Pasa, pasa, ' + nom + '! Hoy los precios están de lo más razonables.', 'Ah, un cliente con pinta de programador. ¡Acércate al mostrador!']),
+          'Pociones para aguantar a los jefes, pergaminos para pedir pistas… Tienes 🪙 ' + (S.monedas || 0) + ' monedas. ¿Qué te pongo?'],
+        ok: '🛒 Ver la tienda', no: 'Solo miraba', fn: function () { Extras.tienda(); }
+      },
+      sastre: {
+        lin: [azar(['¡Adelante, ' + nom + '! Soy Rizos, el mejor sastre del reino.', '¡Qué buen ojo! Entra, que acabo de planchar unas capas nuevas.']),
+          'Cambiar de aspecto es gratis: gorros, colores de ropa y pelo… Un buen look se nota hasta compilando.'],
+        ok: '👕 Cambiar de aspecto', no: 'Otro día', fn: abrirSastre
+      },
+      biblioteca: {
+        lin: [azar(['Shhh… bienvenido al archivo, ' + nom + '.', 'Ah, ' + nom + '. Justo estaba ordenando los apuntes.']),
+          'Aquí guardo la teoría de las ocho unidades. Puedes repasar lo que quieras, las veces que quieras.'],
+        ok: '📖 Abrir los apuntes', no: 'Luego', fn: abrirGrimorio
+      },
+      tablon: {
+        lin: [azar(['¡Oíd, oíd! Llega ' + nom + ', de nivel ' + nv + '.', '¡Salve, ' + nom + '! El Heraldo lleva la cuenta de tus hazañas.']),
+          'Llevas ' + Estado.contarHechos() + ' de ' + NIVELES.length + ' misiones y ' + Estado.contarJefes() + ' de 8 jefes derrotados. ¿Quieres ver tus logros?'],
+        ok: '🏆 Ver logros', no: 'Luego', fn: abrirLogros
+      }
+    }[n.tipo];
+    hablar(n, d.lin, [{ txt: d.ok, cls: 'oro', fn: function () { cerrarDialogo(); d.fn(); } }, { txt: d.no, fn: cerrarDialogo }]);
+  }
   function hablarQuest(n) {
     var m = marcaNPC(n);
     if (m === 'bloq') {
@@ -409,12 +446,21 @@
   });
 
   /* ---------- Título ---------- */
+  function pintaPerfilTitulo() {
+    var S = Estado.get(), p = $('#tit-perfil');
+    if (S.nuevo) { p.innerHTML = ''; return; }
+    var n = Estado.nivelXP(S.xp), pc = Math.min(100, Math.round(n.actual / n.siguiente * 100));
+    p.innerHTML = '<div class="pp-fila"><b>' + String(S.nombre).replace(/[<>&]/g, '') + '</b><span>Nivel ' + n.nivel + '</span></div><div class="pp-barra"><i style="width:' + pc + '%"></i></div>' +
+      '<small>📜 ' + Estado.contarHechos() + '/63 misiones · 👑 ' + Estado.contarJefes() + '/8 jefes · 🪙 ' + (S.monedas || 0) + '</small>';
+  }
   function mostrarTitulo() {
     enJuego = false; Motor.bloquear(true);
     $('#titulo').classList.remove('oculto'); $('#hud').classList.add('oculto'); $('#aviso-cerca').classList.add('oculto');
     var rc = Estado.racha(), dh = Estado.get().diaria === Estado.hoy();
     $('#titulo-racha').textContent = rc || !dh ? '🔥 Racha: ' + rc + (rc === 1 ? ' día' : ' días') + (dh ? ' · misión diaria hecha ✓' : ' · ¡tienes la misión diaria pendiente!') : '';
     $('#t-continuar').style.display = Estado.get().nuevo ? 'none' : '';
+    $('#t-nueva').classList.toggle('oro', !!Estado.get().nuevo);
+    pintaPerfilTitulo();
     var m = mapa(0); Motor.cargar(m); Audio2.musica('menu');
   }
   function empezar(nueva) {

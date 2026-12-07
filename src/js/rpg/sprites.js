@@ -258,6 +258,62 @@
       R(x, '#7c5126', 2, 4, 1, 10);
       R(x, '#7c5126', 13, 4, 1, 10);
       R(x, '#7c5126', 7, 4, 2, 10);
+    } else if (tipo === 'puesto') {
+      /* tienda de mercado 5x3 casillas: toldo, estantes y trastienda donde se pone el vendedor */
+      c = lienzo(80, 48);
+      x = g(c);
+      var col = [['#2f9e44', '#f1f3f5'], ['#d6336c', '#fff0f6'], ['#2b6cb0', '#e7f5ff'], ['#f08c00', '#fff3bf']][v % 4];
+      /* trastienda */
+      R(x, '#5b3a1e', 4, 17, 72, 31);
+      for (var pl = 0; pl < 72; pl += 6) R(x, 'rgba(0,0,0,.18)', 4 + pl, 17, 1, 31);
+      R(x, '#7b4a2a', 3, 16, 2, 32); R(x, '#7b4a2a', 75, 16, 2, 32);
+      R(x, '#a06a3c', 3, 16, 1, 32); R(x, '#a06a3c', 75, 16, 1, 32);
+      /* estantes */
+      R(x, '#a9743b', 6, 30, 68, 2); R(x, '#7c5126', 6, 32, 68, 1);
+      R(x, '#a9743b', 6, 40, 68, 2); R(x, '#7c5126', 6, 42, 68, 1);
+      var ra = azar(hash('puesto' + v));
+      for (var q = 0; q < 8; q++) {
+        var bx = 8 + q * 8 + (q > 3 ? 0 : 0), vv = Math.floor(ra() * 3);
+        if (v % 4 === 0) { /* pociones y pergaminos */
+          var cc = ['#ff6b6b', '#4dabf7', '#69db7c', '#da77f2'][(q + vv) % 4];
+          R(x, '#e9ecef', bx + 1, 22, 3, 2); R(x, cc, bx, 24, 5, 6); R(x, 'rgba(255,255,255,.5)', bx + 1, 25, 1, 3);
+          if (q % 2) { R(x, '#f1e3b8', bx, 34, 6, 5); R(x, '#d8c48a', bx, 34, 6, 1); R(x, '#d8c48a', bx, 38, 6, 1); R(x, '#c92a2a', bx + 2, 36, 2, 1); }
+          else { R(x, '#e9ecef', bx + 1, 35, 3, 2); R(x, ['#ffd43b', '#74c0fc'][vv % 2], bx, 37, 5, 3); }
+        } else if (v % 4 === 1) { /* ropa colgada y sombreros */
+          var rc = ['#e64980', '#7048e8', '#2f9e44', '#f59f00', '#1c7ed6'][(q + vv) % 5];
+          R(x, '#ced4da', bx, 21, 6, 1); R(x, rc, bx, 22, 6, 7); R(x, tono(rc, 0.75), bx, 22, 1, 7); R(x, tono(rc, 1.25), bx + 1, 22, 4, 1);
+          R(x, rc, bx - 1, 22, 1, 3); R(x, rc, bx + 6, 22, 1, 3);
+          R(x, ['#e8590c', '#5f3dc4', '#2b8a3e'][vv], bx + 1, 36, 5, 3); R(x, ['#e8590c', '#5f3dc4', '#2b8a3e'][vv], bx + 2, 33, 3, 3);
+        } else if (v % 4 === 2) { /* libros */
+          for (var lb = 0; lb < 2; lb++) { var lc = ['#c92a2a', '#1971c2', '#2f9e44', '#e8590c', '#7048e8', '#f08c00'][Math.floor(ra() * 6)]; R(x, lc, bx + lb * 3, 22 + lb, 3, 8 - lb); R(x, 'rgba(255,255,255,.35)', bx + lb * 3, 24 + lb, 3, 1); }
+          for (var lb2 = 0; lb2 < 2; lb2++) { var lc2 = ['#c92a2a', '#1971c2', '#2f9e44', '#e8590c', '#7048e8', '#f08c00'][Math.floor(ra() * 6)]; R(x, lc2, bx + lb2 * 3, 33 + lb2, 3, 7 - lb2); R(x, 'rgba(255,255,255,.35)', bx + lb2 * 3, 35 + lb2, 3, 1); }
+        } else { /* tablón de anuncios y trofeos */
+          if (q < 7) { R(x, '#f1e3b8', bx, 22 + (q % 3), 6, 7); R(x, '#3b2a14', bx + 1, 24 + (q % 3), 4, 1); R(x, '#3b2a14', bx + 1, 26 + (q % 3), 3, 1); P(x, '#e03131', bx + 2, 22 + (q % 3)); }
+          if (q % 3 === 0) { R(x, '#ffd43b', bx + 1, 34, 4, 3); R(x, '#f59f00', bx + 2, 37, 2, 2); R(x, '#f59f00', bx, 39, 6, 1); }
+        }
+      }
+      /* toldo a rayas con volante */
+      for (var k = 0; k < 5; k++) R(x, k % 2 ? col[1] : col[0], k * 16, 3, 16, 12);
+      R(x, tono(col[0], 0.7), 0, 1, 80, 2); R(x, tono(col[0], 1.25), 0, 3, 80, 1);
+      for (var k2 = 0; k2 < 10; k2++) { var cs = k2 % 2 ? col[1] : col[0]; R(x, cs, k2 * 8, 15, 8, 2); R(x, cs, k2 * 8 + 1, 17, 6, 1); R(x, tono(cs, 0.75), k2 * 8 + 1, 18, 6, 1); R(x, 'rgba(0,0,0,.25)', k2 * 8, 19, 8, 1); }
+      R(x, 'rgba(0,0,0,.18)', 0, 14, 80, 1);
+      /* cartel */
+      R(x, '#4a2f14', 28, 20, 24, 8); R(x, '#8a5a2e', 29, 21, 22, 6); R(x, '#4a2f14', 33, 18, 1, 2); R(x, '#4a2f14', 46, 18, 1, 2);
+      if (v % 4 === 0) { R(x, '#ff6b6b', 37, 23, 5, 3); R(x, '#e9ecef', 38, 21, 3, 2); R(x, '#4dabf7', 43, 23, 5, 3); R(x, '#e9ecef', 44, 21, 3, 2); }
+      else if (v % 4 === 1) { R(x, '#fff0f6', 35, 22, 4, 4); R(x, '#e64980', 36, 21, 2, 1); R(x, '#fff', 42, 21, 1, 5); R(x, '#fff', 45, 21, 1, 5); R(x, '#ffd43b', 43, 23, 2, 1); }
+      else if (v % 4 === 2) { R(x, '#c92a2a', 36, 22, 4, 4); R(x, '#f1f3f5', 37, 22, 2, 4); R(x, '#1971c2', 41, 22, 4, 4); R(x, '#f1f3f5', 42, 22, 2, 4); }
+      else { R(x, '#ffd43b', 38, 21, 6, 3); R(x, '#f59f00', 39, 24, 4, 2); R(x, '#ffd43b', 36, 22, 2, 2); R(x, '#ffd43b', 44, 22, 2, 2); }
+    } else if (tipo === 'mostrador') {
+      /* mostrador 5x1: encima, mercancía; el borde de arriba sobresale 4 px a la casilla de atrás */
+      c = lienzo(80, 20);
+      x = g(c);
+      R(x, '#c58a4d', 0, 4, 80, 4); R(x, '#e0a766', 0, 4, 80, 1); R(x, '#7c5126', 0, 8, 80, 1);
+      R(x, '#8a5a2e', 1, 9, 78, 9); for (var mp = 0; mp < 78; mp += 13) R(x, 'rgba(0,0,0,.2)', 1 + mp, 9, 1, 9);
+      R(x, '#6b4423', 0, 9, 2, 10); R(x, '#6b4423', 78, 9, 2, 10); R(x, 'rgba(0,0,0,.28)', 0, 18, 80, 2);
+      if (v % 4 === 0) { R(x, '#e9ecef', 8, 1, 3, 2); R(x, '#ff6b6b', 7, 2, 5, 3); R(x, '#ffd43b', 60, 3, 3, 1); R(x, '#f59f00', 61, 2, 3, 1); R(x, '#ffd43b', 64, 3, 3, 1); R(x, '#f1e3b8', 36, 2, 8, 2); R(x, '#c92a2a', 39, 2, 2, 2); }
+      else if (v % 4 === 1) { R(x, '#e64980', 10, 0, 10, 4); R(x, '#fff0f6', 12, 1, 6, 1); R(x, '#adb5bd', 60, 2, 8, 2); R(x, '#ffd43b', 66, 1, 2, 3); }
+      else if (v % 4 === 2) { R(x, '#1971c2', 8, 1, 10, 3); R(x, '#f1f3f5', 9, 2, 8, 1); R(x, '#c92a2a', 12, 0, 8, 1); R(x, '#f1e3b8', 58, 2, 8, 2); R(x, '#3b2a14', 60, 2, 4, 1); }
+      else { R(x, '#f1e3b8', 8, 1, 7, 3); R(x, '#3b2a14', 9, 2, 5, 1); R(x, '#ffd43b', 60, 0, 6, 3); R(x, '#f59f00', 62, 3, 2, 1); }
     } else if (tipo === 'arbusto') {
       c = lienzo(16, 16);
       x = g(c);
