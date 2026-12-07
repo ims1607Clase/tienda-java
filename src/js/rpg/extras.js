@@ -270,5 +270,5 @@
   if (window.actualizador) window.actualizador.alRecibir(avisoActualizacion);
 
   function version() { try { return window.actualizador ? window.actualizador.version() : 'versión de pruebas'; } catch (e) { return '?'; } }
-  root.Extras = { version: version, probarAviso: avisoActualizacion, init: function (c) { cfg = c; }, tienda: tienda, clasificacion: clasificacion, exportar: exportar, importar: importar, novedades: novedades, tengoSombrero: tengoSombrero, TIENDA: TIENDA, miTarjeta: miTarjeta };
+  root.Extras = { version: version, probarAviso: avisoActualizacion, init: function (c) { cfg = c; }, tienda: tienda, clasificacion: clasificacion, exportar: exportar, importar: importar, novedades: novedades, uid: uid, tengoSombrero: tengoSombrero, TIENDA: TIENDA, miTarjeta: miTarjeta };
 })(window);

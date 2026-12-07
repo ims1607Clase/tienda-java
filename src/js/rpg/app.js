@@ -449,6 +449,7 @@
         }); cont.appendChild(f);
       } else if (actual === 'juego') {
         opciones('Velocidad del texto de los diálogos', 'texto', [['lento', 'Lenta'], ['normal', 'Normal'], ['rapido', 'Rápida']]);
+        interruptor('🟢 Contar como jugador conectado (anónimo)', 'online');
         opciones('Ciclo día / noche', 'diaNoche', [['auto', '🕒 Según tu hora'], ['dia', '☀ Siempre día'], ['noche', '🌙 Siempre noche']]);
         seccion('Pantalla');
         var fs = boton('🖥 Pantalla completa (F11)', '', function () { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} });
@@ -541,13 +542,23 @@
     pintaPerfilTitulo();
     var m = mapa(0); Motor.cargar(m); marcarCofres(); Audio2.musica('menu');
   }
+  /* aviso anónimo cada minuto para el contador de jugadores conectados (se puede desactivar en Ajustes) */
+  var latidoOn = false;
+  function latido() {
+    if (latidoOn) return; latidoOn = true;
+    function ping() {
+      var A = Estado.get().ajustes; if (A.online === false || document.hidden || !enJuego) return;
+      try { fetch('https://reinodelcodigo.vercel.app/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: Extras.uid(), via: window.actualizador ? 'app' : 'web' }), keepalive: true }).catch(function () {}); } catch (e) {}
+    }
+    ping(); setInterval(ping, 60000);
+  }
   function empezar(nueva) {
     Audio2.init();
     if (nueva) { Estado.reiniciar(); mapas = {}; }
     var S = Estado.get(); S.nuevo = false; Estado.guardar();
     Motor.ponerAspecto(S.aspecto); Motor.ponerMascota(S.mascota);
     $('#titulo').classList.add('oculto'); $('#hud').classList.remove('oculto');
-    enJuego = true; hud();
+    enJuego = true; hud(); latido();
     irA(0, null, true);
     if (nueva) setTimeout(function () { var g = mapa(0).npcs.filter(function (q) { return q.tipo === 'guia'; })[0]; hablarGuia(g); }, 700);
     else setTimeout(function () { Extras.novedades(); }, 900);
