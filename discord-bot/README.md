@@ -25,3 +25,7 @@ Qué hace:
 8. En Vercel añade `DISCORD_WEBHOOK_FALLOS` con esa dirección y haz Redeploy: los fallos reportados dentro del juego aparecerán en `#reportes-del-juego`.
 
 El token y el webhook son secretos: no los subas a GitHub ni los compartas.
+
+
+## Retos diarios
+Cada día a las 18:00 (hora de Madrid, cámbialo con `RETO_HORA` en `.env`) el bot publica un reto de Java en `#retos` con botones de pista, solución y «Lo he resuelto». Hay 22 retos de 3 niveles (variables, condicionales y bucles) y se repiten en ciclo. El staff puede publicar uno al momento con `/reto`.

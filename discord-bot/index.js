@@ -127,7 +127,7 @@ const ESTRUCTURA = [
     { n: '🏆┃ranking-y-logros', k: 'ranking', t: 'Presume de nivel, logros y ranking. Prueba /ranking.' }] },
   { n: '📚┃PROGRAMACIÓN', tipo: 'chat', canales: [
     { n: '❓┃dudas-de-java', k: 'dudas', t: 'Pregunta tus dudas de Java y lógica. Pon el código entre ``` y explica qué esperabas.' },
-    { n: '🧩┃retos', k: 'retos', t: 'Retos de lógica y de Java para practicar.' },
+    { n: '🧩┃retos', k: 'retos', t: 'Cada día, un reto nuevo de Java y lógica. Resuélvelo en NetBeans y marca el botón.' },
     { n: '📘┃apuntes-y-recursos', k: 'apuntes', t: 'Apuntes y enlaces útiles para aprender.' }] },
   { n: '🐞┃SOPORTE', tipo: 'lectura', canales: [
     { n: '🎫┃abrir-ticket', k: 'tickets', t: 'Abre un ticket privado con el staff.' },
@@ -172,6 +172,7 @@ const COMANDOS = [
     .addStringOption((o) => o.setName('tipo').setDescription('Tipo de anuncio').addChoices({ name: '🆕 Novedad', value: 'novedad' }, { name: '🎉 Evento', value: 'evento' }, { name: '🔧 Mantenimiento', value: 'mantenimiento' }, { name: '⚠ Importante', value: 'importante' }))
     .addStringOption((o) => o.setName('imagen').setDescription('Enlace de una imagen (opcional)'))
     .addBooleanOption((o) => o.setName('avisar').setDescription('Avisar al rol correspondiente')).setDMPermission(false),
+  new SlashCommandBuilder().setName('reto').setDescription('(Staff) Publica ahora el siguiente reto de Java').setDMPermission(false),
   new SlashCommandBuilder().setName('ranking').setDescription('Mira el top 10 del ranking online del juego'),
   new SlashCommandBuilder().setName('online').setDescription('Cuántos jugadores hay conectados ahora mismo'),
   new SlashCommandBuilder().setName('ayuda').setDescription('Qué puede hacer este bot'),
@@ -186,6 +187,7 @@ client.once('clientReady', async () => {
   console.log('Bot listo como ' + client.user.tag);
   try { client.user.setPresence({ activities: [{ name: 'Reino del Código · /ayuda' }], status: 'online' }); } catch (e) { /* ignorar */ }
   for (const g of client.guilds.cache.values()) await registrar(g);
+  vigilarRetos();
 });
 client.on('guildCreate', registrar);
 
@@ -484,6 +486,79 @@ const TIPOS = {
   mantenimiento: { ico: '🔧', color: COL.naranja, rol: 'novedades' }, importante: { ico: '⚠', color: COL.rojo, rol: 'novedades' }
 };
 
+
+/* ============================================================
+   Retos diarios de Java (solo lo básico: variables, condicionales y bucles; sin objetos)
+   ============================================================ */
+const NIVELES = { 1: ['🟢 Nivel 1 · Lógica básica', COL.verde], 2: ['🟡 Nivel 2 · Condicionales', COL.oro], 3: ['🔴 Nivel 3 · Bucles', COL.rojo] };
+const RETOS = [
+  { n: 1, t: 'El doble', e: 'Guarda el número 7 en una variable y muestra su doble por pantalla.', ej: 'Salida: 14', p: 'Multiplica la variable por 2 dentro del println.', s: 'int numero = 7;\nSystem.out.println(numero * 2);' },
+  { n: 1, t: 'Área del rectángulo', e: 'Un rectángulo mide 8 de base y 5 de altura. Calcula y muestra su área.', ej: 'Salida: 40', p: 'Área = base * altura.', s: 'int base = 8;\nint altura = 5;\nSystem.out.println(base * altura);' },
+  { n: 1, t: 'Cambio de variables', e: 'Tienes a = 3 y b = 9. Intercambia sus valores y muestra a y b.', ej: 'Salida: 9 3', p: 'Necesitas una tercera variable auxiliar.', s: 'int a = 3;\nint b = 9;\nint aux = a;\na = b;\nb = aux;\nSystem.out.println(a + " " + b);' },
+  { n: 1, t: 'Resto y cociente', e: 'Divide 17 entre 5 y muestra el cociente entero y el resto.', ej: 'Salida: 3 2', p: 'Con enteros, / da el cociente y % da el resto.', s: 'int x = 17;\nint y = 5;\nSystem.out.println((x / y) + " " + (x % y));' },
+  { n: 1, t: 'De Celsius a Fahrenheit', e: 'Convierte 20 grados Celsius a Fahrenheit. Fórmula: F = C * 9 / 5 + 32.', ej: 'Salida: 68', p: 'Respeta el orden de las operaciones.', s: 'int c = 20;\nint f = c * 9 / 5 + 32;\nSystem.out.println(f);' },
+  { n: 1, t: 'Media de tres notas', e: 'Tienes las notas 6, 8 y 10. Muestra la media (con decimales si hace falta).', ej: 'Salida: 8.0', p: 'Usa double para que no se pierdan los decimales.', s: 'double media = (6 + 8 + 10) / 3.0;\nSystem.out.println(media);' },
+  { n: 1, t: 'Unir texto', e: 'Con las variables nombre = "Ana" y edad = 15, muestra: Ana tiene 15 años.', ej: 'Salida: Ana tiene 15 años', p: 'Concatena con +.', s: 'String nombre = "Ana";\nint edad = 15;\nSystem.out.println(nombre + " tiene " + edad + " años");' },
+  { n: 2, t: '¿Par o impar?', e: 'Dado un número, muestra "par" si es par y "impar" si no lo es. Prueba con 13.', ej: 'Salida: impar', p: 'Un número es par si el resto de dividirlo entre 2 es 0.', s: 'int n = 13;\nif (n % 2 == 0) {\n    System.out.println("par");\n} else {\n    System.out.println("impar");\n}' },
+  { n: 2, t: 'Mayor de dos', e: 'Dados a = 14 y b = 9, muestra cuál es el mayor.', ej: 'Salida: 14', p: 'Compara con if y else.', s: 'int a = 14;\nint b = 9;\nif (a > b) {\n    System.out.println(a);\n} else {\n    System.out.println(b);\n}' },
+  { n: 2, t: 'Aprobado o suspenso', e: 'Con una nota de 4.7 muestra "aprobado" si es 5 o más y "suspenso" si no.', ej: 'Salida: suspenso', p: 'Compara la nota con 5.', s: 'double nota = 4.7;\nif (nota >= 5) {\n    System.out.println("aprobado");\n} else {\n    System.out.println("suspenso");\n}' },
+  { n: 2, t: 'Mayor de tres', e: 'Dados 4, 11 y 7, muestra el mayor de los tres.', ej: 'Salida: 11', p: 'Guarda el mayor en una variable y ve comparando.', s: 'int a = 4, b = 11, c = 7;\nint mayor = a;\nif (b > mayor) {\n    mayor = b;\n}\nif (c > mayor) {\n    mayor = c;\n}\nSystem.out.println(mayor);' },
+  { n: 2, t: 'Calificación', e: 'Con una nota de 0 a 10 muestra: "suspenso" (menos de 5), "aprobado" (5 a 6.9), "notable" (7 a 8.9) o "sobresaliente" (9 o más). Prueba con 7.5.', ej: 'Salida: notable', p: 'Encadena if / else if / else, de mayor a menor.', s: 'double nota = 7.5;\nif (nota >= 9) {\n    System.out.println("sobresaliente");\n} else if (nota >= 7) {\n    System.out.println("notable");\n} else if (nota >= 5) {\n    System.out.println("aprobado");\n} else {\n    System.out.println("suspenso");\n}' },
+  { n: 2, t: 'Año bisiesto', e: 'Un año es bisiesto si es múltiplo de 4, salvo que sea múltiplo de 100 y no de 400. Comprueba 1900.', ej: 'Salida: no bisiesto', p: 'Combina condiciones con && y ||.', s: 'int anio = 1900;\nif ((anio % 4 == 0 && anio % 100 != 0) || anio % 400 == 0) {\n    System.out.println("bisiesto");\n} else {\n    System.out.println("no bisiesto");\n}' },
+  { n: 3, t: 'Del 1 al 10', e: 'Muestra los números del 1 al 10, uno por línea.', ej: 'Salida: 1, 2, 3 … 10', p: 'Un for desde 1 hasta 10.', s: 'for (int i = 1; i <= 10; i++) {\n    System.out.println(i);\n}' },
+  { n: 3, t: 'Suma hasta N', e: 'Suma todos los números del 1 al 100 y muestra el resultado.', ej: 'Salida: 5050', p: 'Acumula en una variable que empieza en 0.', s: 'int suma = 0;\nfor (int i = 1; i <= 100; i++) {\n    suma = suma + i;\n}\nSystem.out.println(suma);' },
+  { n: 3, t: 'Tabla del 7', e: 'Muestra la tabla de multiplicar del 7 (de 7 x 1 a 7 x 10).', ej: 'Salida: 7 x 1 = 7 … 7 x 10 = 70', p: 'Usa i como multiplicador dentro de un for.', s: 'for (int i = 1; i <= 10; i++) {\n    System.out.println("7 x " + i + " = " + (7 * i));\n}' },
+  { n: 3, t: 'Solo los pares', e: 'Muestra los números pares entre 1 y 20.', ej: 'Salida: 2 4 6 … 20', p: 'Comprueba i % 2 == 0 o salta de dos en dos.', s: 'for (int i = 1; i <= 20; i++) {\n    if (i % 2 == 0) {\n        System.out.println(i);\n    }\n}' },
+  { n: 3, t: 'Cuenta atrás', e: 'Muestra una cuenta atrás desde 10 hasta 1 y al final escribe "¡Despegue!".', ej: 'Salida: 10, 9 … 1, ¡Despegue!', p: 'El for puede decrementar con i--.', s: 'for (int i = 10; i >= 1; i--) {\n    System.out.println(i);\n}\nSystem.out.println("¡Despegue!");' },
+  { n: 3, t: 'Factorial', e: 'Calcula el factorial de 5 (5 x 4 x 3 x 2 x 1) y muéstralo.', ej: 'Salida: 120', p: 'Multiplica en un acumulador que empieza en 1.', s: 'int resultado = 1;\nfor (int i = 1; i <= 5; i++) {\n    resultado = resultado * i;\n}\nSystem.out.println(resultado);' },
+  { n: 3, t: 'Dígitos de un número', e: 'Cuenta cuántas cifras tiene el número 48215 usando un while.', ej: 'Salida: 5', p: 'Divide entre 10 hasta que llegue a 0 y cuenta las veces.', s: 'int n = 48215;\nint cifras = 0;\nwhile (n > 0) {\n    n = n / 10;\n    cifras++;\n}\nSystem.out.println(cifras);' },
+  { n: 3, t: 'Múltiplos de 3 o 5', e: 'Suma todos los números del 1 al 50 que sean múltiplos de 3 o de 5.', ej: 'Salida: 593', p: 'Dentro del for, un if con || y un acumulador.', s: 'int suma = 0;\nfor (int i = 1; i <= 50; i++) {\n    if (i % 3 == 0 || i % 5 == 0) {\n        suma = suma + i;\n    }\n}\nSystem.out.println(suma);' },
+  { n: 3, t: '¿Es primo?', e: 'Comprueba si el 29 es primo y muestra "primo" o "no primo".', ej: 'Salida: primo', p: 'Prueba a dividirlo entre todos los números de 2 a n-1.', s: 'int n = 29;\nboolean primo = true;\nfor (int i = 2; i < n; i++) {\n    if (n % i == 0) {\n        primo = false;\n    }\n}\nif (primo) {\n    System.out.println("primo");\n} else {\n    System.out.println("no primo");\n}' }
+];
+const HORA_RETO = parseInt(process.env.RETO_HORA || '18', 10); /* hora de Madrid a la que sale el reto diario */
+function ahoraMadrid() {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(new Date());
+  const g = (t) => p.find((x) => x.type === t).value;
+  return { fecha: g('year') + '-' + g('month') + '-' + g('day'), hora: parseInt(g('hour'), 10) % 24 };
+}
+function embedReto(i, hechos) {
+  const r = RETOS[i], nv = NIVELES[r.n];
+  return bonito({ color: nv[1], titulo: '🧩  Reto #' + (i + 1) + ' · ' + r.t, mini: ICONO,
+    desc: '**' + nv[0] + '**\n\n' + r.e + '\n\n```\n' + r.ej + '\n```\nEscríbelo en NetBeans y pruébalo. Cuando lo tengas, pulsa **«Lo he resuelto»**.',
+    campos: [campo('✅ Resuelto por', hechos + ' ' + (hechos === 1 ? 'persona' : 'personas'), true), campo('💬 Comenta', 'En el hilo de este mensaje', true)], hora: true, pie: 'Reino del Código · Reto diario' });
+}
+const botonesReto = (i) => fila(boton('reto:pista:' + i, '💡 Pista', ButtonStyle.Secondary), boton('reto:hecho:' + i, '✅ Lo he resuelto', ButtonStyle.Success), boton('reto:sol:' + i, '🔓 Ver solución', ButtonStyle.Danger));
+async function publicarReto(g, forzar) {
+  const c = cfg(g.id), canal = canalDe(g, 'retos'); if (!canal) return false;
+  const hoy = ahoraMadrid().fecha;
+  if (!forzar && c.retoFecha === hoy) return false;
+  c.reto = typeof c.reto === 'number' ? (c.reto + 1) % RETOS.length : 0;
+  c.retoFecha = hoy; c.hechos = c.hechos || {}; c.hechos[c.reto] = [];
+  const rid = c.roles.retos;
+  const m = await canal.send({ content: rid ? '<@&' + rid + '>' : undefined, allowedMentions: { roles: rid ? [rid] : [] }, embeds: [embedReto(c.reto, 0)], components: [botonesReto(c.reto)] });
+  try { await m.startThread({ name: 'Reto #' + (c.reto + 1) + ': ' + RETOS[c.reto].t }); } catch (e) { /* sin permiso de hilos */ }
+  guardar(); return true;
+}
+function vigilarRetos() {
+  const tic = async () => {
+    const a = ahoraMadrid(); if (a.hora < HORA_RETO) return;
+    for (const g of client.guilds.cache.values()) { if (GUILD_ID && g.id !== GUILD_ID) continue; try { await publicarReto(g, false); } catch (e) { console.error('Reto diario:', e.message); } }
+  };
+  setInterval(tic, 5 * 60 * 1000); setTimeout(tic, 20000);
+}
+async function botonReto(i) {
+  const [, acc, n] = i.customId.split(':'), idx = parseInt(n, 10), r = RETOS[idx];
+  if (!r) return i.reply({ content: 'Este reto ya no existe.', flags: EFIMERO });
+  if (acc === 'pista') return i.reply({ flags: EFIMERO, embeds: [bonito({ color: COL.oro, titulo: '💡  Pista', desc: r.p })] });
+  if (acc === 'sol') return i.reply({ flags: EFIMERO, embeds: [bonito({ color: COL.azul, titulo: '🔓  Solución · ' + r.t, desc: '```java\n' + r.s + '\n```\nHay más de una forma de hacerlo: si la tuya funciona, también vale.' })] });
+  if (acc === 'hecho') {
+    const c = cfg(i.guild.id); c.hechos = c.hechos || {}; const lista = (c.hechos[idx] = c.hechos[idx] || []);
+    if (lista.indexOf(i.user.id) >= 0) return i.reply({ content: 'Ya lo habías marcado. ¡Bien hecho! 🎉', flags: EFIMERO });
+    lista.push(i.user.id); guardar();
+    return i.update({ embeds: [embedReto(idx, lista.length)] });
+  }
+}
+
 /* ============================================================
    Interacciones
    ============================================================ */
@@ -499,6 +574,11 @@ client.on('interactionCreate', async (i) => {
           if (!esStaff(i.member)) return i.reply({ content: 'Solo el staff.', flags: EFIMERO });
           await i.channel.send({ embeds: [bonito({ color: COL.morado, titulo: '🎫  Centro de soporte', desc: 'Pulsa el botón para abrir un **ticket privado** con el staff.' })], components: [fila(boton('ticket:abrir', '🎫  Abrir ticket'))] });
           return i.reply({ content: 'Panel publicado.', flags: EFIMERO });
+        }
+        case 'reto': {
+          if (!esStaff(i.member)) return i.reply({ content: 'Solo el staff.', flags: EFIMERO });
+          const ok = await publicarReto(i.guild, true);
+          return i.reply({ content: ok ? '✅ Reto publicado en ' + canalDe(i.guild, 'retos') : 'No encuentro el canal de retos. Ejecuta /construir.', flags: EFIMERO });
         }
         case 'bug': return i.showModal(modalBug());
         case 'sugerencia': {
@@ -539,7 +619,7 @@ client.on('interactionCreate', async (i) => {
         case 'ayuda':
           return i.reply({ flags: EFIMERO, embeds: [bonito({ color: COL.morado, titulo: '🤖  Qué puedo hacer', mini: ICONO,
             campos: [campo('Para todos', '`/ranking` · top del juego\n`/online` · jugadores conectados\n`/juego` · enlaces para jugar\n`/sugerencia` · propón una mejora\n`/bug` · reporta un fallo'),
-              campo('Para el staff', '`/anunciar` · publicar una novedad o aviso\n`/panel-tickets` · panel de tickets'),
+              campo('Para el staff', '`/anunciar` · publicar una novedad o aviso\n`/panel-tickets` · panel de tickets\n`/reto` · publicar un reto ahora'),
               campo('Soporte', 'Abre un ticket en el canal de soporte.')] })] });
         default: return;
       }
@@ -554,6 +634,7 @@ client.on('interactionCreate', async (i) => {
       }
       if (id === 'ticket:abrir') return i.showModal(modalTicket());
       if (id === 'ticket:cerrar') return cerrarTicket(i);
+      if (id.startsWith('reto:')) return botonReto(i);
       if (id.startsWith('bug:')) return estadoBug(i, id.split(':')[1]);
     }
     if (i.isModalSubmit()) {
