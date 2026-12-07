@@ -398,8 +398,8 @@
     /* portales en el salón del norte */
     var px = [7, 11, 16, 20, 26, 30, 35, 39];
     px.forEach(function (x, n) { K.pav(x - 1, Y0 + 1, x + 2, Y0 + 5); K.portales.push({ x: x, y: Y0 + 1, destino: 'region', region: n + 1 }); });
-    /* portal de práctica, en el centro del salón: se va despertando con las lecciones */
-    K.portales.push({ x: 23, y: Y0 + 1, destino: 'practica' });
+    /* portal de práctica, en la esquina tranquila del suroeste: se va despertando con las lecciones */
+    K.pav(6, 24, 10, 28); K.pav(10, 27, 12, 28); K.portales.push({ x: 7, y: 24, destino: 'practica' });
     /* fuente */
     K.deco.push({ tipo: 'fuente', x: 23, y: 14, ancho: 2, alto: 2 });
     for (var fj = 0; fj < 2; fj++) for (var fi = 0; fi < 2; fi++) K.bloq[K.idx(23 + fi, 14 + fj)] = 1;

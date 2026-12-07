@@ -10,7 +10,7 @@
      el número siguiente y solo lo que cambia; cada jugador verá únicamente lo que no había visto. */
   var VERSIONES = [
     { v: '10', titulo: 'Portal de minijuegos', items: [
-      '🌀 Nuevo Portal de práctica en el salón de Villa Main: empieza dormido y se va iluminando (una runa por región completada, cambia de color y brilla más) a medida que avanzas en las lecciones.',
+      '🌀 Nuevo Portal de práctica en la esquina suroeste de Villa Main: empieza dormido y se va iluminando (una runa por región completada, cambia de color y brilla más) a medida que avanzas en las lecciones.',
       '🎮 Dentro del portal: Contrarreloj, Predice la salida, Rellena huecos, Ordena el código y Caza-errores. También desde el menú de pausa.',
       '📖 Historias con consecuencias: lee el código, decide y mira cómo tus fallos cambian el final. Con un final perfecto la historia te recordará.',
       '🎯 Meta diaria: completa 5 ejercicios al día para ganar premio; se ve en la barra superior.',

@@ -137,7 +137,7 @@
     if (rapido) { hacer(); Motor.fadeIn(); } else { Audio2.sfx('portal'); Motor.transicion(hacer); }
   }
   Motor.on('portal', function (p) {
-    if (p.destino === 'practica') { irA(0, { x: 23, y: 10 }, true); setTimeout(function () { Portal.abrir(); }, 60); return; }
+    if (p.destino === 'practica') { irA(0, { x: 8, y: 27 }, true); setTimeout(function () { Portal.abrir(); }, 60); return; }
     if (p.destino === 'atras') {
       var vp = mapa(0).portales.filter(function (q) { return q.region === regionActual; })[0];
       irA(0, vp ? { x: vp.x + 1, y: vp.y + 3 } : null);
