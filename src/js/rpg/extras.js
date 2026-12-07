@@ -164,7 +164,7 @@
         if (k >= 0) { if (a.t < amigos[k].t) return pinta('Ya tienes una tarjeta más reciente de ' + a.n + '.', false); S.amigos[k] = a.raw; } else S.amigos.push(a.raw);
         Estado.guardar(); pinta('✔ Añadido: ' + a.n, true);
       }));
-      est.pie.appendChild(boton('🌐 Ranking online', '', function () { Retos.cerrar(); rankingOnline(); }));
+      if (window.actualizador) est.pie.appendChild(boton('🌐 Ranking online', '', function () { Retos.cerrar(); rankingOnline(); })); /* solo en la app de escritorio */
       est.pie.appendChild(boton('Cerrar', 'oro', function () { Retos.cerrar(); if (volver) volver(); else Motor.bloquear(false); }));
     }
     pinta();
