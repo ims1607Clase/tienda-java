@@ -170,8 +170,24 @@
     if (n.tipo === 'quest') return hablarQuest(n);
     if (n.tipo === 'guia') return hablarGuia(n);
     if (n.tipo === 'consejo') return hablarConsejo(n);
+    if (n.tipo === 'noel') return hablarNoel(n);
     if (n.tipo === 'sastre' || n.tipo === 'biblioteca' || n.tipo === 'tablon' || n.tipo === 'tienda') return hablarTienda(n);
   });
+  /* Papá Noel (solo en Navidad): un regalo al día; los regalos acumulados desbloquean cosméticos */
+  function hablarNoel(n) {
+    var S = Estado.get(), nom = S.nombre; S.noel = S.noel || { n: 0, dia: '' };
+    if (S.noel.dia === Estado.hoy()) {
+      var cons = ['Un bucle sin condición de salida es como mi trineo sin freno: no acaba nunca. 🛷', 'Prueba tu código con pocos datos antes de probarlo con muchos, ' + nom + '.', 'Los renos y los programas funcionan mejor con instrucciones claras, una detrás de otra. 🦌'];
+      return hablar(n, ['¡Jo, jo, jo! Hoy ya te di tu regalo, ' + nom + '. Vuelve mañana.', '🎄 ' + cons[S.noel.n % cons.length]]);
+    }
+    S.noel.dia = Estado.hoy(); S.noel.n++;
+    var k = S.noel.n, txt;
+    if (k % 3 === 0) { S.inv.pocion++; txt = '1 🧪 poción de vida'; } else { var m = 15 + (k % 5) * 5; Estado.dar(0, m); txt = m + ' 🪙'; }
+    Estado.guardar(); Audio2.sfx('moneda'); hud();
+    var lineas = [k === 1 ? '¡Jo, jo, jo! ¡Feliz Navidad, ' + nom + '! Toma mi gorro, te sentará genial.' : '¡Jo, jo, jo! ¡Feliz Navidad, ' + nom + '! Aquí tienes tu regalo de hoy.', '🎁 Regalo ' + k + ': ' + txt + '. ¡Vuelve mañana!'];
+    hablar(n, lineas);
+    setTimeout(function () { Portal.revisarColeccion(); }, 400);
+  }
   /* consejeros: solo hablan; cada vez que les hablas te dan un consejo distinto */
   function hablarConsejo(n) {
     var S = Estado.get(); S.consejos = S.consejos || {};
@@ -347,7 +363,7 @@
   var ROPAS = ['#4263eb', '#e8590c', '#2b8a3e', '#c2255c', '#7048e8', '#0c8599', '#f08c00', '#343a40'];
   var PIELES = ['#ffd7ad', '#f1c27d', '#d9a066', '#c68642', '#8d5524', '#ffe0bd'];
   var PELOS = ['#4a3320', '#1e1e1e', '#b5651d', '#e0b04a', '#c0392b', '#aaaaaa', '#2b6cb0'];
-  var SOMBREROS = [['mago', 'Mago'], ['gorra', 'Gorra'], ['casco', 'Casco'], ['corona', 'Corona'], ['paja', 'Paja'], ['capucha', 'Capucha'], ['cocinero', 'Cocinero'], ['fiesta', 'Fiesta'], ['ninguno', 'Sin sombrero']];
+  var SOMBREROS = [['mago', 'Mago'], ['gorra', 'Gorra'], ['casco', 'Casco'], ['corona', 'Corona'], ['paja', 'Paja'], ['capucha', 'Capucha'], ['cocinero', 'Cocinero'], ['fiesta', 'Fiesta'], ['gorro', 'Papá Noel'], ['reno', 'Reno'], ['elfo', 'Elfo'], ['acebo', 'Acebo'], ['ninguno', 'Sin sombrero']];
   var PEINADOS = [['corto', 'Corto'], ['largo', 'Largo'], ['melena', 'Melena'], ['calvo', 'Calvo']];
   function abrirSastre() {
     cerrarDialogo(); Retos.panel.abrir();
@@ -582,6 +598,7 @@
     irA(0, null, true);
     if (nueva) setTimeout(function () { var g = mapa(0).npcs.filter(function (q) { return q.tipo === 'guia'; })[0]; hablarGuia(g); }, 700);
     else setTimeout(function () { Extras.novedades(); }, 900);
+    if (window.Navidad && Navidad.activa() && S.navVisto !== Navidad.anio()) { S.navVisto = Navidad.anio(); Estado.guardar(); setTimeout(function () { toast('🎄 ¡Feliz Navidad!', 'Villa Main se ha llenado de nieve. Papá Noel te espera en la plaza con regalos.'); }, 4200); }
   }
   $('#t-nueva').onclick = function () {
     Audio2.init(); Audio2.sfx('clic');

@@ -552,6 +552,19 @@
     /* flores y matojos sueltos */
     for (var by = 5; by < H2 - 5; by++) for (var bx = 5; bx < W2 - 5; bx++) { var u2 = r(); if (u2 < 0.035) arbusto(bx, by); else if (u2 < 0.06) flor(bx, by); }
 
+    /* ---- Navidad: árboles decorados en la plaza, regalos, muñecos de nieve y Papá Noel ---- */
+    if (root.Navidad && Navidad.activa()) {
+      function okN(x, y) { var sv = K.suelo[K.idx(x, y)]; return K.ok(x, y) && sv !== 2 && sv !== 3 && !K.obj[K.idx(x, y)] && !K.bloq[K.idx(x, y)]; }
+      function nav(x, y, t, v) { if (okN(x, y)) K.poner(x, y, t, v || 0); }
+      [[38, 26], [43, 26], [38, 39], [43, 39]].forEach(function (p) { nav(p[0], p[1], 'arbolnav'); });
+      [[37, 26, 0], [39, 26, 1], [42, 26, 2], [44, 26, 1], [37, 39, 2], [39, 39, 0], [42, 39, 1], [44, 39, 2], [33, 33, 0], [48, 33, 1]].forEach(function (p) { nav(p[0], p[1], 'regalos', p[2]); });
+      /* un arbolito a la entrada de cada rincón de región y muñecos de nieve por los prados */
+      [[12, 13], [31, 13], [54, 13], [66, 13], [12, 29], [66, 29], [12, 47], [66, 47]].forEach(function (p) { for (var dj = 0; dj < 4; dj++) for (var di = 0; di < 4; di++) if (okN(p[0] + di, p[1] + dj) && K.suelo[K.idx(p[0] + di, p[1] + dj)] !== 1) { nav(p[0] + di, p[1] + dj, 'arbolnav'); return; } });
+      [[22, 22], [58, 22], [24, 40], [58, 40], [30, 20], [52, 20], [34, 46], [47, 46], [20, 54], [60, 54], [25, 27], [55, 27]].forEach(function (p, k) { nav(p[0], p[1], 'muneco'); nav(p[0] + 1, p[1], 'regalos', k); });
+      K.libre(43, 34, 43, 34, false);
+      K.npcs.push({ tipo: 'noel', id: 'noel', x: 43, y: 34, nombre: 'Papá Noel', oficio: 'regalos', aspecto: { piel: '#ffd7ad', pelo: '#ffffff', barba: '#ffffff', ropa: '#c1121f', sombrero: 'gorro', peinado: 'corto' } });
+    }
+
     /* ---- consejeros: solo hablan y te dan consejos para aprender a programar y razonar ---- */
     CONSEJEROS.forEach(function (c, k) {
       K.libre(c[2], c[3], c[2], c[3], false);

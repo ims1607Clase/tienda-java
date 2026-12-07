@@ -285,6 +285,34 @@
     cx.drawImage(img, sx, sy, sw, sh, Math.round(dx), Math.round(dy), sw, sh);
   }
 
+  /* árbol de Navidad: las bolas de luz parpadean */
+  function lucesArbol(ox, oy) {
+    cx.save(); cx.globalCompositeOperation = 'lighter';
+    Sprites.lucesNav.forEach(function (l, i) {
+      var a = Math.max(0, Math.sin(reloj * 3 + i * 1.9));
+      if (a < 0.15) return;
+      var g2 = cx.createRadialGradient(ox + l[0] + 1, oy + l[1] + 1, 0, ox + l[0] + 1, oy + l[1] + 1, 5);
+      g2.addColorStop(0, l[2]); g2.addColorStop(1, 'rgba(255,255,255,0)');
+      cx.globalAlpha = a * 0.85; cx.fillStyle = g2; cx.fillRect(ox + l[0] - 4, oy + l[1] - 4, 10, 10);
+    });
+    cx.restore();
+  }
+  /* nieve que cae en Villa Main (solo en Navidad): copos calculados con el reloj, sin estado */
+  function nieve() {
+    if (!M || M.bioma !== 'villa' || !window.Navidad || !Navidad.activa()) return;
+    var W = cv.width, H = cv.height, k = Math.max(1, Math.round(S * 0.8));
+    cx.fillStyle = '#ffffff';
+    for (var i = 0; i < 130; i++) {
+      var capa = i % 3, vel = 18 + capa * 14 + (i % 7) * 2, tam = k * (capa === 2 ? 2 : 1);
+      var x = ((i * 0.6180339) % 1) * W + Math.sin(reloj * (0.6 + capa * 0.3) + i) * 18 * S / 3 + reloj * (6 + capa * 3) * S / 3;
+      var y = ((i * 0.3819660) % 1) * H + reloj * vel * S / 3;
+      x = ((x % W) + W) % W; y = ((y % H) + H) % H;
+      cx.globalAlpha = capa === 0 ? 0.55 : capa === 1 ? 0.75 : 0.95;
+      cx.fillRect(Math.round(x), Math.round(y), tam, tam);
+    }
+    cx.globalAlpha = 1;
+  }
+
   function dibujar() {
     cx.setTransform(1, 0, 0, 1, 0, 0);
     cx.fillStyle = M ? Sprites.BIOMAS[M.bioma].g[1] : '#000';
@@ -329,6 +357,7 @@
       if (e.k === 'obj') {
         var spr = Sprites.objeto(M.bioma, e.o.tipo, e.o.v);
         cx.drawImage(spr, Math.round(e.i * T + T / 2 - spr.width / 2), e.j * T + T - spr.height);
+        if (e.o.tipo === 'arbolnav') lucesArbol(Math.round(e.i * T + T / 2 - spr.width / 2), e.j * T + T - spr.height);
       } else if (e.k === 'deco') {
         var d = e.d,
           s2 = Sprites.objeto(M.bioma, d.tipo, d.v);
@@ -431,6 +460,7 @@
         cx.globalCompositeOperation = 'source-over';
       }
     }
+    nieve();
     var gr = cx.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.45, cv.width / 2, cv.height / 2, Math.max(cv.width, cv.height) * 0.75);
     gr.addColorStop(0, 'rgba(0,0,0,0)');
     gr.addColorStop(1, 'rgba(0,0,0,.45)');

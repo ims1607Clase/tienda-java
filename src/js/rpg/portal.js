@@ -54,15 +54,19 @@
   /* ============================================================
      COLECCIÓN
      ============================================================ */
-  var TITULOS = { amigo: 'Amigo del troll', minero: 'Minero de oro', mercader: 'Mercader astuto', relampago: 'Relámpago', constante: 'Constante', archivista: 'Archivista', cazabugs: 'Cazador de bugs' };
+  var TITULOS = { duende: 'Duende de Navidad', amigo: 'Amigo del troll', minero: 'Minero de oro', mercader: 'Mercader astuto', relampago: 'Relámpago', constante: 'Constante', archivista: 'Archivista', cazabugs: 'Cazador de bugs' };
   function perf(id) { return !!hist(id).perfecto; }
   function terminadas() { return ['puente', 'mina', 'mercado'].every(function (id) { return hist(id).veces > 0 && (hist(id).fin.heroe || hist(id).fin.paso); }); }
+  function noel() { return (S().noel && S().noel.n) || 0; }
   function mejor() { return por().mejor || 0; }
   function repasos() { return (S().cont && S().cont.repasos) || 0; }
   function metaTot() { return (S().meta && S().meta.tot) || 0; }
   function metaMax() { return (S().meta && S().meta.max) || 0; }
   /* id tipo «tipo:valor» (igual que la tienda: así el sastre los reconoce); titulo: «titulo:clave» */
   var COSM = [
+    { id: 'sombrero:gorro', tipo: 'Sombrero', ico: '🎅', nombre: 'Gorro de Papá Noel', cond: 'Habla con Papá Noel en la plaza (Navidad)', ok: function () { return noel() >= 1; } },
+    { id: 'titulo:duende', tipo: 'Título', ico: '🧝', nombre: TITULOS.duende, cond: '5 regalos de Papá Noel (Navidad)', ok: function () { return noel() >= 5; }, prog: function () { return Math.min(5, noel()) + '/5'; } },
+    { id: 'capa:#e9f2fb', tipo: 'Capa', ico: '☃️', nombre: 'Capa de nieve', cond: '10 regalos de Papá Noel (Navidad)', ok: function () { return noel() >= 10; }, prog: function () { return Math.min(10, noel()) + '/10'; } },
     { id: 'sombrero:fiesta', tipo: 'Sombrero', ico: '🎉', nombre: 'Sombrero de fiesta', cond: 'Cumple 5 metas diarias', ok: function () { return metaTot() >= 5; }, prog: function () { return Math.min(5, metaTot()) + '/5'; } },
     { id: 'sombrero:cocinero', tipo: 'Sombrero', ico: '👨‍🍳', nombre: 'Gorro de cocinero', cond: 'Final perfecto en «El mercado del reino»', ok: function () { return perf('mercado'); } },
     { id: 'capa:#1a1b41', tipo: 'Capa', ico: '🌌', nombre: 'Capa de la noche', cond: 'Racha de 7 días con la misión diaria', ok: function () { return S().racha >= 7; }, prog: function () { return Math.min(7, Estado.racha()) + '/7'; } },
@@ -92,7 +96,7 @@
 
   function coleccion() {
     revisarColeccion();
-    var est = estructura('🎒 Colección', null), s = S(), tienda = Extras.TIENDA.filter(function (t) { return t.tipo !== 'inv' && !t.ganado; });
+    var est = estructura('🎒 Colección', null), s = S(), tienda = Extras.TIENDA.filter(function (t) { return t.tipo !== 'inv' && !t.ganado && (!t.nav || Navidad.activa() || S().comprado[t.id]); });
     var tot = COSM.length + tienda.length, tengo = COSM.filter(function (c) { return s.cosm[c.id]; }).length + tienda.filter(function (t) { return s.comprado[t.id]; }).length;
     est.cuerpo.appendChild(el('div', 'sub-q', 'Tienes <b>' + tengo + ' de ' + tot + '</b>. Los cosméticos se ponen con el <b>sastre Rizos</b>; los <b>títulos</b> se eligen aquí y aparecen bajo tu nombre en el menú.'));
     var bar = el('div', 'pp-barra'); bar.innerHTML = '<i style="width:' + Math.round(tengo / tot * 100) + '%"></i>'; bar.style.margin = '6px 0 12px'; est.cuerpo.appendChild(bar);

@@ -105,7 +105,11 @@
         x.fillRect(v % 2 ? 4 : 11, 0, 1, 7);
         x.fillRect(v % 2 ? 11 : 4, 8, 1, 7);
       }
-      if (v === 1 && b.flor && bioma !== 'cueva' && bioma !== 'fortaleza' && bioma !== 'ciudad') {
+      if (nieva(bioma)) {
+        R(x, '#eaf3fb', 0, 0, T, T);
+        for (var ns = 0; ns < 18; ns++) P(x, r() > 0.5 ? '#d3e3f3' : '#ffffff', Math.floor(r() * T), Math.floor(r() * T));
+        for (var nh = 0; nh < 3; nh++) P(x, nh % 2 ? b.g[1] : b.g[0], Math.floor(r() * T), Math.floor(r() * T));
+      } else if (v === 1 && b.flor && bioma !== 'cueva' && bioma !== 'fortaleza' && bioma !== 'ciudad') {
         var fc = b.flor[Math.floor(r() * b.flor.length)],
           fx = 3 + Math.floor(r() * 9),
           fy = 3 + Math.floor(r() * 9);
@@ -166,9 +170,36 @@
       R(x, '#5a3a1a', 0, 0, T, 1);
       R(x, '#5a3a1a', 0, 15, T, 1);
     }
+    if (nieva(bioma)) {
+      if (tipo === 'camino' || tipo === 'adoquin') for (var nc = 0; nc < 14; nc++) P(x, nc % 3 ? '#ffffff' : '#e3eef9', Math.floor(r() * T), Math.floor(r() * T));
+      if (tipo === 'agua') { x.fillStyle = 'rgba(226,242,255,.62)'; x.fillRect(0, 0, T, T); for (var hg = 0; hg < 3; hg++) R(x, 'rgba(255,255,255,.75)', Math.floor(r() * 10), Math.floor(r() * 14), 3 + Math.floor(r() * 4), 1); }
+    }
     cacheTiles[k] = c;
     return c;
   }
+  /* Navidad: solo Villa Main se cubre de nieve */
+  function nieva(bioma) { return bioma === 'villa' && root.Navidad && root.Navidad.activa(); }
+  /* nieve sobre el borde superior de un sprite (árboles, tejados, bancos...) */
+  var NEVABLES = { arbol: 1, pino: 1, casa: 1, seto: 1, banco: 1, penasco: 1, tronco: 1, barril: 1, caja: 1, puesto: 1, estatua: 1, cartel: 1, estandarte: 1, torreM: 1, muro: 1, muroV: 1, muroT: 1, mostrador: 1 };
+  function nevar(c) {
+    var x = c.getContext('2d'), w = c.width, h = c.height, im = x.getImageData(0, 0, w, h), d = im.data;
+    for (var i = 0; i < w; i++) {
+      var y0 = -1;
+      for (var j = 0; j < h; j++) if (d[(j * w + i) * 4 + 3] > 200) { y0 = j; break; }
+      if (y0 < 0) continue;
+      var prof = 2 + ((i * 7 + y0) % 3 === 0 ? 1 : 0);
+      for (var k = 0; k < prof && y0 + k < h; k++) {
+        var o = ((y0 + k) * w + i) * 4;
+        if (d[o + 3] < 200) continue;
+        var col = k === prof - 1 && prof > 2 ? [207, 224, 242] : [246, 250, 255];
+        d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2];
+      }
+    }
+    x.putImageData(im, 0, 0);
+  }
+
+  /* bolas de luz del árbol de Navidad: x, y, color (el motor las hace parpadear) */
+  var LUCES_NAV = [[9, 20, '#ff4d4d'], [20, 16, '#4dabf7'], [15, 14, '#ffd43b'], [7, 28, '#4dabf7'], [14, 25, '#ff4d4d'], [23, 29, '#ffd43b'], [11, 34, '#ffd43b'], [19, 36, '#ff4d4d'], [5, 38, '#4dabf7'], [26, 38, '#ff4d4d'], [15, 9, '#ff4d4d']];
 
   /* ---------- Objetos grandes ---------- */
   var cacheObj = {};
@@ -570,9 +601,41 @@
         R(x, '#6b4423', 2, 9 + sh * 6 - 1, 12, 1);
         for (var bk = 0; bk < 5; bk++) R(x, libros[(bk + sh * 2) % 5], 3 + bk * 2, 4 + sh * 6, 2, 5);
       }
+    } else if (tipo === 'arbolnav') {
+      /* árbol de Navidad grande: abeto con bolas, guirnalda y estrella (las luces parpadean en el motor) */
+      c = lienzo(32, 48);
+      x = g(c);
+      x.globalAlpha = 0.25; disco(x, '#000', 16, 45, 10, 2); x.globalAlpha = 1;
+      R(x, '#6b4423', 14, 38, 4, 8); R(x, '#4a2f17', 14, 38, 1, 8);
+      var tiers = [[16, 6, 4], [16, 14, 7], [16, 23, 10], [16, 32, 13]];
+      tiers.forEach(function (t, q) {
+        for (var yy = 0; yy < (q ? 11 : 9); yy++) { var ww = Math.round(t[2] * (yy + 1) / (q ? 11 : 9)) + 1; R(x, yy % 3 === 2 ? '#1f6a33' : '#2a8a43', 16 - ww, t[1] - 4 + yy, ww * 2, 1); }
+      });
+      for (var gl = 0; gl < 4; gl++) { for (var gx2 = 0; gx2 < 24; gx2++) { var gy2 = 12 + gl * 8 + Math.round(Math.sin(gx2 / 24 * Math.PI) * 3); var gw2 = 5 + gl * 3; if (Math.abs(gx2 - 12) <= gw2) P(x, '#ffd43b', 4 + gx2, gy2); } }
+      LUCES_NAV.forEach(function (l) { R(x, l[2], l[0], l[1], 2, 2); P(x, '#ffffff', l[0], l[1]); });
+      R(x, '#ffe066', 15, 0, 2, 4); R(x, '#ffe066', 13, 2, 6, 1); R(x, '#fff3a0', 15, 1, 2, 2); P(x, '#fff3a0', 14, 3); P(x, '#fff3a0', 17, 3);
+      for (var sn = 0; sn < 16; sn++) { var sy = 6 + Math.floor((sn * 29 % 31)), sx2 = 16 + (((sn * 13) % 25) - 12) * Math.min(1, (sy - 4) / 28); P(x, '#f4f9ff', Math.round(sx2), sy); }
+    } else if (tipo === 'regalos') {
+      c = lienzo(16, 16);
+      x = g(c);
+      x.globalAlpha = 0.25; disco(x, '#000', 8, 14, 7, 2); x.globalAlpha = 1;
+      var rg = [['#d6336c', '#ffd43b'], ['#1c7ed6', '#f8f9fa'], ['#2f9e44', '#e03131']], q1 = rg[(v || 0) % 3], q2 = rg[((v || 0) + 1) % 3];
+      R(x, q1[0], 1, 7, 8, 7); R(x, q1[1], 4, 7, 2, 7); R(x, q1[1], 1, 10, 8, 1); R(x, q1[1], 3, 5, 4, 2); R(x, tono(q1[0], 1.3), 1, 7, 8, 1);
+      R(x, q2[0], 9, 9, 6, 5); R(x, q2[1], 11, 9, 2, 5); R(x, q2[1], 9, 11, 6, 1); R(x, q2[1], 10, 7, 4, 2);
+    } else if (tipo === 'muneco') {
+      c = lienzo(16, 24);
+      x = g(c);
+      x.globalAlpha = 0.22; disco(x, '#000', 8, 22, 6, 2); x.globalAlpha = 1;
+      disco(x, '#dfe9f4', 8, 17, 6, 5); disco(x, '#ffffff', 8, 16, 5, 4); disco(x, '#dfe9f4', 8, 10, 4, 4); disco(x, '#ffffff', 8, 9, 3, 3);
+      P(x, '#222', 7, 8); P(x, '#222', 10, 8); R(x, '#ff7a1a', 8, 10, 3, 1); P(x, '#ff7a1a', 11, 10);
+      P(x, '#222', 8, 14); P(x, '#222', 8, 17); P(x, '#222', 8, 20);
+      R(x, '#c92a2a', 4, 12, 9, 2); R(x, '#c92a2a', 4, 14, 2, 3);
+      R(x, '#3b2a1a', 4, 4, 9, 1); R(x, '#3b2a1a', 5, 0, 7, 4); R(x, '#c92a2a', 5, 3, 7, 1);
+      R(x, '#7c5126', 0, 11, 4, 1); R(x, '#7c5126', 13, 11, 3, 1); P(x, '#7c5126', 0, 10); P(x, '#7c5126', 15, 10);
     } else {
       c = lienzo(16, 16);
     }
+    if (NEVABLES[tipo] && nieva(bioma)) nevar(c);
     cacheObj[k] = c;
     return c;
   }
@@ -726,6 +789,23 @@
       R(x, o.sombreroColor || '#495057', 3, 0, 10, 6);
       R(x, o.sombreroColor || '#495057', 3, 6, 2, 4);
       R(x, o.sombreroColor || '#495057', 11, 6, 2, 4);
+    } else if (s === 'gorro') {
+      R(x, '#d62828', 3, 1, 10, 3); R(x, '#d62828', 4, -1, 7, 2); R(x, '#d62828', 6, -3, 5, 2);
+      if (dir === 'der') { R(x, '#d62828', 4, -4, 5, 2); disco(x, '#ffffff', 5, -5, 1, 1); } else { R(x, '#d62828', 8, -4, 4, 2); disco(x, '#ffffff', 12, -4, 1, 1); }
+      R(x, '#ffffff', 2, 3, 12, 2); R(x, '#e9eef5', 2, 4, 12, 1);
+    } else if (s === 'reno') {
+      R(x, '#7c5126', 3, 3, 10, 2); R(x, '#5a3a1a', 3, 4, 10, 1);
+      R(x, '#a9743b', 3, 0, 1, 4); R(x, '#a9743b', 12, 0, 1, 4); R(x, '#a9743b', 2, -2, 1, 3); R(x, '#a9743b', 13, -2, 1, 3);
+      R(x, '#a9743b', 4, -3, 1, 3); R(x, '#a9743b', 11, -3, 1, 3); R(x, '#a9743b', 1, -3, 2, 1); R(x, '#a9743b', 13, -3, 2, 1);
+      P(x, '#ffd43b', 8, 3);
+    } else if (s === 'elfo') {
+      R(x, '#2f9e44', 3, 1, 10, 4); R(x, '#2f9e44', 4, -1, 8, 2); R(x, '#2f9e44', 6, -3, 5, 2); R(x, '#2f9e44', 9, -5, 4, 2);
+      R(x, '#c92a2a', 3, 4, 10, 1); P(x, '#ffd43b', 13, -6); P(x, '#ffd43b', 12, -5);
+      R(x, '#2f9e44', 2, 3, 1, 3); R(x, '#2f9e44', 13, 3, 1, 3);
+    } else if (s === 'acebo') {
+      R(x, '#2b8a3e', 3, 2, 10, 2);
+      for (var ah = 0; ah < 3; ah++) { R(x, '#37b24d', 3 + ah * 3, 0, 2, 2); P(x, '#2b8a3e', 4 + ah * 3, 1); }
+      P(x, '#e03131', 7, 1); P(x, '#e03131', 9, 1); P(x, '#e03131', 8, 0);
     } else if (s === 'fiesta') {
       R(x, '#cc5de8', 5, -1, 6, 3);
       R(x, '#cc5de8', 6, -3, 4, 2);
@@ -921,6 +1001,16 @@
     } else if (tipo === 'zorro') {
       R(x, '#e8590c', 4, 8, 8, 5); R(x, '#e8590c', 9, 5, 5, 5); R(x, '#e8590c', 9, 3, 2, 3); R(x, '#e8590c', 12, 3, 2, 3); R(x, '#fff', 12, 7, 2, 2); R(x, '#222', 11, 6, 1, 1); R(x, '#222', 14, 8, 1, 1);
       R(x, '#e8590c', 1, 8, 3, 3); R(x, '#fff', 1, 8, 1, 3); R(x, '#fff', 5, 11, 6, 2); R(x, '#a63d07', 5, 13, 2, 1); R(x, '#a63d07', 9, 13, 2, 1);
+    } else if (tipo === 'muneco') {
+      disco(x, '#dfe9f4', 8, 11, 5, 4); disco(x, '#ffffff', 8, 10, 4, 3); disco(x, '#dfe9f4', 8, 5, 3, 3); disco(x, '#ffffff', 8, 4, 2, 2);
+      P(x, '#222', 7, 4); P(x, '#222', 9, 4); R(x, '#ff7a1a', 9, 5, 2, 1); R(x, '#c92a2a', 5, 7, 7, 1); R(x, '#3b2a1a', 5, 1, 6, 1); R(x, '#3b2a1a', 6, 0, 4, 1);
+    } else if (tipo === 'reno') {
+      R(x, '#a9743b', 4, 7, 8, 6); R(x, '#a9743b', 9, 4, 5, 5); R(x, '#d9a066', 5, 11, 6, 2); R(x, '#a9743b', 10, 0, 1, 4); R(x, '#a9743b', 13, 0, 1, 4); R(x, '#a9743b', 9, 1, 1, 2); R(x, '#a9743b', 14, 1, 1, 2);
+      P(x, '#222', 11, 5); P(x, '#222', 13, 5); R(x, '#ff3b3b', 14, 7, 2, 2); R(x, '#7c5126', 5, 13, 2, 1); R(x, '#7c5126', 9, 13, 2, 1);
+    } else if (tipo === 'pinguino') {
+      R(x, '#2b2f3a', 5, 4, 6, 9); R(x, '#ffffff', 6, 6, 4, 6); R(x, '#2b2f3a', 3, 7, 2, 4); R(x, '#2b2f3a', 11, 7, 2, 4);
+      P(x, '#fff', 6, 5); P(x, '#fff', 9, 5); P(x, '#111', 6, 5); P(x, '#111', 9, 5); R(x, '#ff9f1a', 7, 6, 2, 1); R(x, '#ff9f1a', 5, 13, 2, 1); R(x, '#ff9f1a', 9, 13, 2, 1);
+      R(x, '#d62828', 5, 8, 6, 1);
     } else {
       R(x, '#7048e8', 4, 7, 8, 6); R(x, '#7048e8', 9, 4, 5, 5); R(x, '#b197fc', 5, 9, 6, 4); R(x, '#fff', 11, 5, 1, 1); R(x, '#ff6b6b', 14, 7, 1, 1);
       R(x, '#5a3ec8', 5, 3, 3, 4); R(x, '#5a3ec8', 2, 9, 3, 2);
@@ -948,5 +1038,5 @@
     if (fase >= 8) { R(x, '#ffe066', 2, 1, 2, 2); R(x, '#ffe066', 28, 1, 2, 2); R(x, '#fff3a0', 15, 0, 2, 2); }
     return (cachePP[fase] = c);
   }
-  root.Sprites = { portalPractica: portalPractica, fasesCol: FASES_COL, mascota: mascota, T: T, BIOMAS: BIOMAS, baldosa: baldosa, objeto: objeto, personaje: personaje, jefe: jefe, icono: icono, marca: marca, lienzo: lienzo, hash: hash, azar: azar, tono: tono, disco: disco, R: R, P: P };
+  root.Sprites = { lucesNav: LUCES_NAV, portalPractica: portalPractica, fasesCol: FASES_COL, mascota: mascota, T: T, BIOMAS: BIOMAS, baldosa: baldosa, objeto: objeto, personaje: personaje, jefe: jefe, icono: icono, marca: marca, lienzo: lienzo, hash: hash, azar: azar, tono: tono, disco: disco, R: R, P: P };
 })(window);

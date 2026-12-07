@@ -9,6 +9,13 @@
   /* Novedades por versión (la más nueva, primero). Para publicar una actualización: añade aquí una entrada nueva ARRIBA con
      el número siguiente y solo lo que cambia; cada jugador verá únicamente lo que no había visto. */
   var VERSIONES = [
+    { v: '11', titulo: '🎄 Navidad en Villa Main', items: [
+      '❄️ Villa Main se llena de nieve: suelo nevado, estanque helado, copos que caen y árboles con nieve encima (hasta el 7 de enero).',
+      '🎄 Árboles de Navidad con luces que parpadean en la plaza y en cada rincón, regalos y muñecos de nieve por el mapa.',
+      '🎅 Papá Noel está en la plaza: háblale una vez al día para recibir un regalo. Con su primer regalo ganas el gorro de Papá Noel.',
+      '🛍 Cosméticos navideños en el mercader (solo en Navidad): sombreros de reno, elfo y acebo, capas, mascotas (muñeco de nieve, reno y pingüino) y colores de nombre.',
+      '🏅 Se ganan con los regalos de Papá Noel: el gorro (1 día), el título «Duende de Navidad» (5 días) y la capa de nieve (10 días).'
+    ] },
     { v: '10', titulo: 'Portal de minijuegos', items: [
       '🗺 Villa Main ahora es mucho más grande: cada región tiene su propio rincón temático (prado, pinar, ciudad, torre, cantera, río, montañas y fortaleza) en vez de estar todos juntos.',
       '💬 14 nuevos habitantes que no dan misiones: te dan consejos para aprender a programar y razonar con lógica (cada vez uno distinto).',
@@ -69,6 +76,17 @@
     { id: 'color:#ff8fab', ico: '🌸', nombre: 'Nombre rosa', desc: 'Tu nombre en rosa.', precio: 30, tipo: 'color' },
     { id: 'color:#66d9e8', ico: '💎', nombre: 'Nombre cian', desc: 'Tu nombre en cian.', precio: 30, tipo: 'color' },
     { id: 'color:#8ce99a', ico: '🍀', nombre: 'Nombre verde', desc: 'Tu nombre en verde.', precio: 30, tipo: 'color' },
+    /* Navidad: solo a la venta del 1 de diciembre al 7 de enero */
+    { id: 'sombrero:reno', ico: '🦌', nombre: 'Sombrero: reno', desc: 'Navidad · para el sastre.', precio: 40, tipo: 'sombrero', nav: true },
+    { id: 'sombrero:elfo', ico: '🧝', nombre: 'Sombrero: elfo', desc: 'Navidad · para el sastre.', precio: 40, tipo: 'sombrero', nav: true },
+    { id: 'sombrero:acebo', ico: '🌿', nombre: 'Sombrero: acebo', desc: 'Navidad · para el sastre.', precio: 50, tipo: 'sombrero', nav: true },
+    { id: 'capa:#c1121f', ico: '🎅', nombre: 'Capa de Papá Noel', desc: 'Navidad · para el sastre.', precio: 60, tipo: 'capa', nav: true },
+    { id: 'capa:#1b5e20', ico: '🎄', nombre: 'Capa de abeto', desc: 'Navidad · para el sastre.', precio: 60, tipo: 'capa', nav: true },
+    { id: 'mascota:muneco', ico: '⛄', nombre: 'Mascota: muñeco de nieve', desc: 'Navidad · no se derrite.', precio: 90, tipo: 'mascota', nav: true },
+    { id: 'mascota:reno', ico: '🦌', nombre: 'Mascota: reno', desc: 'Navidad · nariz roja.', precio: 120, tipo: 'mascota', nav: true },
+    { id: 'mascota:pinguino', ico: '🐧', nombre: 'Mascota: pingüino', desc: 'Navidad · con bufanda.', precio: 100, tipo: 'mascota', nav: true },
+    { id: 'color:#ff4d4d', ico: '🎁', nombre: 'Nombre rojo navideño', desc: 'Navidad · tu nombre en rojo.', precio: 30, tipo: 'color', nav: true },
+    { id: 'color:#d8f0ff', ico: '❄️', nombre: 'Nombre nevado', desc: 'Navidad · tu nombre en blanco hielo.', precio: 30, tipo: 'color', nav: true },
     /* se ganan jugando (Portal de minijuegos → Colección): no salen a la venta */
     { id: 'capa:#1a1b41', ico: '🌌', nombre: 'Capa de la noche', precio: 0, tipo: 'capa', ganado: true },
     { id: 'capa:#e8590c', ico: '🔥', nombre: 'Capa de brasas', precio: 0, tipo: 'capa', ganado: true },
@@ -98,7 +116,7 @@
       });
       est.cuerpo.appendChild(pes);
       var g = el('div', 'rejilla');
-      if (tab === 'comprar') TIENDA.filter(function (t) { return !t.ganado; }).forEach(function (it) {
+      if (tab === 'comprar') TIENDA.filter(function (t) { return !t.ganado && (!t.nav || (window.Navidad && Navidad.activa())); }).forEach(function (it) {
         var ya = it.tipo !== 'inv' && S.comprado[it.id];
         var d = el('div', 'item' + (ya ? ' hecha' : ''), '<b>' + it.ico + ' ' + esc(it.nombre) + '</b><small>' + esc(it.desc) + '<br>' + (ya ? '✔ Comprado' : '<b>' + it.precio + ' 🪙</b>') + '</small>');
         if (!ya) d.onclick = function () {
