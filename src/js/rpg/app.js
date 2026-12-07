@@ -33,6 +33,7 @@
     $('#hud-monedas b').textContent = S.monedas;
     var c = $('#hud-retrato'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 32, 32);
     x.drawImage(Sprites.personaje(S.aspecto), 0, 2, 16, 16, 0, 0, 32, 32);
+    if (window.Portal) Portal.pintaMeta();
     revisarAvisos();
   }
   Retos.ponerHud(hud);
@@ -332,7 +333,7 @@
   var ROPAS = ['#4263eb', '#e8590c', '#2b8a3e', '#c2255c', '#7048e8', '#0c8599', '#f08c00', '#343a40'];
   var PIELES = ['#ffd7ad', '#f1c27d', '#d9a066', '#c68642', '#8d5524', '#ffe0bd'];
   var PELOS = ['#4a3320', '#1e1e1e', '#b5651d', '#e0b04a', '#c0392b', '#aaaaaa', '#2b6cb0'];
-  var SOMBREROS = [['mago', 'Mago'], ['gorra', 'Gorra'], ['casco', 'Casco'], ['corona', 'Corona'], ['paja', 'Paja'], ['capucha', 'Capucha'], ['ninguno', 'Sin sombrero']];
+  var SOMBREROS = [['mago', 'Mago'], ['gorra', 'Gorra'], ['casco', 'Casco'], ['corona', 'Corona'], ['paja', 'Paja'], ['capucha', 'Capucha'], ['cocinero', 'Cocinero'], ['fiesta', 'Fiesta'], ['ninguno', 'Sin sombrero']];
   var PEINADOS = [['corto', 'Corto'], ['largo', 'Largo'], ['melena', 'Melena'], ['calvo', 'Calvo']];
   function abrirSastre() {
     cerrarDialogo(); Retos.panel.abrir();
@@ -356,7 +357,7 @@
     var ni = el('input'); ni.type = 'text'; ni.maxLength = 14; ni.value = nombre; ni.oninput = function () { nombre = ni.value; };
     ni.addEventListener('keydown', function (e) { e.stopPropagation(); });
     ctl.appendChild(el('h5', '', 'Nombre')); ctl.appendChild(ni);
-    fila('Ropa', ROPAS, 'ropa', true); fila('Piel', PIELES, 'piel', true); fila('Pelo', PELOS, 'pelo', true); fila('Peinado', PEINADOS, 'peinado'); fila('Sombrero', SOMBREROS, 'sombrero');
+    fila('Ropa', ROPAS, 'ropa', true); fila('Piel', PIELES, 'piel', true); fila('Pelo', PELOS, 'pelo', true); fila('Peinado', PEINADOS, 'peinado'); fila('Sombrero', SOMBREROS.filter(function (h) { return Extras.tengoSombrero(h[0]); }), 'sombrero');
     function poseidos(tipo, f) { return Extras.TIENDA.filter(function (t) { return t.tipo === tipo && S.comprado[t.id]; }).map(f); }
     var capas = poseidos('capa', function (t) { return t.id.split(':')[1]; });
     if (capas.length) { ctl.appendChild(el('h5', '', 'Capa')); var dc = el('div', 'colores'); [''].concat(capas).forEach(function (v) { var b = el('button'); if (v) b.style.background = v; else { b.textContent = '✕'; b.style.cssText = 'background:#3d3080;color:#fff'; } if ((a.capa || '') === v) b.classList.add('sel'); b.onclick = function () { a.capa = v; Array.prototype.forEach.call(dc.children, function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); pintar(); Audio2.sfx('clic'); }; dc.appendChild(b); }); ctl.appendChild(dc); }
@@ -499,7 +500,7 @@
   function pintaPerfilPausa() {
     var S = Estado.get(), n = Estado.nivelXP(S.xp), pc = Math.min(100, Math.round(n.actual / n.siguiente * 100));
     var nom = String(S.nombre).replace(/[<>&]/g, '');
-    $('#pausa-perfil').innerHTML = '<div class="pp-fila"><b>' + nom + '</b><span>Nivel ' + n.nivel + '</span></div>' +
+    $('#pausa-perfil').innerHTML = '<div class="pp-fila"><b>' + nom + '</b><span>Nivel ' + n.nivel + '</span></div>' + (window.Portal && Portal.tituloActual() ? '<div class="pp-xp">« ' + Portal.tituloActual() + ' »</div>' : '') +
       '<div class="pp-barra"><i style="width:' + pc + '%"></i></div><div class="pp-xp">' + n.actual + ' / ' + n.siguiente + ' XP</div>' +
       '<div class="pp-datos"><span>🪙 ' + (S.monedas || 0) + '</span><span>📜 ' + Estado.contarHechos() + '/63</span><span>👑 ' + Estado.contarJefes() + '/8</span><span>🔥 ' + Estado.racha() + '</span></div>';
   }
@@ -520,6 +521,7 @@
       Audio2.sfx('clic'); var a = b.dataset.a;
       if (a === 'seguir') pausa(false);
       else if (a === 'entreno') { pausa(false); Entreno.hub(); }
+      else if (a === 'portal') { pausa(false); Portal.abrir(); }
       else if (a === 'grimorio') { pausa(false); abrirGrimorio(); }
       else if (a === 'logros') { pausa(false); abrirLogros(); }
       else if (a === 'clasif') { pausa(false); Extras.clasificacion(function () { pausa(true); }); }
@@ -576,6 +578,7 @@
   $('#t-apuntes').onclick = function () { Audio2.init(); Audio2.sfx('clic'); abrirApuntes(); };
   $('#t-practicas').onclick = function () { Audio2.init(); Audio2.sfx('clic'); abrirPracticas(); };
   $('#t-entreno').onclick = function () { Audio2.init(); Audio2.sfx('clic'); Entreno.hub(); };
+  $('#t-portal').onclick = function () { Audio2.init(); Audio2.sfx('clic'); Portal.abrir(); };
   $('#t-ajustes').onclick = function () { Audio2.init(); abrirAjustes(function () { Motor.bloquear(true); }); };
 
   function mostrarTituloRacha() {

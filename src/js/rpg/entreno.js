@@ -52,7 +52,7 @@
         if (hecho) return;
         var ok = i === q.c; hecho = true; b.classList.add(ok ? 'ok' : 'mal'); o.children[q.c].classList.add('ok');
         Audio2.sfx(ok ? 'ok' : 'mal');
-        if (ok) Estado.get().logica++; Estado.guardar();
+        if (ok) { Estado.get().logica++; Estado.metaSuma(1); } Estado.guardar();
         Retos.mensaje(est.pie, (ok ? '¡Correcto! ' : 'No era esa. ') + q.e, ok ? 'ok' : 'mal');
         est.pie.appendChild(boton('Siguiente ▶', ok ? 'ok' : '', function () { cb(ok, 0); }));
       };
@@ -73,7 +73,7 @@
     function pinta() {
       if (i >= c.items.length) return fin();
       var it = c.items[i], est = estructura(c.titulo + ' · ' + (i + 1) + '/' + c.items.length, null);
-      var x = boton('✕ Salir', '', function () { limpiar(); hub(); }); x.style.padding = '4px 12px'; est.cab.appendChild(x);
+      var x = boton('✕ Salir', '', function () { limpiar(); (c.volver || hub)(); }); x.style.padding = '4px 12px'; est.cab.appendChild(x);
       if (c.segundos) { var t = el('span', 'tiempo'); t.style.cssText = 'font-weight:700;font-size:18px;color:#ffd43b'; est.cab.insertBefore(t, x); var upd = function () { t.textContent = '⏱ ' + Math.floor(restante / 60) + ':' + ('0' + (restante % 60)).slice(-2); }; upd(); clearInterval(reloj); reloj = setInterval(function () { restante--; upd(); if (restante <= 0) fin('tiempo'); }, 1000); }
       var after = function (ok) { if (ok) bien++; else malos.push(it); i++; pinta(); };
       if (it.tipo === 'logica') montarLogica(est, it, {}, after);
@@ -95,7 +95,7 @@
 
   /* ---------- 1. Repaso espaciado ---------- */
   function repaso() {
-    var S = Estado.get(), pend = Estado.pendientesRepaso().sort(function (a, b) { return S.fallos[b] - S.fallos[a]; });
+    var S = Estado.get(), pend = Estado.pendientesRepaso().sort(function (a, b) { return (S.fallos[b] || 0) - (S.fallos[a] || 0) || Estado.caja(a) - Estado.caja(b); });
     var ids = pend.slice(0, 8), tope = unidadMax();
     var otros = mezclar(NIVELES.filter(function (n) { return n.unidad <= tope && ids.indexOf(n.id) < 0 && S.hechos[n.id]; }).map(function (n) { return n.id; }));
     var extra = mezclar(NIVELES.filter(function (n) { return n.unidad <= tope && ids.indexOf(n.id) < 0 && otros.indexOf(n.id) < 0; }).map(function (n) { return n.id; }));
@@ -105,8 +105,9 @@
     items = mezclar(items);
     if (!items.length) return hub();
     sesion({ titulo: '🔁 Repaso', items: items, fin: function (r) {
+      Estado.cuenta('repasos', r.bien); if (window.Portal) Portal.revisarColeccion();
       var nuevos = Estado.pendientesRepaso().length;
-      finPantalla('🔁 Repaso', r.bien + ' de ' + r.total + ' a la primera', r.bien * 4 + 6, r.bien, nuevos ? 'Te quedan <b>' + nuevos + '</b> temas pendientes de repaso. Repite hasta dejarlos a cero.' : '¡No te queda ningún tema pendiente!', hub);
+      finPantalla('🔁 Repaso', r.bien + ' de ' + r.total + ' a la primera', r.bien * 4 + 6, r.bien, nuevos ? 'Aún te tocan <b>' + nuevos + '</b> temas. Cada acierto retrasa el siguiente repaso de ese tema (1, 2, 4, 8, 16 días) y cada fallo lo trae de vuelta hoy.' : '¡Por hoy no te toca repasar nada! Los temas volverán cuando toque.', hub);
     } });
   }
 
@@ -285,8 +286,9 @@
     est.cuerpo.appendChild(el('div', 'sub-q', 'Practica fuera de la aventura para entender mejor la lógica. Cada ejercicio que falles volverá a salir en el repaso.'));
     var g = el('div', 'rejilla'); g.style.gridTemplateColumns = 'repeat(auto-fill, minmax(330px, 1fr))';
     [
+      ['🎮 Portal de minijuegos', 'Contrarreloj, historias con consecuencias, colección y más', function () { Portal.abrir(); }, true],
       ['📅 Misión diaria', (hecha ? '✓ Hecha hoy. ' : 'Un reto corto cada día. ') + '🔥 Racha: ' + rc + (rc === 1 ? ' día' : ' días'), diaria, !hecha],
-      ['🔁 Repaso', pend ? pend + ' temas con fallos esperan repaso' : 'Mezcla de temas ya vistos', repaso, pend > 0],
+      ['🔁 Repaso', pend ? 'Hoy te tocan ' + pend + ' temas (fallos y repasos vencidos)' : 'Nada pendiente: mezcla de temas ya vistos', repaso, pend > 0],
       ['📝 Modo examen', '10 preguntas, 15 minutos, nota sobre 10', examenElegir],
       ['🧩 Lógica sin código', 'Sigue el programa a mano: bucles, condiciones, operadores', logica],
       ['🐞 Depurador', 'Ejecuta paso a paso y mira cambiar las variables', function () { depurador(null, '', unidadMax()); }],
@@ -299,5 +301,5 @@
     est.pie.appendChild(boton('Cerrar', 'oro', salirTodo));
   }
 
-  root.Entreno = { init: function (c) { cfg = Object.assign(cfg, c); }, hub: hub, diaria: diaria, repaso: repaso, depurador: depurador, progreso: progreso };
+  root.Entreno = { salirTodo: salirTodo, sesion: sesion, finPantalla: finPantalla, itemLogica: itemLogica, itemsDeNivel: itemsDeNivel, unidadMax: unidadMax, nivelPorId: nivelPorId, limpiar: limpiar, init: function (c) { cfg = Object.assign(cfg, c); }, hub: hub, diaria: diaria, repaso: repaso, depurador: depurador, progreso: progreso };
 })(window);

@@ -9,6 +9,14 @@
   /* Novedades por versión (la más nueva, primero). Para publicar una actualización: añade aquí una entrada nueva ARRIBA con
      el número siguiente y solo lo que cambia; cada jugador verá únicamente lo que no había visto. */
   var VERSIONES = [
+    { v: '10', titulo: 'Portal de minijuegos', items: [
+      '🎮 Nuevo Portal de minijuegos (desde el menú o la pantalla de título): Contrarreloj, Predice la salida, Rellena huecos, Ordena el código y Caza-errores.',
+      '📖 Historias con consecuencias: lee el código, decide y mira cómo tus fallos cambian el final. Con un final perfecto la historia te recordará.',
+      '🎯 Meta diaria: completa 5 ejercicios al día para ganar premio; se ve en la barra superior.',
+      '⏱ Contrarreloj de 60 segundos con bonus por tramos y premio doble la primera vez del día.',
+      '🎒 Colección: capas, mascotas (robot, zorro), sombreros y títulos que se ganan jugando.',
+      '💡 Pistas escalonadas (idea, casi la solución, solución) y 🔁 repaso inteligente que te recuerda los temas que más fallas.'
+    ] },
     { v: '9', titulo: 'Competición y dificultad', items: [
       '🏆 Ranking online renovado: clasifícate por nivel y XP, monedas, misiones, jefes, racha o logros, y mira en qué puesto estás.',
       '📈 Dificultad progresiva: cuanto más nivel tienes, más preguntas de práctica, jefes con más vida y estrellas más exigentes (a cambio, más recompensa). Se puede quitar con el «Modo relajado» en Ajustes → Juego.',
@@ -57,7 +65,14 @@
     { id: 'color:#ffd43b', ico: '✨', nombre: 'Nombre dorado', desc: 'Tu nombre brilla en dorado.', precio: 30, tipo: 'color' },
     { id: 'color:#ff8fab', ico: '🌸', nombre: 'Nombre rosa', desc: 'Tu nombre en rosa.', precio: 30, tipo: 'color' },
     { id: 'color:#66d9e8', ico: '💎', nombre: 'Nombre cian', desc: 'Tu nombre en cian.', precio: 30, tipo: 'color' },
-    { id: 'color:#8ce99a', ico: '🍀', nombre: 'Nombre verde', desc: 'Tu nombre en verde.', precio: 30, tipo: 'color' }
+    { id: 'color:#8ce99a', ico: '🍀', nombre: 'Nombre verde', desc: 'Tu nombre en verde.', precio: 30, tipo: 'color' },
+    /* se ganan jugando (Portal de minijuegos → Colección): no salen a la venta */
+    { id: 'capa:#1a1b41', ico: '🌌', nombre: 'Capa de la noche', precio: 0, tipo: 'capa', ganado: true },
+    { id: 'capa:#e8590c', ico: '🔥', nombre: 'Capa de brasas', precio: 0, tipo: 'capa', ganado: true },
+    { id: 'capa:#74c0fc', ico: '❄️', nombre: 'Capa de hielo', precio: 0, tipo: 'capa', ganado: true },
+    { id: 'mascota:robot', ico: '🤖', nombre: 'Mascota: robot', precio: 0, tipo: 'mascota', ganado: true },
+    { id: 'mascota:zorro', ico: '🦊', nombre: 'Mascota: zorro', precio: 0, tipo: 'mascota', ganado: true },
+    { id: 'color:#e599f7', ico: '💜', nombre: 'Nombre violeta', precio: 0, tipo: 'color', ganado: true }
   ];
   var VENTA = { pocion: 10, pergamino: 6 };
   var TRUEQUES = [
@@ -80,7 +95,7 @@
       });
       est.cuerpo.appendChild(pes);
       var g = el('div', 'rejilla');
-      if (tab === 'comprar') TIENDA.forEach(function (it) {
+      if (tab === 'comprar') TIENDA.filter(function (t) { return !t.ganado; }).forEach(function (it) {
         var ya = it.tipo !== 'inv' && S.comprado[it.id];
         var d = el('div', 'item' + (ya ? ' hecha' : ''), '<b>' + it.ico + ' ' + esc(it.nombre) + '</b><small>' + esc(it.desc) + '<br>' + (ya ? '✔ Comprado' : '<b>' + it.precio + ' 🪙</b>') + '</small>');
         if (!ya) d.onclick = function () {

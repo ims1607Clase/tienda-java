@@ -273,7 +273,7 @@
       if (cerrado) return;
       if (ok) {
         cerrado = true; Audio2.sfx('ok'); mensaje(est.pie, '¡Correcto!', 'ok'); verExpl();
-        if (!opts.sinRegistro) Estado.registrar(mini.nivel.id, (opts.fallos || 0) === 0);
+        if (!opts.sinRegistro) Estado.registrar(mini.nivel.id, (opts.fallos || 0) === 0); if (!opts.sinMeta) Estado.metaSuma(1);
         $('.btn.oro', cont) && ($('.btn.oro', cont).disabled = true);
         est.pie.appendChild(boton('Siguiente ▶', 'ok', function () { cb(true, opts.fallos); }));
       } else {
@@ -309,10 +309,24 @@
     var sal = el('div', 'salida mono'); sal.textContent = 'Aquí verás lo que imprime tu programa…'; lado.appendChild(sal);
     var pistas = el('div'); lado.appendChild(pistas);
     ed.appendChild(izq); ed.appendChild(lado); est.cuerpo.appendChild(ed);
-    var usadas = 0;
-    est.pie.appendChild(boton('💡 Pista (' + nivel.pistas.length + ')', '', function (b) {
-      if (usadas < nivel.pistas.length) { var SP = Estado.get(); if (usadas === 0 && SP.inv && SP.inv.pergamino > 0) { SP.inv.pergamino--; opts.gratis = 1; Estado.guardar(); } pistas.appendChild(el('div', 'pista', (opts.gratis && usadas === 0 ? '📜 ' : '💡 ') + nivel.pistas[usadas])); usadas++; opts.pistas = usadas - (opts.gratis || 0); b.textContent = '💡 Pista (' + (nivel.pistas.length - usadas) + ')'; if (usadas === nivel.pistas.length) b.disabled = true; }
-    }));
+    /* Pistas escalonadas: 1.ª gratis (solo una idea) · las siguientes restan estrellas (el pergamino cubre la primera de pago) · al final, ver la solución */
+    var usadas = 0, pagadas = 0, N = nivel.pistas.length, SOL = '🔓 Ver la solución';
+    var ETAPA = function (k) { return N === 1 ? 'Pista' : k === 1 ? 'Idea' : k === N ? 'Casi la solución' : 'Pista'; };
+    var bp = boton('', '', function (b) {
+      if (usadas < N) {
+        var SP = Estado.get(), gratisEste = usadas === 0;
+        if (!gratisEste && !opts.gratis && SP.inv && SP.inv.pergamino > 0) { SP.inv.pergamino--; opts.gratis = 1; gratisEste = true; Estado.guardar(); }
+        pistas.appendChild(el('div', 'pista', (gratisEste && usadas > 0 ? '📜 ' : '💡 ') + '<b>' + ETAPA(usadas + 1) + ' (' + (usadas + 1) + '/' + N + '):</b> ' + nivel.pistas[usadas]));
+        usadas++; if (!gratisEste) pagadas++; opts.pistas = pagadas;
+        sigue();
+      } else if (!b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = '¿Seguro? Cuenta como 1 estrella y la mitad de XP'; }
+      else { opts.solucion = 1; opts.pistas = Math.max(pagadas, 3); ta.value = nivel.solucion; ta.dispatchEvent(new Event('input')); pistas.appendChild(el('div', 'pista', '🔓 He puesto la solución en el editor. Léela, entiéndela y pulsa «Comprobar».')); b.disabled = true; b.textContent = '🔓 Solución mostrada'; }
+    });
+    function sigue() {
+      if (usadas < N) bp.textContent = '💡 ' + ETAPA(usadas + 1) + ' (' + (usadas + 1) + '/' + N + ')' + (usadas === 0 ? ' · gratis' : '');
+      else if (!opts.solucion) bp.textContent = SOL;
+    }
+    sigue(); est.pie.appendChild(bp);
     est.pie.appendChild(boton('↺ Reiniciar', '', function () { ta.value = nivel.inicio; ta.dispatchEvent(new Event('input')); }));
     est.pie.appendChild(boton('▶ Ejecutar', '', function () {
       var r = Evaluador.correr(ta.value, entrada.value);
@@ -398,11 +412,11 @@
     function codigo() {
       var est = estructura(nivel.apartado + ' · ' + nivel.titulo, PASOS, 2);
       montarCodigo(est, nivel, opts, function () {
-        var est3 = Math.max(1, 3 - (opts.pistas > 0 ? 1 : 0) - (opts.fallos >= DIF.fallosEstrella ? 1 : 0) - (opts.pistas >= 3 ? 1 : 0));
+        var est3 = opts.solucion ? 1 : Math.max(1, 3 - (opts.pistas > 0 ? 1 : 0) - (opts.fallos >= DIF.fallosEstrella ? 1 : 0) - (opts.pistas >= 3 ? 1 : 0));
         var S = Estado.get(), prev = S.hechos[nivel.id] || 0;
         S.hechos[nivel.id] = Math.max(prev, est3); S.fechas = S.fechas || {}; if (!prev) S.fechas[nivel.id] = Estado.hoy();
-        var xp = prev ? 4 : Math.round((20 + nivel.unidad * 4 + est3 * 4) * DIF.premio), mon = prev ? 1 : Math.round((4 + est3 * 3) * DIF.premio);
-        var sub = dar(xp, mon);
+        var xp = prev ? 4 : Math.round((20 + nivel.unidad * 4 + est3 * 4) * DIF.premio * (opts.solucion ? 0.5 : 1)), mon = prev ? 1 : Math.round((4 + est3 * 3) * DIF.premio);
+        var sub = dar(xp, mon); Estado.metaSuma(1);
         Estado.guardar(); hud();
         recompensa(estructura('¡Misión cumplida!', PASOS, 3), '¡Misión cumplida!', est3, xp, mon, sub, prev ? 'Ya la habías superado: ganas menos recompensa.' : '', function () { cierre(true); }, 'Volver al reino');
       });
@@ -472,5 +486,5 @@
     arena(est0, jf.frase);
   }
 
-  root.Retos = { dificultad: dificultad, montarMini: montarMini, opcionesMini: opcionesMini, mezclar: mezclar, estructura: estructura, boton: boton, mensaje: mensaje, mision: mision, jefe: jefe, cerrar: cerrar, salirAtajo: function () { var b = caja && caja.querySelector('.p-salir'); if (b) b.click(); }, panel: { abrir: abrir, cerrar: cerrar, estructura: estructura, boton: boton, el: el, esc: esc, icono: icono }, ponerHud: function (f) { hud = f; } };
+  root.Retos = { montarCodigo: montarCodigo, dificultad: dificultad, montarMini: montarMini, opcionesMini: opcionesMini, mezclar: mezclar, estructura: estructura, boton: boton, mensaje: mensaje, mision: mision, jefe: jefe, cerrar: cerrar, salirAtajo: function () { var b = caja && caja.querySelector('.p-salir'); if (b) b.click(); }, panel: { abrir: abrir, cerrar: cerrar, estructura: estructura, boton: boton, el: el, esc: esc, icono: icono }, ponerHud: function (f) { hud = f; } };
 })(window);

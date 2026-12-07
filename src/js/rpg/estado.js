@@ -28,7 +28,7 @@
     { id: 'perfecto', nombre: 'Matrícula de honor', desc: 'Saca un 10 en un examen.', secreto: true }
   ];
   var base = function () {
-    return { v: 1, nombre: 'Aprendiz', aspecto: { ropa: '#4263eb', sombrero: 'mago', sombreroColor: '#5a3ec8', peinado: 'corto', pelo: '#4a3320', piel: '#ffd7ad', baston: true }, hechos: {}, jefes: {}, xp: 0, monedas: 0, logros: {}, tiempo: 0, ajustes: { musica: 0.5, sonido: 0.8, general: 1, pista: 'auto', texto: 'normal', silencio: false, discord: true, diaNoche: 'auto', ambiente: true, online: true }, tutorial: false, region: 0, nuevo: true, fallos: {}, stats: {}, racha: 0, ultimoDia: '', diaria: '', examenes: {}, depurados: 0, logica: 0, vistos: {}, inv: { pocion: 0, pergamino: 0 }, comprado: {}, amigos: [], novedades: '', cofres: {}, enc: {}, cont: { sinpistas: 0, compras: 0, apuntes: 0, aciertos: 0, aspectos: 0, cofres: 0 }, fechas: {}, mascota: '', colorNombre: '', visitas: {} };
+    return { v: 1, nombre: 'Aprendiz', aspecto: { ropa: '#4263eb', sombrero: 'mago', sombreroColor: '#5a3ec8', peinado: 'corto', pelo: '#4a3320', piel: '#ffd7ad', baston: true }, hechos: {}, jefes: {}, xp: 0, monedas: 0, logros: {}, tiempo: 0, ajustes: { musica: 0.5, sonido: 0.8, general: 1, pista: 'auto', texto: 'normal', silencio: false, discord: true, diaNoche: 'auto', ambiente: true, online: true }, tutorial: false, region: 0, nuevo: true, fallos: {}, stats: {}, racha: 0, ultimoDia: '', diaria: '', examenes: {}, depurados: 0, logica: 0, vistos: {}, inv: { pocion: 0, pergamino: 0 }, comprado: {}, amigos: [], novedades: '', cofres: {}, enc: {}, cont: { sinpistas: 0, compras: 0, apuntes: 0, aciertos: 0, aspectos: 0, cofres: 0 }, fechas: {}, mascota: '', colorNombre: '', visitas: {}, meta: { f: '', n: 0, ok: 0, tot: 0, rc: 0, u: '' }, rep: {}, portal: {}, hist: {}, cosm: {}, titulo: '' };
   };
   var S = base();
   var integra = true; /* false si la partida guardada se editó a mano */
@@ -101,15 +101,42 @@
     revisarLogros(); guardar();
     return true;
   }
-  /* registra un acierto o fallo en un ejercicio de un nivel (alimenta el repaso y el progreso) */
+  /* registra un acierto o fallo en un ejercicio de un nivel (alimenta el repaso y el progreso).
+     Repaso inteligente: cada tema tiene una «caja» (0-4). Acertar la sube y retrasa el próximo repaso (1, 2, 4, 8, 16 días); fallar la baja a 0 y vuelve hoy. */
+  var INTERVALOS = [0, 1, 2, 4, 8, 16];
+  function sumaDias(n) { var d = new Date(); d.setDate(d.getDate() + n); return hoy(d); }
   function registrar(id, ok) {
     var u = parseInt(String(id).slice(1), 10) || 0, st = (S.stats[u] = S.stats[u] || { ok: 0, mal: 0 });
     S.cont = S.cont || {}; if (ok) S.cont.aciertos = (S.cont.aciertos || 0) + 1;
     if (ok) { st.ok++; if (S.fallos[id]) S.fallos[id] = Math.max(0, S.fallos[id] - 1); }
     else { st.mal++; S.fallos[id] = (S.fallos[id] || 0) + 1; }
+    S.rep = S.rep || {}; var r = S.rep[id] || (S.rep[id] = { c: 0, p: hoy() });
+    if (ok) { r.c = Math.min(5, r.c + 1); r.p = sumaDias(INTERVALOS[r.c]); } else { r.c = 0; r.p = hoy(); }
     guardar();
   }
-  function pendientesRepaso() { return Object.keys(S.fallos).filter(function (k) { return S.fallos[k] > 0; }); }
+  /* temas que tocan hoy: con fallos pendientes o cuyo repaso ya ha vencido */
+  function pendientesRepaso() {
+    var h = hoy(); S.rep = S.rep || {};
+    return Object.keys(S.fallos).filter(function (k) { return S.fallos[k] > 0; }).concat(Object.keys(S.rep).filter(function (k) { return !(S.fallos[k] > 0) && S.rep[k].p <= h && S.rep[k].c < 5; }));
+  }
+  function caja(id) { return (S.rep && S.rep[id] && S.rep[id].c) || 0; }
+
+  /* ---------- Meta diaria: N ejercicios al día, con premio y racha de metas ---------- */
+  var META_OBJ = 5, alMeta = null;
+  function metaDe() { var m = S.meta; if (!m) m = S.meta = { f: '', n: 0, ok: 0, tot: 0, rc: 0, u: '' }; if (m.f !== hoy()) { m.f = hoy(); m.n = 0; m.ok = 0; } return m; }
+  function metaSuma(k) {
+    var m = metaDe(), nueva = false, prem = null;
+    m.n += (k === undefined ? 1 : k);
+    if (!m.ok && m.n >= META_OBJ) {
+      m.ok = 1; m.tot = (m.tot || 0) + 1; m.rc = m.u === ayer() ? (m.rc || 0) + 1 : 1; m.u = hoy(); m.max = Math.max(m.max || 0, m.rc); nueva = true;
+      prem = { xp: 20, mon: 10 + Math.min(m.rc, 7) * 2, extra: '' };
+      if (m.rc === 3) { prem.mon += 15; prem.extra = '🎁 ¡3 metas seguidas! +15 🪙 extra'; }
+      if (m.rc === 7) { S.inv = S.inv || { pocion: 0, pergamino: 0 }; S.inv.pocion++; S.inv.pergamino++; prem.extra = '🎁 ¡7 metas seguidas! +1 🧪 y +1 📜'; }
+      dar(prem.xp, prem.mon);
+    }
+    guardar(); if (alMeta) alMeta(m, nueva, prem);
+  }
+
   var avisos = [];
   function desbloquear(id) {
     if (S.logros[id]) return;
@@ -157,7 +184,7 @@
   root.Estado = {
     get: function () { return S; },
     cargar: cargar, guardar: guardar, reiniciar: reiniciar, nivelXP: nivelXP, dar: dar, LOGROS: LOGROS, revisarLogros: revisarLogros,
-    contarHechos: contarHechos, hoy: hoy, racha: racha, completarDiaria: completarDiaria, registrar: registrar, pendientesRepaso: pendientesRepaso, contarJefes: contarJefes, avisos: avisos,
+    contarHechos: contarHechos, hoy: hoy, racha: racha, completarDiaria: completarDiaria, registrar: registrar, pendientesRepaso: pendientesRepaso, caja: caja, metaDe: metaDe, metaSuma: metaSuma, META_OBJ: META_OBJ, ayer: ayer, sumaDias: sumaDias, alMeta: function (f) { alMeta = f; }, contarJefes: contarJefes, avisos: avisos,
     integra: function () { return integra; }, copias: copias, restaurar: restaurar,
     cuenta: function (k, n) { S.cont = S.cont || {}; S.cont[k] = (S.cont[k] || 0) + (n === undefined ? 1 : n); }
   };
