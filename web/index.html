@@ -54,13 +54,40 @@ h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px;text-align:center}
 .final{text-align:center;padding-bottom:70px}
 footer{text-align:center;color:var(--suave);font-size:14px;padding:26px 20px 40px;border-top:1px solid #2a2255}
 footer a{color:var(--suave)}
+
+/* Navidad: solo del 1 de diciembre al 7 de enero (o con ?navidad=1) */
+.solo-nav{display:none}
+body.navidad .solo-nav{display:block}
+body.navidad .hero{background:linear-gradient(rgba(15,10,36,.35),var(--fondo) 96%),url(img/navidad-hero.jpg) center/cover;image-rendering:pixelated}
+body.navidad .hero::before{content:"";position:absolute;left:0;right:0;top:0;height:22px;background:radial-gradient(circle at 12px 12px,#ff4d4d 0 4px,transparent 5px) 0 0/48px 22px,radial-gradient(circle at 36px 12px,#ffd43b 0 4px,transparent 5px) 0 0/48px 22px,radial-gradient(circle at 24px 12px,#4dabf7 0 4px,transparent 5px) 0 0/48px 22px,linear-gradient(#0000 10px,#0000);animation:luces 1.6s steps(2) infinite}
+body.navidad .hero::after{content:"";position:absolute;left:0;right:0;top:11px;height:2px;background:#1b3a2a}
+@keyframes luces{50%{filter:brightness(.55)}}
+body.navidad h1{color:#fff;text-shadow:0 5px 0 #b3202a,0 10px 24px #0009}
+body.navidad .tag{color:#ffb3b3}
+.nav-aviso{max-width:640px;margin:0 auto 22px;background:rgba(26,19,56,.88);border:2px solid #c0392b;border-radius:14px;padding:12px 18px;font-size:16px;color:#ffe3e3}
+.nav-aviso b{color:#fff}
+#nieve{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.nav-sec .capturas{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.nav-sec ul{max-width:640px;margin:0 auto 26px;padding:0;list-style:none;color:var(--suave)}
+.nav-sec li{padding:7px 0 7px 22px;position:relative}
+.nav-sec li::before{content:"";position:absolute;left:2px;top:15px;width:9px;height:9px;border-radius:50%;background:#ff4d4d}
+.nav-sec li:nth-child(2n)::before{background:#37b24d}
+@media (prefers-reduced-motion:reduce){body.navidad .hero::before{animation:none}#nieve{display:none}}
 </style>
 </head>
 <body>
+<script>
+(function () {
+  var d = new Date(), m = d.getMonth(), nav = m === 11 || (m === 0 && d.getDate() <= 7);
+  if (/[?&]navidad=1/.test(location.search)) nav = true; if (/[?&]navidad=0/.test(location.search)) nav = false;
+  if (nav) document.body.classList.add('navidad');
+})();
+</script>
+<canvas id="nieve" class="solo-nav" aria-hidden="true"></canvas>
 
 <header class="hero">
   <img class="logo" src="img/icono.png" alt="">
-  <div class="tag">⚔ Una aventura para aprender a programar ⚔</div>
+  <div class="tag">Una aventura para aprender a programar</div>
   <h1>Reino del Código</h1>
   <p class="sub">Explora el reino, ayuda a sus habitantes y derrota a los Bugs escribiendo <b>Java de verdad</b>. Practica jugando, a tu ritmo.</p>
   <div class="botones">
@@ -68,9 +95,26 @@ footer a{color:var(--suave)}
     <a class="btn mor" href="jugar/">▶ Jugar en el navegador</a>
   </div>
   <div class="mini">Gratis · Sin registro · Se actualiza solo</div>
+  <div class="nav-aviso solo-nav" style="margin-top:18px"><b>Actualización de Navidad.</b> Villa Main nevada, árboles con luces, Papá Noel y cosméticos navideños hasta el 7 de enero.</div>
   <div class="movil-nota" id="movil-nota" hidden>📱 <b>Estás en el móvil:</b> pulsa «Jugar» y, para tenerlo como app, abre el menú del navegador y elige <b>«Añadir a pantalla de inicio»</b>. El instalador de Windows es solo para ordenador.</div>
   <div class="stats" id="stats" hidden><span>⬇ <b id="n-desc">0</b> descargas</span><span>🏷 versión <b id="n-ver">-</b></span><span id="en-linea" hidden>🟢 <b id="n-on">0</b> jugando ahora</span></div>
 </header>
+
+<section class="nav-sec solo-nav" id="navidad">
+  <h2>Navidad en Villa Main</h2>
+  <p class="lead">El reino se ha llenado de nieve. Hasta el 7 de enero.</p>
+  <ul>
+    <li>Nieve cayendo, estanque helado y árboles de Navidad con luces.</li>
+    <li>Papá Noel, en la plaza: un regalo cada día que le hables.</li>
+    <li>Sombreros de reno, elfo y acebo; capas, mascotas y colores de nombre navideños.</li>
+    <li>Con sus regalos ganas el gorro de Papá Noel, un título y la capa de nieve.</li>
+  </ul>
+  <div class="capturas">
+    <img src="img/g-navidad-1.jpg" alt="La plaza de Villa Main nevada, con Papá Noel y los árboles de Navidad" loading="lazy">
+    <img src="img/g-navidad-2.jpg" alt="El Valle del Hola Mundo bajo la nieve" loading="lazy">
+    <img src="img/g-navidad-3.jpg" alt="El estanque helado y un muñeco de nieve" loading="lazy">
+  </div>
+</section>
 
 <section id="instalar">
   <h2>Instalar es muy fácil</h2>
@@ -122,7 +166,7 @@ footer a{color:var(--suave)}
   </div>
 </section>
 
-<footer>Reino del Código · hecho para practicar Programación de 1º DAM · <a href="https://github.com/ims1607Clase/tienda-java">código en GitHub</a></footer>
+<footer><span class="solo-nav">Felices fiestas · </span>Reino del Código · hecho para practicar Programación de 1º DAM · <a href="https://github.com/ims1607Clase/tienda-java">código en GitHub</a></footer>
 <script>
 (function () {
   function on() {
@@ -155,6 +199,29 @@ if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { document.bod
       pinta(d);
     })
     .catch(function () { /* sin conexión con GitHub: no se muestra el contador */ });
+})();
+</script>
+<script>
+(function () {
+  if (!document.body.classList.contains('navidad') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var c = document.getElementById('nieve'), x = c.getContext('2d'), W, H, f = [], N = 90;
+  function medir() { W = c.width = innerWidth; H = c.height = innerHeight; }
+  medir(); addEventListener('resize', medir);
+  for (var i = 0; i < N; i++) f.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.2, v: 18 + Math.random() * 30, a: Math.random() * 6.28 });
+  var t0 = performance.now();
+  function paso(t) {
+    var dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
+    if (!document.hidden) {
+      x.clearRect(0, 0, W, H); x.fillStyle = '#fff';
+      f.forEach(function (p) {
+        p.y += p.v * dt / H; p.a += dt; if (p.y > 1.02) { p.y = -0.02; p.x = Math.random(); }
+        x.globalAlpha = 0.5 + p.r / 5; var s = Math.round(p.r);
+        x.fillRect(Math.round(p.x * W + Math.sin(p.a) * 14), Math.round(p.y * H), s, s);
+      });
+    }
+    requestAnimationFrame(paso);
+  }
+  requestAnimationFrame(paso);
 })();
 </script>
 </body>
