@@ -1,7 +1,7 @@
 {
   "name": "java-quest",
   "productName": "Reino del Código",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Aventura RPG para aprender Java y mejorar la lógica de programación (Programación 1º DAM)",
   "main": "main.js",
   "scripts": {
