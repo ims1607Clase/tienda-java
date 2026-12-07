@@ -1,8 +1,7 @@
 /* ============================================================
    Bot de Discord de Reino del Código
-   - /construir (solo el dueño): crea categorías, canales, roles, permisos y mensajes de la comunidad
-   - Tickets con botón, reportes de bugs con estados, sugerencias, anuncios
-   - /ranking y /online con los datos del juego
+   - /construir (solo el dueño): roles, categorías, canales, permisos, descripciones y paneles de la comunidad
+   - Tickets con transcripción, bugs con estados, sugerencias, anuncios, ranking y jugadores conectados
    ============================================================ */
 const fs = require('fs'), path = require('path');
 /* lector mínimo de .env (sin dependencias extra) */
@@ -15,38 +14,92 @@ try {
 
 const {
   Client, GatewayIntentBits, PermissionFlagsBits: P, ChannelType, ActionRowBuilder, ButtonBuilder, ButtonStyle,
-  EmbedBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, SlashCommandBuilder, AttachmentBuilder, MessageFlags
+  EmbedBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, SlashCommandBuilder, AttachmentBuilder, MessageFlags,
+  StringSelectMenuBuilder
 } = require('discord.js');
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const OWNER_ID = process.env.OWNER_ID || '774666690003730464'; /* ims1607 */
 const GUILD_ID = process.env.GUILD_ID || ''; /* opcional: limitar el bot a un único servidor */
-const API = process.env.API_URL || 'https://reinodelcodigo.vercel.app/api/';
 const WEB = 'https://reinodelcodigo.vercel.app';
+const API = process.env.API_URL || WEB + '/api/';
 const RELEASES = 'https://github.com/ims1607Clase/tienda-java/releases/latest';
 if (!TOKEN) { console.error('Falta DISCORD_TOKEN (créalo en el Developer Portal y ponlo en .env)'); process.exit(1); }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });
 const EFIMERO = MessageFlags.Ephemeral;
 
-/* ---------- datos guardados (ids de roles y canales por servidor) ---------- */
+/* ---------- datos guardados (ids de roles, canales y paneles por servidor) ---------- */
 const FICHERO = path.join(__dirname, 'datos.json');
 let DATOS = {};
 try { DATOS = JSON.parse(fs.readFileSync(FICHERO, 'utf8')); } catch (e) { DATOS = {}; }
 function guardar() { try { fs.writeFileSync(FICHERO, JSON.stringify(DATOS, null, 2)); } catch (e) { console.error('No se pudo guardar datos.json', e.message); } }
-function cfg(gid) { DATOS[gid] = DATOS[gid] || { roles: {}, canales: {} }; return DATOS[gid]; }
+function cfg(gid) { const c = (DATOS[gid] = DATOS[gid] || {}); c.roles = c.roles || {}; c.canales = c.canales || {}; c.paneles = c.paneles || {}; c.bugs = c.bugs || 0; return c; }
 
-/* ---------- roles ---------- */
+/* ============================================================
+   Aspecto: colores, imágenes y constructor de embeds
+   ============================================================ */
+const COL = { morado: 0x7048e8, oro: 0xf5b301, verde: 0x2f9e44, rojo: 0xe03131, azul: 0x1c7ed6, naranja: 0xf59f00, gris: 0x868e96, rosa: 0xd6336c };
+const IMG = (n) => WEB + '/img/' + n;
+const ICONO = IMG('icono.png');
+const LINEA = '▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬';
+function bonito(o) {
+  const e = new EmbedBuilder().setColor(o.color || COL.morado).setAuthor({ name: o.autor || 'Reino del Código', iconURL: o.autorIcono || ICONO });
+  if (o.titulo) e.setTitle(o.titulo);
+  if (o.desc) e.setDescription(o.desc);
+  if (o.mini) e.setThumbnail(o.mini);
+  if (o.img) e.setImage(o.img);
+  if (o.campos && o.campos.length) e.addFields(o.campos);
+  e.setFooter({ text: o.pie || 'Reino del Código · Aprende Java jugando', iconURL: ICONO });
+  if (o.hora) e.setTimestamp();
+  return e;
+}
+const campo = (name, value, inline) => ({ name, value: String(value).slice(0, 1024), inline: !!inline });
+const fila = (...b) => new ActionRowBuilder().addComponents(...b);
+const boton = (id, txt, estilo) => new ButtonBuilder().setCustomId(id).setLabel(txt).setStyle(estilo || ButtonStyle.Primary);
+const enlace = (txt, url) => new ButtonBuilder().setLabel(txt).setStyle(ButtonStyle.Link).setURL(url);
+const recorta = (s, n) => String(s || '').slice(0, n);
+
+/* ============================================================
+   Roles
+   ============================================================ */
+/* equipo y comunidad (de arriba abajo en la jerarquía) */
 const ROLES = [
   { k: 'fundador', n: '👑 Fundador', c: 0xf5b301, hoist: true, perms: [P.Administrator] },
   { k: 'mod', n: '🛡 Moderador', c: 0xe03131, hoist: true, perms: [P.KickMembers, P.BanMembers, P.ModerateMembers, P.ManageMessages, P.ManageThreads, P.MuteMembers, P.DeafenMembers, P.MoveMembers, P.ViewAuditLog, P.ManageNicknames] },
+  { k: 'dev', n: '💻 Desarrollador', c: 0x15aabf, hoist: true, perms: [P.ManageThreads] },
   { k: 'soporte', n: '🛠 Soporte', c: 0x1c7ed6, hoist: true, perms: [P.ManageMessages, P.ManageThreads] },
-  { k: 'tester', n: '🧪 Tester', c: 0x9c36b5, hoist: false, perms: [] },
-  { k: 'novedades', n: '📢 Novedades', c: 0x2f9e44, hoist: false, mention: true, perms: [] },
+  { k: 'colab', n: '🌟 Colaborador', c: 0xfab005, hoist: true, perms: [] },
+  { k: 'tester', n: '🧪 Tester', c: 0x9c36b5, hoist: true, perms: [] },
   { k: 'miembro', n: '🧙 Aprendiz', c: 0x4263eb, hoist: false, perms: [] }
 ];
+/* roles que cada persona se pone sola con los menús del canal #roles */
+const AUTO = {
+  notis: { ph: '🔔 Elige qué avisos quieres recibir', max: 4, ops: [
+    ['novedades', '📢', 'Novedades', 'Cada versión nueva del juego', 0x2f9e44, true],
+    ['eventos', '🎉', 'Eventos', 'Torneos y actividades de la comunidad', 0xf08c00, true],
+    ['retos', '🧩', 'Retos semanales', 'Un reto de Java cada semana', 0x7048e8, true],
+    ['avisoBugs', '🐞', 'Estado de bugs', 'Fallos importantes y su solución', 0xe03131, true]] },
+  curso: { ph: '🎓 ¿Qué estás estudiando?', max: 1, ops: [
+    ['dam1', '📗', '1º DAM', 'Desarrollo de Aplicaciones Multiplataforma', 0x37b24d],
+    ['dam2', '📘', '2º DAM', 'Segundo curso de DAM', 0x1971c2],
+    ['fp', '🧑‍🎓', 'Otro ciclo o FP', 'Otro ciclo formativo', 0x0ca678],
+    ['autodidacta', '🌱', 'Autodidacta', 'Aprendo por mi cuenta', 0x74b816],
+    ['profe', '👨‍🏫', 'Profesor/a', 'Enseño programación', 0xe8590c]] },
+  intereses: { ph: '⭐ ¿Qué te interesa?', max: 6, ops: [
+    ['java', '☕', 'Java', 'Programación en Java', 0xf76707],
+    ['web', '🌐', 'Desarrollo web', 'HTML, CSS, JavaScript…', 0x1098ad],
+    ['gamedev', '🎮', 'Videojuegos', 'Crear juegos', 0xae3ec9],
+    ['mc', '⛏', 'Minecraft y plugins', 'Servidores y plugins', 0x2b8a3e],
+    ['redes', '🖧', 'Redes y sistemas', 'Redes, Linux, servidores', 0x495057],
+    ['ia', '🤖', 'Inteligencia artificial', 'IA y automatización', 0xd6336c]] }
+};
+const ROLES_AUTO = [];
+Object.keys(AUTO).forEach((g) => AUTO[g].ops.forEach((o) => ROLES_AUTO.push({ k: o[0], n: o[1] + ' ' + o[2], c: o[4], hoist: false, mention: !!o[5], perms: [] })));
 
-/* ---------- permisos por tipo de canal ---------- */
+/* ============================================================
+   Permisos por tipo de canal
+   ============================================================ */
 const VER = [P.ViewChannel, P.ReadMessageHistory];
 const ESC = [P.SendMessages, P.AddReactions, P.AttachFiles, P.EmbedLinks, P.SendMessagesInThreads, P.CreatePublicThreads];
 const ow = (id, allow, deny) => ({ id, allow: allow || [], deny: deny || [] });
@@ -59,22 +112,62 @@ function permisos(g, R, tipo) {
     case 'chat': return [ow(E, [], [P.ViewChannel]), ow(R.miembro, VER.concat(ESC))].concat(staff);
     case 'voz': return [ow(E, [], [P.ViewChannel]), ow(R.miembro, [P.ViewChannel, P.Connect, P.Speak, P.Stream, P.UseVAD])].concat(staff);
     case 'beta': return [ow(E, [], [P.ViewChannel]), ow(R.tester, VER.concat(ESC))].concat(staff);
+    case 'dev': return [ow(E, [], [P.ViewChannel]), ow(R.dev, VER.concat(ESC))].concat(staff);
     case 'staff': return [ow(E, [], [P.ViewChannel])].concat(staff);
     default: return [];
   }
 }
 
-/* ---------- estructura de la comunidad ---------- */
+/* ============================================================
+   Estructura de la comunidad (t = descripción del canal, lento = modo lento en segundos)
+   ============================================================ */
 const ESTRUCTURA = [
-  { n: '📌┃BIENVENIDA', tipo: 'bienvenida', canales: [{ n: '👋┃bienvenida', k: 'bienvenida' }, { n: '✅┃verificación', k: 'verificacion' }, { n: '📜┃normas', k: 'normas' }] },
-  { n: '📢┃INFORMACIÓN', tipo: 'lectura', canales: [{ n: '📢┃anuncios', k: 'anuncios' }, { n: '🆕┃novedades-del-juego', k: 'novedades' }, { n: '⬇┃descargas', k: 'descargas' }, { n: '🎭┃roles', k: 'roles' }] },
-  { n: '💬┃COMUNIDAD', tipo: 'chat', canales: [{ n: '💬┃general', k: 'general' }, { n: '📸┃capturas', k: 'capturas' }, { n: '🏆┃ranking-y-logros', k: 'ranking' }, { n: '🤖┃comandos-bot', k: 'comandos' }, { n: '💡┃sugerencias', k: 'sugerencias', tipo: 'lectura' }] },
-  { n: '📚┃PROGRAMACIÓN', tipo: 'chat', canales: [{ n: '❓┃dudas-de-java', k: 'dudas' }, { n: '📘┃apuntes-y-recursos', k: 'apuntes' }, { n: '🧩┃retos', k: 'retos' }, { n: '💻┃código', k: 'codigo' }] },
-  { n: '🐞┃SOPORTE', tipo: 'lectura', canales: [{ n: '🎫┃abrir-ticket', k: 'tickets' }, { n: '🐞┃bugs-reportados', k: 'bugs' }, { n: '❔┃faq', k: 'faq' }] },
+  { n: '📌┃BIENVENIDA', tipo: 'bienvenida', canales: [
+    { n: '👋┃bienvenida', k: 'bienvenida', t: 'Todo lo que necesitas saber para empezar en Reino del Código.' },
+    { n: '✅┃verificación', k: 'verificacion', t: 'Pulsa el botón para entrar al reino y ver todos los canales.' },
+    { n: '📜┃normas', k: 'normas', t: 'Las reglas de la comunidad. Léelas antes de participar.' }] },
+  { n: '📢┃INFORMACIÓN', tipo: 'lectura', canales: [
+    { n: '📢┃anuncios', k: 'anuncios', t: 'Anuncios importantes del servidor y del equipo.' },
+    { n: '🆕┃novedades-del-juego', k: 'novedades', t: 'Cada versión nueva del juego, con todo lo que cambia.' },
+    { n: '⬇┃descargas', k: 'descargas', t: 'Descarga la app de Windows o juega desde el navegador y el móvil.' },
+    { n: '🎭┃roles', k: 'roles', t: 'Elige tus avisos, tu curso y tus intereses.' }] },
+  { n: '💬┃COMUNIDAD', tipo: 'chat', canales: [
+    { n: '💬┃general', k: 'general', t: 'Charla libre con el resto del reino.', lento: 3 },
+    { n: '🙋┃presentaciones', k: 'presentaciones', t: 'Cuéntanos quién eres y qué estás aprendiendo.' },
+    { n: '📸┃capturas', k: 'capturas', t: 'Enseña tus mejores momentos jugando.' },
+    { n: '😂┃memes', k: 'memes', t: 'Memes de programadores. Sin pasarse.', lento: 5 },
+    { n: '🏆┃ranking-y-logros', k: 'ranking', t: 'Presume de nivel, logros y ranking. Prueba /ranking.' },
+    { n: '🤖┃comandos-bot', k: 'comandos', t: 'Aquí se usan los comandos del bot.' },
+    { n: '💡┃sugerencias', k: 'sugerencias', tipo: 'lectura', t: 'Propón mejoras con /sugerencia y vota con 👍 y 👎.' }] },
+  { n: '🎮┃EL JUEGO', tipo: 'chat', canales: [
+    { n: '🗺┃guías-y-trucos', k: 'guias', t: 'Consejos para cada región, jefe y reto.' },
+    { n: '🤫┃spoilers', k: 'spoilers', t: 'Cuidado: aquí se habla de todo sin filtro. Usa ||spoilers||.' },
+    { n: '⏱┃récords', k: 'records', t: 'Tus mejores marcas y rachas.' },
+    { n: '🧱┃ideas-de-niveles', k: 'ideas', t: 'Propón retos, misiones y enemigos nuevos.' }] },
+  { n: '📚┃PROGRAMACIÓN', tipo: 'chat', canales: [
+    { n: '❓┃dudas-de-java', k: 'dudas', t: 'Pregunta tus dudas de Java. Pon el código entre ``` y explica qué esperabas.' },
+    { n: '📘┃apuntes-y-recursos', k: 'apuntes', t: 'Apuntes, tutoriales y enlaces útiles.' },
+    { n: '🧩┃retos', k: 'retos', t: 'Retos de programación para practicar.' },
+    { n: '💻┃código', k: 'codigo', t: 'Comparte y comenta código.' },
+    { n: '🛠┃proyectos', k: 'proyectos', t: 'Enseña lo que estás construyendo.' }] },
+  { n: '🐞┃SOPORTE', tipo: 'lectura', canales: [
+    { n: '🎫┃abrir-ticket', k: 'tickets', t: 'Abre un ticket privado con el staff.' },
+    { n: '🐞┃bugs-reportados', k: 'bugs', t: 'Fallos reportados con /bug y desde el juego, con su estado.' },
+    { n: '❔┃faq', k: 'faq', t: 'Respuestas rápidas a las preguntas más comunes.' }] },
   { n: '🎫┃TICKETS', tipo: 'staff', k: 'catTickets', canales: [] },
-  { n: '🔊┃VOZ', tipo: 'voz', canales: [{ n: '🔊 Sala general', k: 'voz1', voz: true }, { n: '🎮 Jugando', k: 'voz2', voz: true }, { n: '📚 Estudio', k: 'voz3', voz: true }] },
-  { n: '🧪┃BETA', tipo: 'beta', canales: [{ n: '📣┃anuncios-beta', k: 'betaAnuncios' }, { n: '🗒┃feedback-beta', k: 'betaFeedback' }] },
-  { n: '🔒┃STAFF', tipo: 'staff', canales: [{ n: '🗨┃staff-chat', k: 'staffChat' }, { n: '📋┃logs', k: 'logs' }, { n: '📨┃reportes-del-juego', k: 'reportesJuego' }] }
+  { n: '🔊┃VOZ', tipo: 'voz', canales: [
+    { n: '🔊 Sala general', k: 'voz1', voz: true }, { n: '🎮 Jugando', k: 'voz2', voz: true },
+    { n: '📚 Estudio en grupo', k: 'voz3', voz: true }, { n: '🤫 Estudio en silencio', k: 'voz4', voz: true }] },
+  { n: '🧪┃BETA', tipo: 'beta', canales: [
+    { n: '📣┃anuncios-beta', k: 'betaAnuncios', t: 'Versiones de prueba antes de que lleguen a todos.' },
+    { n: '🗒┃feedback-beta', k: 'betaFeedback', t: 'Cuéntanos qué falla o qué mejorarías en la beta.' }] },
+  { n: '💻┃DESARROLLO', tipo: 'dev', canales: [
+    { n: '🧠┃dev-chat', k: 'devChat', t: 'Charla del equipo de desarrollo.' },
+    { n: '📝┃changelog-borrador', k: 'changelog', t: 'Borrador de las notas de la próxima versión.' }] },
+  { n: '🔒┃STAFF', tipo: 'staff', canales: [
+    { n: '🗨┃staff-chat', k: 'staffChat', t: 'Canal privado del equipo.' },
+    { n: '📋┃logs', k: 'logs', t: 'Registro del bot: tickets y acciones.' },
+    { n: '📨┃reportes-del-juego', k: 'reportesJuego', t: 'Fallos enviados desde dentro del juego (webhook).' }] }
 ];
 
 /* ---------- utilidades ---------- */
@@ -86,25 +179,28 @@ function esStaff(member) {
   const R = cfg(member.guild.id).roles;
   return [R.fundador, R.mod, R.soporte].some((id) => id && member.roles.cache.has(id)) || member.permissions.has(P.Administrator);
 }
-const recorta = (s, n) => String(s || '').slice(0, n);
-const fila = (...b) => new ActionRowBuilder().addComponents(...b);
-const boton = (id, txt, estilo) => new ButtonBuilder().setCustomId(id).setLabel(txt).setStyle(estilo || ButtonStyle.Primary);
 const canalDe = (g, k) => { const id = cfg(g.id).canales[k]; return id ? g.channels.cache.get(id) : null; };
-async function log(g, texto) { try { const c = canalDe(g, 'logs'); if (c) await c.send({ content: recorta(texto, 1900) }); } catch (e) { /* sin canal de logs */ } }
+async function log(g, titulo, desc, color) { try { const c = canalDe(g, 'logs'); if (c) await c.send({ embeds: [bonito({ titulo, desc, color: color || COL.gris, hora: true })] }); } catch (e) { /* sin canal de logs */ } }
 
-/* ---------- comandos ---------- */
+/* ============================================================
+   Comandos
+   ============================================================ */
 const COMANDOS = [
-  new SlashCommandBuilder().setName('construir').setDescription('(Solo el dueño) Crea toda la comunidad: roles, categorías, canales, permisos y mensajes').setDefaultMemberPermissions(P.Administrator).setDMPermission(false),
-  new SlashCommandBuilder().setName('panel-tickets').setDescription('(Staff) Vuelve a publicar el panel de tickets en este canal').setDMPermission(false),
+  new SlashCommandBuilder().setName('construir').setDescription('(Solo el dueño) Monta o actualiza toda la comunidad: roles, canales, permisos y paneles').setDefaultMemberPermissions(P.Administrator).setDMPermission(false),
+  new SlashCommandBuilder().setName('panel-tickets').setDescription('(Staff) Publica el panel de tickets en este canal').setDMPermission(false),
   new SlashCommandBuilder().setName('bug').setDescription('Reporta un fallo del juego').setDMPermission(false),
   new SlashCommandBuilder().setName('sugerencia').setDescription('Propón una mejora para el juego')
     .addStringOption((o) => o.setName('texto').setDescription('Tu idea').setRequired(true).setMaxLength(800)).setDMPermission(false),
-  new SlashCommandBuilder().setName('anunciar').setDescription('(Staff) Publica una novedad del juego')
+  new SlashCommandBuilder().setName('anunciar').setDescription('(Staff) Publica una novedad, evento o aviso')
     .addStringOption((o) => o.setName('titulo').setDescription('Título').setRequired(true).setMaxLength(100))
     .addStringOption((o) => o.setName('texto').setDescription('Contenido (usa \\n para saltos de línea)').setRequired(true).setMaxLength(1800))
-    .addBooleanOption((o) => o.setName('avisar').setDescription('Avisar al rol Novedades')).setDMPermission(false),
+    .addStringOption((o) => o.setName('tipo').setDescription('Tipo de anuncio').addChoices({ name: '🆕 Novedad', value: 'novedad' }, { name: '🎉 Evento', value: 'evento' }, { name: '🔧 Mantenimiento', value: 'mantenimiento' }, { name: '⚠ Importante', value: 'importante' }))
+    .addStringOption((o) => o.setName('imagen').setDescription('Enlace de una imagen (opcional)'))
+    .addBooleanOption((o) => o.setName('avisar').setDescription('Avisar al rol correspondiente')).setDMPermission(false),
   new SlashCommandBuilder().setName('ranking').setDescription('Mira el top 10 del ranking online del juego'),
-  new SlashCommandBuilder().setName('online').setDescription('Cuántos jugadores hay conectados ahora mismo')
+  new SlashCommandBuilder().setName('online').setDescription('Cuántos jugadores hay conectados ahora mismo'),
+  new SlashCommandBuilder().setName('ayuda').setDescription('Qué puede hacer este bot'),
+  new SlashCommandBuilder().setName('juego').setDescription('Enlaces para jugar a Reino del Código')
 ].map((c) => c.toJSON());
 
 async function registrar(g) {
@@ -113,6 +209,7 @@ async function registrar(g) {
 }
 client.once('ready', async () => {
   console.log('Bot listo como ' + client.user.tag);
+  try { client.user.setPresence({ activities: [{ name: 'Reino del Código · /ayuda' }], status: 'online' }); } catch (e) { /* ignorar */ }
   for (const g of client.guilds.cache.values()) await registrar(g);
 });
 client.on('guildCreate', registrar);
@@ -128,14 +225,19 @@ async function construir(i) {
   try {
     await g.roles.fetch(); await g.channels.fetch();
 
+    /* 0) aspecto del servidor */
+    try { if (!g.icon) await g.setIcon(ICONO); } catch (e) { /* sin permiso o sin red */ }
+    try { await g.setDefaultMessageNotifications(1); } catch (e) { /* solo menciones */ }
+    try { await g.setVerificationLevel(1); } catch (e) { /* ignorar */ }
+
     /* 1) roles */
-    for (const r of ROLES) {
+    for (const r of ROLES.concat(ROLES_AUTO)) {
       let rol = (c.roles[r.k] && g.roles.cache.get(c.roles[r.k])) || g.roles.cache.find((x) => x.name === r.n);
-      const datos = { name: r.n, color: r.c, hoist: r.hoist, mentionable: !!r.mention, permissions: r.perms, reason: 'Reino del Código: montar comunidad' };
+      const datos = { name: r.n, color: r.c, hoist: !!r.hoist, mentionable: !!r.mention, permissions: r.perms, reason: 'Reino del Código: montar comunidad' };
       rol = rol ? await rol.edit(datos) : await g.roles.create(datos);
       c.roles[r.k] = rol.id;
     }
-    guardar(); await paso('✅ Roles creados (' + ROLES.length + ')');
+    guardar(); await paso('✅ Roles listos (' + (ROLES.length + ROLES_AUTO.length) + ')');
     const R = c.roles;
 
     /* el dueño recibe el rol Fundador */
@@ -152,6 +254,7 @@ async function construir(i) {
         const nombre = ch.voz ? ch.n : norm(ch.n);
         let canal = g.channels.cache.find((x) => x.parentId === categoria.id && (x.name === nombre || x.name === ch.n));
         const base = { permissionOverwrites: o, parent: categoria.id };
+        if (!ch.voz) { base.topic = ch.t || ''; base.rateLimitPerUser = ch.lento || 0; }
         if (canal) canal = await canal.edit(base);
         else canal = await g.channels.create(Object.assign({ name: nombre, type: ch.voz ? ChannelType.GuildVoice : ChannelType.GuildText }, base));
         c.canales[ch.k] = canal.id;
@@ -160,9 +263,10 @@ async function construir(i) {
     }
     await g.channels.fetch();
 
-    /* 3) mensajes iniciales de cada canal (solo si está vacío) */
-    await paso('✍ Publicando los mensajes de cada canal…');
+    /* 3) paneles de cada canal (se renuevan; los reportes de bugs no se tocan) */
+    await paso('✍ Publicando los paneles…');
     await publicarMensajes(g);
+    guardar();
 
     /* 4) webhook para los reportes del juego */
     let urlHook = '';
@@ -170,40 +274,141 @@ async function construir(i) {
       const cb = canalDe(g, 'reportesJuego');
       const hooks = await cb.fetchWebhooks();
       let h = hooks.find((x) => x.name === 'Reino del Código · juego');
-      if (!h) h = await cb.createWebhook({ name: 'Reino del Código · juego' });
+      if (!h) h = await cb.createWebhook({ name: 'Reino del Código · juego', avatar: ICONO });
       urlHook = h.url;
     } catch (e) { await paso('⚠ No pude crear el webhook: ' + e.message); }
-    await log(g, '🏗 Comunidad montada por <@' + OWNER_ID + '>.');
+    await log(g, '🏗 Comunidad montada', 'Actualizada por <@' + OWNER_ID + '>.', COL.verde);
     await i.editReply('✅ **¡Comunidad lista!**\n\n' +
-      '• Roles, categorías, canales y permisos creados.\n' +
+      '• Roles, categorías, canales, permisos y paneles creados o actualizados.\n' +
       '• Para que los reportes del juego lleguen a **#reportes-del-juego**, añade esta variable en Vercel (Settings → Environment Variables) y haz Redeploy:\n' +
       '`DISCORD_WEBHOOK_FALLOS` = ||' + (urlHook || '(no se pudo crear)') + '||\n' +
       '⚠ Esa dirección es secreta: no la compartas ni la subas a GitHub.\n\n' +
-      'Después de unirte tú, prueba el botón de **#verificación**. Puedes ejecutar /construir otra vez cuando quieras: no duplica nada.');
+      'Puedes ejecutar /construir otra vez cuando quieras: no duplica nada y renueva los paneles.');
   } catch (e) {
     console.error(e);
     await i.editReply('❌ Algo falló: ' + recorta(e.message, 300) + '\nRevisa que el bot tenga el permiso **Administrador** y que su rol esté **por encima** de los demás.');
   }
 }
 
-async function vacio(canal) { try { const m = await canal.messages.fetch({ limit: 5 }); return !m.some((x) => x.author.id === client.user.id); } catch (e) { return false; } }
+/* ---------- paneles ---------- */
+const TITULOS_VIEJOS = ['🏰 ¡Bienvenido a Reino del Código!', '✅ Verificación', '📜 Normas del reino', '🎭 Roles', '⬇ Descargas', '🎫 Soporte', '🐞 Bugs reportados', '❔ Preguntas frecuentes', '🤖 Comandos', '🆕 Novedades del juego', '🔒 Staff'];
+async function limpiarPanel(canal, id) {
+  try {
+    const ms = await canal.messages.fetch({ limit: 50 });
+    for (const m of ms.values()) {
+      if (m.author.id !== client.user.id) continue;
+      const t = m.embeds[0] && m.embeds[0].title;
+      if (m.id === id || (t && TITULOS_VIEJOS.indexOf(t) >= 0)) await m.delete().catch(() => {});
+    }
+  } catch (e) { /* sin permisos de lectura */ }
+}
 async function publicarMensajes(g) {
-  const C = (k) => canalDe(g, k), R = cfg(g.id).roles;
-  const emb = (t, d, color) => new EmbedBuilder().setTitle(t).setDescription(d).setColor(color || 0x6c55d6);
-  const poner = async (k, payload) => { const ch = C(k); if (ch && await vacio(ch)) await ch.send(payload); };
+  const c = cfg(g.id), R = c.roles;
+  const poner = async (k, payload) => {
+    const ch = canalDe(g, k); if (!ch) return;
+    await limpiarPanel(ch, c.paneles[k]);
+    const m = await ch.send(payload); c.paneles[k] = m.id;
+  };
 
-  await poner('bienvenida', { embeds: [emb('🏰 ¡Bienvenido a Reino del Código!', 'Aquí aprendemos **Java jugando**: un RPG en pixel art con 8 regiones, jefes y más de 60 misiones.\n\n1️⃣ Ve a **#✅┃verificación** y pulsa el botón.\n2️⃣ Lee las **#📜┃normas**.\n3️⃣ Descarga el juego en **#⬇┃descargas** o juega en ' + WEB + '\n\n¿Dudas? Abre un ticket en **#🎫┃abrir-ticket**.')] });
-  await poner('verificacion', { embeds: [emb('✅ Verificación', 'Pulsa el botón para entrar al reino. Al hacerlo aceptas las normas del servidor.', 0x2f9e44)], components: [fila(boton('ver:entrar', '🧙 Entrar al reino', ButtonStyle.Success))] });
-  await poner('normas', { embeds: [emb('📜 Normas del reino', '1. **Respeto** siempre. Nada de insultos, acoso ni discriminación.\n2. **Sin spam** ni publicidad sin permiso del staff.\n3. **Nada de trampas** o ayudar a hacerlas en el ranking del juego.\n4. Pon cada tema en su canal.\n5. No compartas datos personales (tuyos ni de otros).\n6. Las dudas de Java se preguntan en **#❓┃dudas-de-java**; compartir y explicar código es bienvenido.\n7. Las decisiones del staff se respetan; si no estás de acuerdo, abre un ticket.\n\nEl incumplimiento puede acarrear aviso, silencio o expulsión.', 0xe03131)] });
-  await poner('roles', { embeds: [emb('🎭 Roles', 'Pulsa para **activar o quitar** el aviso de novedades. Te mencionaremos cuando salga una versión nueva del juego.')], components: [fila(boton('rol:novedades', '📢 Avisos de novedades', ButtonStyle.Secondary))] });
-  await poner('descargas', { embeds: [emb('⬇ Descargas', '🖥 **Windows (app de escritorio):** ' + RELEASES + '\n🌐 **Navegador y móvil:** ' + WEB + '/jugar/\n\nLa app se actualiza sola. En la web puedes «Añadir a pantalla de inicio» para usarla como una app.', 0x1c7ed6)] });
-  await poner('tickets', { embeds: [emb('🎫 Soporte', 'Si necesitas ayuda, quieres reportar a alguien o tienes un problema con tu cuenta o partida, abre un ticket. Solo el staff y tú veréis el canal.\n\n🐞 ¿Un fallo del juego? Usa mejor **/bug**.')], components: [fila(boton('ticket:abrir', '🎫 Abrir ticket', ButtonStyle.Primary))] });
-  await poner('bugs', { embeds: [emb('🐞 Bugs reportados', 'Aquí aparecen los fallos reportados con **/bug** y los enviados desde dentro del juego (Ajustes → Información → Reportar un fallo). El staff marca el estado de cada uno.', 0xf59f00)] });
-  await poner('faq', { embeds: [emb('❔ Preguntas frecuentes', '**¿Windows dice que no se fía del ejecutable?** Pulsa «Más información» → «Ejecutar de todas formas». Es normal con apps nuevas sin firma de pago.\n\n**¿Pierdo mi partida?** Se guarda sola. Usa Ajustes → Partida → «Nube con código» para llevarla a otro dispositivo.\n\n**¿Cómo aparezco en el ranking?** Desde la app o la web: Clasificación → Ranking online → Publicar.\n\n**¿Hay móvil?** Sí, abre la web en el móvil y añádela a la pantalla de inicio.')] });
-  await poner('comandos', { embeds: [emb('🤖 Comandos', '`/ranking` · top 10 del juego\n`/online` · jugadores conectados\n`/sugerencia` · propón una mejora\n`/bug` · reporta un fallo')] });
-  await poner('novedades', { embeds: [emb('🆕 Novedades del juego', 'Aquí publicaremos cada versión nueva.')] });
-  await poner('staffChat', { embeds: [emb('🔒 Staff', 'Canal privado del equipo. Los tickets cerrados guardan su transcripción en **#📋┃logs**.')] });
+  await poner('bienvenida', {
+    embeds: [
+      bonito({ color: COL.morado, titulo: '🏰  Bienvenido a Reino del Código', img: IMG('titulo.png'),
+        desc: '### Aprende **Java** jugando\nUn RPG en **pixel art** con **8 regiones**, jefes finales y más de **60 misiones** que te enseñan programación paso a paso.\n' + LINEA }),
+      bonito({ color: COL.azul, titulo: '🧭  Empieza en 3 pasos',
+        desc: '**1️⃣  Verifícate** en <#' + c.canales.verificacion + '>\n**2️⃣  Lee las normas** en <#' + c.canales.normas + '>\n**3️⃣  Elige tus roles** en <#' + c.canales.roles + '> y preséntate en <#' + c.canales.presentaciones + '>',
+        campos: [campo('🎮 Juega', 'En <#' + c.canales.descargas + '>', true), campo('🆘 Ayuda', 'En <#' + c.canales.tickets + '>', true), campo('🏆 Ranking', 'Prueba `/ranking`', true)] })
+    ],
+    components: [fila(enlace('🌐 Jugar en el navegador', WEB + '/jugar/'), enlace('⬇ Descargar la app', RELEASES), enlace('🏠 Web oficial', WEB))]
+  });
+
+  await poner('verificacion', {
+    embeds: [bonito({ color: COL.verde, titulo: '✅  Verificación', mini: ICONO,
+      desc: 'Para proteger la comunidad, entra al reino con un solo clic.\n\n> Al pulsar el botón aceptas las <#' + c.canales.normas + '> y obtienes el rol **' + ROLES[ROLES.length - 1].n + '**, que desbloquea todos los canales.' })],
+    components: [fila(boton('ver:entrar', '🧙  Entrar al reino', ButtonStyle.Success))]
+  });
+
+  await poner('normas', {
+    embeds: [bonito({ color: COL.rojo, titulo: '📜  Normas del reino', mini: ICONO,
+      desc: LINEA + '\n**1 · Respeto ante todo.** Nada de insultos, acoso ni discriminación.\n**2 · Sin spam** ni publicidad sin permiso del staff.\n**3 · Juego limpio.** Prohibido hacer trampas o ayudar a hacerlas en el ranking.\n**4 · Cada tema, en su canal.**\n**5 · Privacidad.** No compartas datos personales (tuyos ni de otros).\n**6 · Aprender juntos.** Las dudas de Java van en <#' + c.canales.dudas + '>; explicar y ayudar es siempre bienvenido.\n**7 · El staff tiene la última palabra.** Si no estás de acuerdo, abre un ticket.\n' + LINEA,
+      campos: [campo('⚖ Sanciones', 'Aviso → silencio → expulsión. Las faltas graves van directas a expulsión.')] })]
+  });
+
+  const menu = (id, g2) => new StringSelectMenuBuilder().setCustomId('sel:' + id).setPlaceholder(AUTO[g2].ph).setMinValues(0).setMaxValues(AUTO[g2].max)
+    .addOptions(AUTO[g2].ops.map((o) => ({ label: o[2], value: o[0], description: o[3].slice(0, 100), emoji: o[1] })));
+  await poner('roles', {
+    embeds: [bonito({ color: COL.morado, titulo: '🎭  Elige tus roles', mini: ICONO,
+      desc: 'Personaliza tu perfil con los menús de abajo. Puedes cambiarlos cuando quieras: **lo que no marques, se quita**.',
+      campos: [campo('🔔 Avisos', 'Novedades, eventos, retos y bugs', true), campo('🎓 Curso', 'Para encontrar compañeros', true), campo('⭐ Intereses', 'Java, web, juegos, redes…', true),
+        campo('🏅 Roles especiales', '**🧪 Tester**, **🌟 Colaborador** y **💻 Desarrollador** los da el staff. ¿Quieres ser Tester? Abre un ticket.')] })],
+    components: [fila(menu('notis', 'notis')), fila(menu('curso', 'curso')), fila(menu('intereses', 'intereses'))]
+  });
+
+  await poner('descargas', {
+    embeds: [bonito({ color: COL.azul, titulo: '⬇  Descargas', img: IMG('g-villa.jpg'),
+      desc: 'Elige cómo quieres jugar. Tu partida se guarda sola y puedes llevarla a otro dispositivo con la **Nube con código** (Ajustes → Partida).',
+      campos: [campo('🖥  Windows', 'App de escritorio con actualizaciones automáticas.\n_Si Windows avisa, pulsa «Más información» → «Ejecutar de todas formas»._', true),
+        campo('🌐  Navegador y móvil', 'Sin instalar nada. En el móvil, «Añadir a pantalla de inicio» para usarlo como app.', true)] })],
+    components: [fila(enlace('⬇ Descargar para Windows', RELEASES), enlace('🌐 Jugar ahora', WEB + '/jugar/'))]
+  });
+
+  await poner('tickets', {
+    embeds: [bonito({ color: COL.morado, titulo: '🎫  Centro de soporte', mini: ICONO,
+      desc: 'Abre un **ticket privado** con el staff. Solo tú y el equipo veréis el canal.\n' + LINEA,
+      campos: [campo('Úsalo para', '• Problemas con tu cuenta o partida\n• Reportar a alguien\n• Dudas con el servidor\n• Solicitar el rol Tester', true),
+        campo('No lo uses para', '• Fallos del juego → mejor `/bug`\n• Dudas de Java → <#' + c.canales.dudas + '>\n• Ideas → `/sugerencia`', true)] })],
+    components: [fila(boton('ticket:abrir', '🎫  Abrir ticket', ButtonStyle.Primary))]
+  });
+
+  await poner('bugs', {
+    embeds: [bonito({ color: COL.naranja, titulo: '🐞  Bugs reportados', mini: ICONO,
+      desc: 'Aquí aparecen los fallos enviados con `/bug` y los que se reportan desde dentro del juego (Ajustes → Información → Reportar un fallo).\n\nEl staff marca el estado de cada uno:\n🔴 Abierto  ·  🟡 En curso  ·  ✅ Resuelto  ·  ⚪ Descartado' })]
+  });
+
+  await poner('faq', {
+    embeds: [bonito({ color: COL.azul, titulo: '❔  Preguntas frecuentes', mini: ICONO,
+      campos: [
+        campo('🛡 Windows dice que no se fía del ejecutable', 'Es normal con apps nuevas sin firma de pago. Pulsa **Más información → Ejecutar de todas formas**.'),
+        campo('💾 ¿Pierdo mi partida?', 'Se guarda sola. Usa **Ajustes → Partida → Nube con código** para pasarla a otro dispositivo.'),
+        campo('🏆 ¿Cómo salgo en el ranking?', '**Clasificación → Ranking online → Publicar mi puntuación**.'),
+        campo('📱 ¿Hay versión móvil?', 'Sí: abre la web en el móvil y añádela a la pantalla de inicio.'),
+        campo('🐞 He encontrado un fallo', 'Usa `/bug` aquí o **Ajustes → Reportar un fallo** en el juego.')] })]
+  });
+
+  await poner('comandos', {
+    embeds: [bonito({ color: COL.morado, titulo: '🤖  Comandos del bot', mini: ICONO,
+      campos: [campo('`/ranking`', 'Top 10 del juego', true), campo('`/online`', 'Jugadores conectados', true), campo('`/juego`', 'Enlaces para jugar', true),
+        campo('`/sugerencia`', 'Propón una mejora', true), campo('`/bug`', 'Reporta un fallo', true), campo('`/ayuda`', 'Ver todo esto', true)] })]
+  });
+
+  await poner('novedades', {
+    embeds: [bonito({ color: COL.verde, titulo: '🆕  Novedades del juego', mini: ICONO,
+      desc: 'Aquí se publica cada versión nueva.\n\n> Activa el aviso **📢 Novedades** en <#' + c.canales.roles + '> para que te mencionemos.' })]
+  });
+
+  await poner('staffChat', {
+    embeds: [bonito({ color: COL.gris, titulo: '🔒  Zona de staff', mini: ICONO,
+      desc: 'Canal privado del equipo.\n\n• Las transcripciones de los tickets cerrados van a <#' + c.canales.logs + '>.\n• Los fallos enviados desde el juego llegan a <#' + c.canales.reportesJuego + '>.\n• Anuncia con `/anunciar`.' })]
+  });
   void R;
+}
+
+/* ============================================================
+   Roles automáticos (menús del canal #roles)
+   ============================================================ */
+async function menuRoles(i) {
+  const grupo = i.customId.split(':')[1], def = AUTO[grupo]; if (!def) return;
+  const R = cfg(i.guild.id).roles, quitar = [], poner = [], eleg = [];
+  def.ops.forEach((o) => {
+    const rid = R[o[0]]; if (!rid) return;
+    const quiere = i.values.indexOf(o[0]) >= 0, tiene = i.member.roles.cache.has(rid);
+    if (quiere) eleg.push(o[1] + ' ' + o[2]);
+    if (quiere && !tiene) poner.push(rid);
+    if (!quiere && tiene) quitar.push(rid);
+  });
+  if (!Object.keys(R).length) return i.reply({ content: 'El servidor aún no está montado.', flags: EFIMERO });
+  if (poner.length) await i.member.roles.add(poner);
+  if (quitar.length) await i.member.roles.remove(quitar);
+  return i.reply({ flags: EFIMERO, embeds: [bonito({ color: COL.verde, titulo: '✅  Roles actualizados', desc: eleg.length ? eleg.join('\n') : 'No tienes ningún rol de este grupo.' })] });
 }
 
 /* ============================================================
@@ -225,20 +430,21 @@ async function crearTicket(i) {
   const staff = [R.fundador, R.mod, R.soporte].map((id) => ow(id, VER.concat(ESC, [P.ManageMessages])));
   const slug = norm(i.user.username).replace(/[^a-z0-9-_]/g, '').slice(0, 20) || 'usuario';
   const canal = await g.channels.create({
-    name: 'ticket-' + slug, type: ChannelType.GuildText, parent: cat, topic: 'ticket:' + i.user.id,
+    name: '🎫┃' + slug, type: ChannelType.GuildText, parent: cat, topic: 'ticket:' + i.user.id,
     permissionOverwrites: [ow(g.roles.everyone.id, [], [P.ViewChannel]), ow(i.user.id, VER.concat(ESC)), ow(client.user.id, VER.concat(ESC, [P.ManageChannels]))].concat(staff)
   });
-  const e = new EmbedBuilder().setTitle('🎫 ' + recorta(i.fields.getTextInputValue('asunto'), 80)).setDescription(recorta(i.fields.getTextInputValue('detalle'), 1500)).setColor(0x6c55d6)
-    .setFooter({ text: 'Abierto por ' + i.user.tag }).setTimestamp();
-  await canal.send({ content: '<@' + i.user.id + '> <@&' + R.soporte + '>', embeds: [e], components: [fila(boton('ticket:cerrar', '🔒 Cerrar ticket', ButtonStyle.Danger))] });
-  await log(g, '🎫 Ticket abierto por <@' + i.user.id + '>: ' + canal.toString());
+  const e = bonito({ color: COL.morado, autor: i.user.username, autorIcono: i.user.displayAvatarURL(), titulo: '🎫  ' + recorta(i.fields.getTextInputValue('asunto'), 80),
+    desc: recorta(i.fields.getTextInputValue('detalle'), 1500), mini: i.user.displayAvatarURL(), hora: true,
+    campos: [campo('👤 Abierto por', '<@' + i.user.id + '>', true), campo('📌 Estado', '🟢 Abierto', true), campo('⏱ Respuesta', 'El staff te atenderá en cuanto pueda.', true)] });
+  await canal.send({ content: '<@' + i.user.id + '> <@&' + R.soporte + '>', embeds: [e], components: [fila(boton('ticket:cerrar', '🔒  Cerrar ticket', ButtonStyle.Danger))] });
+  await log(g, '🎫 Ticket abierto', '<@' + i.user.id + '> abrió ' + canal.toString(), COL.azul);
   await i.editReply('✅ Ticket creado: ' + canal.toString());
 }
 async function cerrarTicket(i) {
   const canal = i.channel, g = i.guild, due = (canal.topic || '').replace('ticket:', '');
   if (!(canal.topic || '').startsWith('ticket:')) return i.reply({ content: 'Esto no es un ticket.', flags: EFIMERO });
   if (!(esStaff(i.member) || i.user.id === due)) return i.reply({ content: 'Solo el staff o quien abrió el ticket puede cerrarlo.', flags: EFIMERO });
-  await i.reply('🔒 Cerrando el ticket y guardando la transcripción…');
+  await i.reply({ embeds: [bonito({ color: COL.rojo, titulo: '🔒  Cerrando el ticket', desc: 'Guardando la transcripción… este canal se borrará en unos segundos.' })] });
   let texto = 'Transcripción de ' + canal.name + '\n\n';
   try {
     let todos = [], ultimo;
@@ -247,7 +453,7 @@ async function cerrarTicket(i) {
   } catch (e) { texto += '(no se pudo leer el historial)\n'; }
   try {
     const lg = canalDe(g, 'logs');
-    if (lg) await lg.send({ content: '🔒 Ticket **' + canal.name + '** cerrado por <@' + i.user.id + '> (abierto por <@' + due + '>)', files: [new AttachmentBuilder(Buffer.from(texto, 'utf8'), { name: canal.name + '.txt' })] });
+    if (lg) await lg.send({ embeds: [bonito({ color: COL.rojo, titulo: '🔒 Ticket cerrado', hora: true, campos: [campo('Canal', canal.name, true), campo('Abierto por', '<@' + due + '>', true), campo('Cerrado por', '<@' + i.user.id + '>', true)] })], files: [new AttachmentBuilder(Buffer.from(texto, 'utf8'), { name: canal.name.replace(/[^a-z0-9-_]/gi, '') + '.txt' })] });
   } catch (e) { /* sin logs */ }
   setTimeout(() => canal.delete('Ticket cerrado').catch(() => {}), 4000);
 }
@@ -255,7 +461,7 @@ async function cerrarTicket(i) {
 /* ============================================================
    Bugs
    ============================================================ */
-const ESTADOS = { abierto: ['🔴 Abierto', 0xe03131], curso: ['🟡 En curso', 0xf59f00], resuelto: ['✅ Resuelto', 0x2f9e44], descartado: ['⚪ Descartado', 0x868e96] };
+const ESTADOS = { abierto: ['🔴 Abierto', COL.rojo], curso: ['🟡 En curso', COL.naranja], resuelto: ['✅ Resuelto', COL.verde], descartado: ['⚪ Descartado', COL.gris] };
 function botonesBug() {
   return fila(boton('bug:curso', '🟡 En curso', ButtonStyle.Secondary), boton('bug:resuelto', '✅ Resuelto', ButtonStyle.Success), boton('bug:descartado', '⚪ Descartar', ButtonStyle.Secondary));
 }
@@ -269,22 +475,29 @@ function modalBug() {
 async function nuevoBug(i) {
   const canal = canalDe(i.guild, 'bugs');
   if (!canal) return i.reply({ content: 'El servidor aún no está montado. El dueño debe ejecutar /construir.', flags: EFIMERO });
-  const e = new EmbedBuilder().setTitle('🐞 ' + recorta(i.fields.getTextInputValue('resumen'), 100)).setColor(ESTADOS.abierto[1])
-    .addFields({ name: 'Pasos', value: recorta(i.fields.getTextInputValue('pasos'), 1000) },
-      { name: 'Versión / plataforma', value: recorta(i.fields.getTextInputValue('version') || 'No indicada', 60), inline: true },
-      { name: 'Estado', value: ESTADOS.abierto[0], inline: true },
-      { name: 'Reportado por', value: '<@' + i.user.id + '>', inline: true }).setTimestamp();
+  const c = cfg(i.guild.id); c.bugs++; guardar();
+  const resumen = recorta(i.fields.getTextInputValue('resumen'), 90);
+  const e = bonito({ color: ESTADOS.abierto[1], autor: i.user.username, autorIcono: i.user.displayAvatarURL(), titulo: '🐞  #' + c.bugs + ' · ' + resumen, hora: true, mini: i.user.displayAvatarURL(),
+    desc: '**Pasos para reproducirlo**\n' + recorta(i.fields.getTextInputValue('pasos'), 1000),
+    campos: [campo('📌 Estado', ESTADOS.abierto[0], true), campo('💻 Plataforma / versión', recorta(i.fields.getTextInputValue('version') || 'No indicada', 60), true), campo('👤 Reportado por', '<@' + i.user.id + '>', true)] });
   const m = await canal.send({ embeds: [e], components: [botonesBug()] });
-  try { await m.startThread({ name: 'Bug: ' + recorta(i.fields.getTextInputValue('resumen'), 60) }); } catch (err) { /* sin permiso de hilos */ }
-  await i.reply({ content: '✅ ¡Gracias! Tu reporte está en ' + m.url, flags: EFIMERO });
+  try { await m.startThread({ name: 'Bug #' + c.bugs + ': ' + recorta(resumen, 60) }); } catch (err) { /* sin permiso de hilos */ }
+  await i.reply({ flags: EFIMERO, embeds: [bonito({ color: COL.verde, titulo: '✅  ¡Gracias por avisar!', desc: 'Tu reporte **#' + c.bugs + '** ya está en ' + m.url + '. Te avisaremos cuando cambie de estado.' })] });
 }
 async function estadoBug(i, est) {
   if (!esStaff(i.member)) return i.reply({ content: 'Solo el staff puede cambiar el estado.', flags: EFIMERO });
   const e = EmbedBuilder.from(i.message.embeds[0]).setColor(ESTADOS[est][1]);
-  const campos = e.data.fields.map((f) => (f.name === 'Estado' ? { name: 'Estado', value: ESTADOS[est][0] + ' · por ' + i.user.username, inline: true } : f));
-  e.setFields(campos);
+  e.setFields(e.data.fields.map((f) => (f.name === '📌 Estado' ? { name: '📌 Estado', value: ESTADOS[est][0] + ' · ' + i.user.username, inline: true } : f)));
   await i.update({ embeds: [e], components: est === 'resuelto' || est === 'descartado' ? [] : [botonesBug()] });
 }
+
+/* ============================================================
+   Anuncios
+   ============================================================ */
+const TIPOS = {
+  novedad: { ico: '🆕', color: COL.morado, rol: 'novedades' }, evento: { ico: '🎉', color: COL.oro, rol: 'eventos' },
+  mantenimiento: { ico: '🔧', color: COL.naranja, rol: 'novedades' }, importante: { ico: '⚠', color: COL.rojo, rol: 'novedades' }
+};
 
 /* ============================================================
    Interacciones
@@ -299,21 +512,23 @@ client.on('interactionCreate', async (i) => {
           return construir(i);
         case 'panel-tickets': {
           if (!esStaff(i.member)) return i.reply({ content: 'Solo el staff.', flags: EFIMERO });
-          await i.channel.send({ embeds: [new EmbedBuilder().setTitle('🎫 Soporte').setDescription('Pulsa el botón para abrir un ticket privado con el staff.').setColor(0x6c55d6)], components: [fila(boton('ticket:abrir', '🎫 Abrir ticket'))] });
+          await i.channel.send({ embeds: [bonito({ color: COL.morado, titulo: '🎫  Centro de soporte', desc: 'Pulsa el botón para abrir un **ticket privado** con el staff.' })], components: [fila(boton('ticket:abrir', '🎫  Abrir ticket'))] });
           return i.reply({ content: 'Panel publicado.', flags: EFIMERO });
         }
         case 'bug': return i.showModal(modalBug());
         case 'sugerencia': {
           const canal = canalDe(i.guild, 'sugerencias') || i.channel;
-          const m = await canal.send({ embeds: [new EmbedBuilder().setTitle('💡 Sugerencia').setDescription(recorta(i.options.getString('texto'), 800)).setColor(0xf5b301).setFooter({ text: 'De ' + i.user.username }).setTimestamp()] });
+          const m = await canal.send({ embeds: [bonito({ color: COL.oro, autor: i.user.username, autorIcono: i.user.displayAvatarURL(), titulo: '💡  Sugerencia', desc: recorta(i.options.getString('texto'), 800), mini: i.user.displayAvatarURL(), hora: true, pie: 'Vota con 👍 o 👎' })] });
           await m.react('👍'); await m.react('👎');
           return i.reply({ content: '✅ Sugerencia publicada: ' + m.url, flags: EFIMERO });
         }
         case 'anunciar': {
           if (!esStaff(i.member)) return i.reply({ content: 'Solo el staff.', flags: EFIMERO });
-          const canal = canalDe(i.guild, 'novedades') || i.channel, R = cfg(i.guild.id).roles;
-          const aviso = i.options.getBoolean('avisar') && R.novedades ? '<@&' + R.novedades + '>' : undefined;
-          await canal.send({ content: aviso, allowedMentions: { roles: R.novedades ? [R.novedades] : [] }, embeds: [new EmbedBuilder().setTitle('🆕 ' + i.options.getString('titulo')).setDescription(i.options.getString('texto').replace(/\\n/g, '\n')).setColor(0x6c55d6).setTimestamp()] });
+          const t = TIPOS[i.options.getString('tipo') || 'novedad'], c = cfg(i.guild.id), R = c.roles;
+          const canal = canalDe(i.guild, t.rol === 'eventos' ? 'anuncios' : 'novedades') || i.channel, rid = R[t.rol];
+          const img = i.options.getString('imagen');
+          const aviso = i.options.getBoolean('avisar') && rid ? '<@&' + rid + '>' : undefined;
+          await canal.send({ content: aviso, allowedMentions: { roles: rid ? [rid] : [] }, embeds: [bonito({ color: t.color, titulo: t.ico + '  ' + i.options.getString('titulo'), desc: i.options.getString('texto').replace(/\\n/g, '\n'), img: img && /^https?:\/\//.test(img) ? img : undefined, hora: true })] });
           return i.reply({ content: '✅ Publicado en ' + canal.toString(), flags: EFIMERO });
         }
         case 'ranking': {
@@ -321,32 +536,36 @@ client.on('interactionCreate', async (i) => {
           try {
             const r = await fetch(API + 'ranking'); const j = await r.json();
             if (!r.ok) return i.editReply(j.error || 'No se pudo cargar el ranking.');
-            if (!j.top.length) return i.editReply('Aún no hay nadie en el ranking. ¡Sé el primero!');
+            if (!j.top.length) return i.editReply({ embeds: [bonito({ color: COL.oro, titulo: '🏆  Ranking', desc: 'Aún no hay nadie. **¡Sé el primero!**\nDesde el juego: Clasificación → Ranking online → Publicar.' })] });
             const med = ['🥇', '🥈', '🥉'];
-            const txt = j.top.slice(0, 10).map((p, n) => (med[n] || '**' + (n + 1) + '.**') + ' **' + p.n + '** · Nv ' + p.nv + ' · ' + p.xp + ' XP · ' + p.m + '/63 misiones · ' + p.j + '/8 jefes').join('\n');
-            return i.editReply({ embeds: [new EmbedBuilder().setTitle('🏆 Ranking de Reino del Código').setDescription(txt).setColor(0xf5b301)] });
+            const txt = j.top.slice(0, 10).map((p, n) => (med[n] || '`' + String(n + 1).padStart(2, ' ') + '`') + '  **' + p.n + '**  ·  Nv ' + p.nv + '  ·  ' + p.xp + ' XP\n┗ 📘 ' + p.m + '/63 misiones  👾 ' + p.j + '/8 jefes  🔥 ' + p.r).join('\n');
+            return i.editReply({ embeds: [bonito({ color: COL.oro, titulo: '🏆  Ranking de Reino del Código', desc: txt, img: IMG('g-clas.jpg'), hora: true })], components: [fila(enlace('🎮 Jugar y subir en el ranking', WEB + '/jugar/'))] });
           } catch (e) { return i.editReply('No pude conectar con el juego.'); }
         }
         case 'online': {
           await i.deferReply();
           try {
             const j = await (await fetch(API + 'online')).json();
-            return i.editReply('🟢 Ahora mismo hay **' + (j.web + j.app) + '** jugando (' + j.web + ' en la web · ' + j.app + ' en la app).');
+            return i.editReply({ embeds: [bonito({ color: COL.verde, titulo: '🟢  ' + (j.web + j.app) + ' jugando ahora', campos: [campo('🌐 Web y móvil', j.web, true), campo('🖥 App de escritorio', j.app, true)], hora: true })] });
           } catch (e) { return i.editReply('No pude conectar con el juego.'); }
         }
+        case 'juego':
+          return i.reply({ embeds: [bonito({ color: COL.morado, titulo: '🎮  Jugar a Reino del Código', img: IMG('g-noche.jpg'), desc: 'Un RPG en pixel art para **aprender Java jugando**. Gratis, en tu navegador, en el móvil o en Windows.' })], components: [fila(enlace('🌐 Jugar ahora', WEB + '/jugar/'), enlace('⬇ App de Windows', RELEASES), enlace('🏠 Web', WEB))] });
+        case 'ayuda':
+          return i.reply({ flags: EFIMERO, embeds: [bonito({ color: COL.morado, titulo: '🤖  Qué puedo hacer', mini: ICONO,
+            campos: [campo('Para todos', '`/ranking` · top del juego\n`/online` · jugadores conectados\n`/juego` · enlaces para jugar\n`/sugerencia` · propón una mejora\n`/bug` · reporta un fallo'),
+              campo('Para el staff', '`/anunciar` · publicar una novedad o evento\n`/panel-tickets` · panel de tickets'),
+              campo('Soporte', 'Abre un ticket en el canal de soporte.')] })] });
         default: return;
       }
     }
+    if (i.isStringSelectMenu() && i.customId.startsWith('sel:')) return menuRoles(i);
     if (i.isButton()) {
       const id = i.customId;
       if (id === 'ver:entrar') {
         const rid = cfg(i.guild.id).roles.miembro; if (!rid) return i.reply({ content: 'El servidor aún no está montado.', flags: EFIMERO });
-        await i.member.roles.add(rid); return i.reply({ content: '🧙 ¡Bienvenido al reino! Ya puedes ver todos los canales.', flags: EFIMERO });
-      }
-      if (id === 'rol:novedades') {
-        const rid = cfg(i.guild.id).roles.novedades; if (!rid) return i.reply({ content: 'El servidor aún no está montado.', flags: EFIMERO });
-        if (i.member.roles.cache.has(rid)) { await i.member.roles.remove(rid); return i.reply({ content: '🔕 Avisos de novedades desactivados.', flags: EFIMERO }); }
-        await i.member.roles.add(rid); return i.reply({ content: '🔔 Avisos de novedades activados.', flags: EFIMERO });
+        await i.member.roles.add(rid);
+        return i.reply({ flags: EFIMERO, embeds: [bonito({ color: COL.verde, titulo: '🧙  ¡Bienvenido al reino!', desc: 'Ya puedes ver todos los canales.\n\n**Siguiente paso:** elige tus roles en <#' + cfg(i.guild.id).canales.roles + '> y preséntate en <#' + cfg(i.guild.id).canales.presentaciones + '>.' })] });
       }
       if (id === 'ticket:abrir') return i.showModal(modalTicket());
       if (id === 'ticket:cerrar') return cerrarTicket(i);

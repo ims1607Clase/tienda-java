@@ -2,8 +2,8 @@
 
 Qué hace:
 
-- **`/construir`** (solo el dueño, ID `774666690003730464`): crea roles, categorías, canales, permisos y mensajes de toda la comunidad. Se puede repetir sin duplicar nada.
-- **Verificación** con botón, panel de **roles** (avisos de novedades), **tickets** privados con transcripción en `#logs`.
+- **`/construir`** (solo el dueño, ID `774666690003730464`): crea 22 roles, 11 categorías, más de 35 canales con descripción, permisos y paneles con banner e imágenes. Se puede repetir sin duplicar nada: renueva los paneles y respeta los reportes de bugs.
+- **Verificación** con botón, **menús de roles** (avisos, curso e intereses), **tickets** privados con transcripción en `#logs`.
 - **`/bug`** con estados (abierto / en curso / resuelto) y los fallos enviados desde el juego.
 - **`/sugerencia`**, **`/anunciar`**, **`/ranking`**, **`/online`**.
 

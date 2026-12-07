@@ -24,7 +24,7 @@ module.exports = async (req, res) => {
       /* aviso en Discord (opcional): variable DISCORD_WEBHOOK_FALLOS */
       if (process.env.DISCORD_WEBHOOK_FALLOS) {
         try {
-          await fetch(process.env.DISCORD_WEBHOOK_FALLOS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'Reino del Código', embeds: [{ title: '🐞 Fallo reportado desde el juego', description: texto, color: 15761152, fields: [{ name: 'Versión', value: rep.version || '?', inline: true }, { name: 'Plataforma', value: rep.via, inline: true }, { name: 'Contacto', value: rep.contacto || 'No indicado', inline: true }], timestamp: rep.t }], allowed_mentions: { parse: [] } }) });
+          await fetch(process.env.DISCORD_WEBHOOK_FALLOS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'Reino del Código', avatar_url: 'https://reinodelcodigo.vercel.app/img/icono.png', embeds: [{ author: { name: 'Reino del Código', icon_url: 'https://reinodelcodigo.vercel.app/img/icono.png' }, title: '🐞  Fallo reportado desde el juego', description: texto, color: 15761152, fields: [{ name: '📌 Versión', value: rep.version || '?', inline: true }, { name: '💻 Plataforma', value: rep.via === 'app' ? '🖥 App de escritorio' : '🌐 Web / móvil', inline: true }, { name: '✉ Contacto', value: rep.contacto || 'No indicado', inline: true }], footer: { text: 'Reino del Código · Reportes del juego' }, timestamp: rep.t }], allowed_mentions: { parse: [] } }) });
         } catch (e) { /* si Discord falla, el reporte ya está guardado */ }
       }
       return res.status(200).json({ ok: true });
