@@ -120,10 +120,10 @@
     var mx = 0,
       my = 0;
     if (!bloqueado) {
-      if (teclas.ArrowLeft || teclas.a || teclas.A) mx -= 1;
-      if (teclas.ArrowRight || teclas.d || teclas.D) mx += 1;
-      if (teclas.ArrowUp || teclas.w || teclas.W) my -= 1;
-      if (teclas.ArrowDown || teclas.s || teclas.S) my += 1;
+      if (teclas.ArrowLeft || teclas.KeyA) mx -= 1;
+      if (teclas.ArrowRight || teclas.KeyD) mx += 1;
+      if (teclas.ArrowUp || teclas.KeyW) my -= 1;
+      if (teclas.ArrowDown || teclas.KeyS) my += 1;
       if (tacX || tacY) { mx = tacX; my = tacY; }
     }
     /* mando: palanca izquierda o cruceta; A = hablar, Start = pausa */
@@ -151,7 +151,7 @@
     heroe.anda = mx !== 0 || my !== 0;
     if (heroe.anda) {
       var l = Math.sqrt(mx * mx + my * my),
-        v = (teclas.Shift || padCorre || tacCorre ? 6.8 : 4.6) * dt;
+        v = (teclas.ShiftLeft || teclas.ShiftRight || padCorre || tacCorre ? 6.8 : 4.6) * dt;
       var nx = heroe.x + (mx / l) * v,
         ny = heroe.y + (my / l) * v;
       if (libre(nx, heroe.y)) heroe.x = nx;
@@ -161,7 +161,7 @@
       else if (!mx) heroe.dir = dv;
       else if (heroe.dir !== dh && heroe.dir !== dv) heroe.dir = dv; /* en diagonal se mantiene la dirección que ya llevaba */
       var antes = Math.floor(heroe.t * 8);
-      heroe.t += dt * (teclas.Shift ? 1.4 : 1);
+      heroe.t += dt * (teclas.ShiftLeft || teclas.ShiftRight ? 1.4 : 1);
       if (Math.floor(heroe.t * 8) !== antes && Math.floor(heroe.t * 8) % 2 === 0) {
         Audio2.sfx('paso');
         if (Math.random() < 0.6) parts.push({ x: heroe.x * T, y: heroe.y * T, vx: (Math.random() - 0.5) * 8, vy: -Math.random() * 6, v: 0.4, c: 'rgba(255,255,255,.45)', r: 1 });
@@ -446,7 +446,7 @@
     window.addEventListener('resize', resize);
     window.addEventListener('keydown', function (e) {
       if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
-      teclas[e.key] = true;
+      teclas[e.code] = true;
       if (/^Arrow/.test(e.key) || e.key === ' ') e.preventDefault();
       if ((e.key === 'e' || e.key === 'E' || e.key === ' ' || e.key === 'Enter') && !e.repeat && !bloqueado && cerca && cb.interactuar) {
         e.preventDefault();
@@ -455,7 +455,7 @@
       if (e.key === 'Escape' && !e.repeat) cb.escape && cb.escape();
     });
     window.addEventListener('keyup', function (e) {
-      teclas[e.key] = false;
+      teclas[e.code] = false;
     });
     window.addEventListener('blur', function () {
       teclas = {};
