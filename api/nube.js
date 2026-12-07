@@ -10,6 +10,7 @@ async function redis(cmds) {
 }
 const ALFA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function nuevoCodigo() { const c = require('crypto').randomBytes(12); let s = ''; for (let i = 0; i < 12; i++) { s += ALFA[c[i] % ALFA.length]; if (i % 4 === 3 && i < 11) s += '-'; } return s; }
+function ip(req) { return String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '').split(',')[0].trim().replace(/[^0-9a-fA-F:.]/g, '').slice(0, 45) || 'x'; }
 const OK = /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -27,8 +28,14 @@ module.exports = async (req, res) => {
         if (!OK.test(codigo)) return res.status(400).json({ error: 'Código no válido.' });
         const [ex] = await redis([['EXISTS', 'nube:' + codigo]]);
         if (!ex) return res.status(404).json({ error: 'Ese código no existe.' });
-      } else codigo = nuevoCodigo();
-      await redis([['SET', 'nube:' + codigo, JSON.stringify({ datos: b.datos, firma: b.firma, t: Date.now() })]]);
+      } else {
+        /* crear partidas nuevas: como mucho 10 por hora y conexión (evita llenar la base de datos) */
+        const [c] = await redis([['INCR', 'nube:lim:' + ip(req)]]);
+        if (c === 1) await redis([['EXPIRE', 'nube:lim:' + ip(req), 3600]]);
+        if (c > 10) return res.status(429).json({ error: 'Demasiadas partidas nuevas desde tu conexión, espera un rato.' });
+        codigo = nuevoCodigo();
+      }
+      await redis([['SET', 'nube:' + codigo, JSON.stringify({ datos: b.datos, firma: b.firma, t: Date.now() }), 'EX', 60 * 60 * 24 * 365]]); /* caduca al año sin usarse */
       return res.status(200).json({ codigo });
     }
     if (req.method === 'GET') {

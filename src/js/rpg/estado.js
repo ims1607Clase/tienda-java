@@ -39,12 +39,20 @@
         var f = localStorage.getItem(CLAVE + '-f');
         integra = f ? Firma.valida(t, f) : true; /* partidas antiguas sin sello: se aceptan y se sellan al guardar */
         var o = JSON.parse(t);
-        S = Object.assign(base(), o);
-        S.ajustes = Object.assign(base().ajustes, o.ajustes || {});
+        S = Object.assign(base(), o && typeof o === 'object' ? o : {});
+        S.ajustes = Object.assign(base().ajustes, (o && o.ajustes) || {});
+        sanear();
         return true;
       }
     } catch (e) {}
     return false;
+  }
+  /* por si la partida guardada viene rota o editada: los campos básicos siempre tienen el tipo correcto */
+  function sanear() {
+    var b = base();
+    S.nombre = String(S.nombre == null ? b.nombre : S.nombre).replace(/[<>&"'`]/g, '').slice(0, 14) || b.nombre;
+    ['hechos', 'jefes', 'aspecto'].forEach(function (k) { if (!S[k] || typeof S[k] !== 'object' || Array.isArray(S[k])) S[k] = b[k]; });
+    ['xp', 'monedas'].forEach(function (k) { if (typeof S[k] !== 'number' || !isFinite(S[k]) || S[k] < 0) S[k] = b[k] || 0; });
   }
   function guardar() {
     try {
@@ -62,7 +70,7 @@
   function copias() { try { var b = JSON.parse(localStorage.getItem(CLAVE + '-bak') || '[]'); return Array.isArray(b) ? b : []; } catch (e) { return []; } }
   function restaurar(i) {
     var b = copias()[i]; if (!b) return false;
-    try { var o = JSON.parse(b.d); S = Object.assign(base(), o); S.ajustes = Object.assign(base().ajustes, o.ajustes || {}); integra = true; guardar(); return true; } catch (e) { return false; }
+    try { var o = JSON.parse(b.d); S = Object.assign(base(), o); S.ajustes = Object.assign(base().ajustes, o.ajustes || {}); sanear(); integra = true; guardar(); return true; } catch (e) { return false; }
   }
   function reiniciar() {
     var aj = S.ajustes;

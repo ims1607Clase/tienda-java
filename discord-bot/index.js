@@ -686,7 +686,7 @@ client.on('interactionCreate', async (i) => {
           if (!esStaff(i.member)) return i.reply({ content: 'Solo el staff.', flags: EFIMERO });
           const t = TIPOS[i.options.getString('tipo') || 'novedad'], c = cfg(i.guild.id), R = c.roles;
           const canal = canalDe(i.guild, i.options.getString('tipo') === 'evento' || i.options.getString('tipo') === 'importante' ? 'anuncios' : 'novedades') || i.channel, rid = R[t.rol];
-          const img = i.options.getString('imagen');
+          const img0 = i.options.getString('imagen'), img = img0 && /^https:\/\/\S{4,500}$/.test(img0) ? img0 : null;
           const aviso = i.options.getBoolean('avisar') && rid ? '<@&' + rid + '>' : undefined;
           await canal.send({ content: aviso, allowedMentions: { roles: rid ? [rid] : [] }, embeds: [bonito({ color: t.color, titulo: t.ico + '  ' + i.options.getString('titulo'), desc: i.options.getString('texto').replace(/\\n/g, '\n'), img: img && /^https?:\/\//.test(img) ? img : undefined, hora: true })] });
           return i.reply({ content: '✅ Publicado en ' + canal.toString(), flags: EFIMERO });

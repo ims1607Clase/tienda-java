@@ -16,6 +16,7 @@ async function redis(cmds) {
   if (!r.ok) throw new Error('redis ' + r.status);
   return (await r.json()).map((x) => x.result);
 }
+function ip(req) { return String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '').split(',')[0].trim().replace(/[^0-9a-fA-F:.]/g, '').slice(0, 45) || 'x'; }
 function nivelDe(xp) { let n = 1, req = 60; while (xp >= req) { xp -= req; n++; req = Math.round(req * 1.35); } return n; }
 function limpia(n) { return String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 14) || 'Aprendiz'; }
 function leer(t) {
@@ -51,6 +52,10 @@ module.exports = async (req, res) => {
     if (req.method === 'POST') {
       const b = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
       const uid = String(b.uid || ''); if (!/^[a-f0-9]{16,40}$/.test(uid)) return res.status(400).json({ error: 'Identificador no válido.' });
+      /* límite por conexión: evita crear cientos de jugadores falsos cambiando el identificador */
+      const [nip] = await redis([['INCR', 'rk:lim:' + ip(req)]]);
+      if (nip === 1) await redis([['EXPIRE', 'rk:lim:' + ip(req), 3600]]);
+      if (nip > 40) return res.status(429).json({ error: 'Demasiadas publicaciones desde tu conexión, espera un rato.' });
       const p = leer(b.tarjeta); if (!p) return res.status(400).json({ error: 'Tarjeta no válida o caducada.' });
       const [prev] = await redis([['HMGET', 'rk:' + uid, 'xp', 't']]);
       const xpPrev = +(prev && prev[0]) || 0, tPrev = +(prev && prev[1]) || 0, ahora = Date.now();

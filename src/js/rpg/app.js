@@ -160,7 +160,8 @@
     var av = $('#aviso-cerca');
     if (!c || dialogoAbierto || Motor.estaBloqueado()) { av.classList.add('oculto'); return; }
     var txt = c.tipo === 'jefe' ? 'Desafiar a ' + c.ref.region.jefe.nombre : c.tipo === 'cofre' ? 'Abrir cofre' : 'Hablar con ' + c.ref.nombre;
-    av.innerHTML = '<b>E</b>' + esc(txt); av.classList.remove('oculto');
+    if (av._txt !== txt) { av._txt = txt; av.innerHTML = '<b>E</b>' + esc(txt); }
+    av.classList.remove('oculto');
   });
   Motor.on('interactuar', function (c) {
     Audio2.sfx('clic');

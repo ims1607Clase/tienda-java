@@ -18,12 +18,16 @@ function crearVentana() {
     title: 'Reino del Código',
     icon: path.join(__dirname, 'build', 'icon.png'),
     backgroundColor: '#0c0818',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.js') }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, preload: path.join(__dirname, 'preload.js') }
   });
   Menu.setApplicationMenu(null); /* sin barra de menús */
   ventana.webContents.on('before-input-event', (ev, input) => {
     if (input.type === 'keyDown' && input.key === 'F11') { ventana.setFullScreen(!ventana.isFullScreen()); ev.preventDefault(); }
   });
+  /* el juego nunca abre ventanas nuevas ni navega fuera de su propio archivo, y no pide permisos (cámara, micrófono, etc.) */
+  ventana.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  ventana.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith('file://')) ev.preventDefault(); });
+  ventana.webContents.session.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
   ventana.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 

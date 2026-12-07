@@ -375,12 +375,12 @@
 
     lista.forEach(function (e) {
       if (e.k === 'obj') {
-        var spr = Sprites.objeto(M.bioma, e.o.tipo, e.o.v);
+        var spr = e.o._s || (e.o._s = Sprites.objeto(M.bioma, e.o.tipo, e.o.v));
         cx.drawImage(spr, Math.round(e.i * T + T / 2 - spr.width / 2), e.j * T + T - spr.height);
         if (e.o.tipo === 'arbolnav') lucesArbol(Math.round(e.i * T + T / 2 - spr.width / 2), e.j * T + T - spr.height);
       } else if (e.k === 'deco') {
         var d = e.d,
-          s2 = Sprites.objeto(M.bioma, d.tipo, d.v);
+          s2 = d._s || (d._s = Sprites.objeto(M.bioma, d.tipo, d.v));
         cx.drawImage(s2, d.x * T + (d.dx || 0), d.y * T + (d.dy || 0));
         if (d.tipo === 'fuente') fuenteAnimada(d.x * T, d.y * T);
       } else if (e.k === 'portal') {
@@ -499,11 +499,15 @@
     var atardecer = (h >= 18 && h < 21) || (h >= 5.5 && h < 8);
     return { a: Math.round(n * 38) / 100, noche: n, c: n > 0.5 || !atardecer ? 'rgba(10,15,60,A)' : 'rgba(80,30,50,A)' };
   }
+  var elPanel = null;
+  function panelAbierto() { if (elPanel === null) elPanel = document.getElementById('panel') || false; return !!elPanel && !elPanel.classList.contains('oculto') && !pideVista; }
+  var pideVista = false;
   function bucle(t) {
     var dt = Math.min(0.033, (t - ultimo) / 1000 || 0);
     ultimo = t;
     actualizar(dt);
-    dibujar();
+    /* con un panel abierto (lección, reto, tienda...) el mapa de detrás no se vuelve a dibujar: ahorra batería y fotogramas */
+    if (!panelAbierto()) dibujar();
     requestAnimationFrame(bucle);
   }
 
@@ -550,7 +554,7 @@
   function vistaMapa() {
     var g = [cv.width, cv.height, S, VW, VH, cam.x, cam.y, fade.a];
     cv.width = M.w * T * 2; cv.height = M.h * T * 2; S = 2; VW = M.w * T; VH = M.h * T; cam.x = 0; cam.y = 0; fade.a = 0;
-    cx.imageSmoothingEnabled = false; dibujar();
+    cx.imageSmoothingEnabled = false; pideVista = true; dibujar(); pideVista = false;
     var url = cv.toDataURL('image/png');
     cv.width = g[0]; cv.height = g[1]; S = g[2]; VW = g[3]; VH = g[4]; cam.x = g[5]; cam.y = g[6]; fade.a = g[7];
     return url;
