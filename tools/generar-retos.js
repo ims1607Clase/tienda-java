@@ -113,7 +113,16 @@ function candidatosMutacion(src) {
 function aplicar(src, c) {
   return src.slice(0, c.ini) + c.b + src.slice(c.fin);
 }
+/* Java real rechaza dos «case» iguales en un mismo switch; el intérprete no. Esas variantes se descartan. */
+function caseRepetido(src) {
+  return src.split(/\bswitch\s*\(/).slice(1).some(function (seg) {
+    var vistos = {}, re = /\bcase\s+([^:>\-]+?)\s*(?::|->)/g, m;
+    while ((m = re.exec(seg))) { if (vistos[m[1]]) return true; vistos[m[1]] = 1; }
+    return false;
+  });
+}
 function correr(src, entrada) {
+  if (caseRepetido(src)) return null;
   var r = JavaI.run(src, { input: entrada || '', ea: true, maxSteps: 60000 });
   if (r.compile || r.exception || r.halted) return null;
   return r.out.trim();
@@ -312,7 +321,7 @@ function crearArreglar(n) {
   var cands = barajar(candidatosMutacion(sol), r), usados = {}, nl = 0;
   for (var i = 0; i < cands.length && nl < 3; i++) {
     var c = cands[i], malo = aplicar(sol, c), lin = lineaDe(sol, c.ini);
-    if (usados[lin]) continue;
+    if (usados[lin] || caseRepetido(malo)) continue;
     var ev = Evaluador.evaluar(n, malo);
     if (!ev.ok && !ev.compile && ev.esperada !== undefined) {
       usados[lin] = 1; nl++;

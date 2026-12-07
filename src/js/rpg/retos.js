@@ -123,8 +123,9 @@
       if (orden.length !== d.unidades.length) { res(false, null, 'Faltan líneas por colocar.'); return; }
       var prog = d.prefijo + '\n' + orden.map(function (i) { return d.unidades[i]; }).join('\n') + '\n' + d.sufijo;
       var sol = d.prefijo + '\n' + d.correcto.join('\n') + '\n' + d.sufijo;
-      var a = Evaluador.correr(prog, ''), b = Evaluador.correr(sol, '');
-      var bien = a.ok && a.salida === b.salida && orden.every(function (i, k) { return true; });
+      var ent = (nivel.casos[0] && nivel.casos[0].entrada) || '';
+      var a = Evaluador.correr(prog, ent), b = Evaluador.correr(sol, ent);
+      var bien = a.ok && b.ok && a.salida === b.salida;
       res(bien, function () { orden = d.correcto.map(function (u) { var idx = -1; d.unidades.forEach(function (x, i) { if (x === u && orden.indexOf(i) < 0 && idx < 0) idx = i; }); return idx; }); pintar(); },
         bien ? '' : (a.ok ? 'Se ejecuta, pero no hace lo que debe: revisa el orden.' : 'Así no compila: ' + a.error));
     });
@@ -142,7 +143,15 @@
     var ew = editor(ta, 260); ew.style.marginTop = '12px'; c.appendChild(ew);
     var bt = boton('Comprobar', 'oro', function () {
       var r = Evaluador.correr(ta.value, ent), bien;
-      if (logico) bien = r.ok && r.salida.trim() === a.esperada; else bien = !r.compile;
+      if (logico) bien = r.ok && r.salida.trim() === a.esperada;
+      else {
+        /* un error en una rama que no se ejecuta con una entrada sí aparece con otra: se prueban todos los casos del nivel */
+        bien = true;
+        (nivel.casos.length ? nivel.casos : [{ entrada: '' }]).forEach(function (cs) {
+          var rc = Evaluador.correr(ta.value, cs.entrada || '');
+          if (rc.compile && bien) { bien = false; r = rc; }
+        });
+      }
       res(bien, function () { ta.value = a.codigo; ta.dispatchEvent(new Event('input')); }, bien ? '' : r.error || (logico ? 'Muestra «' + r.salida.trim() + '» y debería mostrar «' + a.esperada + '».' : ''));
     });
     bt.style.marginTop = '12px'; c.appendChild(bt);
