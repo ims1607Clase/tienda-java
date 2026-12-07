@@ -83,15 +83,15 @@ const AUTO = {
   curso: { ph: '🎓 ¿Qué estás estudiando?', max: 1, ops: [
     ['dam1', '📗', '1º DAM', 'Desarrollo de Aplicaciones Multiplataforma', 0x37b24d],
     ['dam2', '📘', '2º DAM', 'Segundo curso de DAM', 0x1971c2],
-    ['fp', '🧑‍🎓', 'Otro ciclo o FP', 'Otro ciclo formativo', 0x0ca678],
+    ['fp', '🎓', 'Otro ciclo o FP', 'Otro ciclo formativo', 0x0ca678],
     ['autodidacta', '🌱', 'Autodidacta', 'Aprendo por mi cuenta', 0x74b816],
-    ['profe', '👨‍🏫', 'Profesor/a', 'Enseño programación', 0xe8590c]] },
+    ['profe', '📚', 'Profesor/a', 'Enseño programación', 0xe8590c]] },
   intereses: { ph: '⭐ ¿Qué te interesa?', max: 6, ops: [
     ['java', '☕', 'Java', 'Programación en Java', 0xf76707],
     ['web', '🌐', 'Desarrollo web', 'HTML, CSS, JavaScript…', 0x1098ad],
     ['gamedev', '🎮', 'Videojuegos', 'Crear juegos', 0xae3ec9],
-    ['mc', '⛏', 'Minecraft y plugins', 'Servidores y plugins', 0x2b8a3e],
-    ['redes', '🖧', 'Redes y sistemas', 'Redes, Linux, servidores', 0x495057],
+    ['mc', '🧱', 'Minecraft y plugins', 'Servidores y plugins', 0x2b8a3e],
+    ['redes', '🌍', 'Redes y sistemas', 'Redes, Linux, servidores', 0x495057],
     ['ia', '🤖', 'Inteligencia artificial', 'IA y automatización', 0xd6336c]] }
 };
 const ROLES_AUTO = [];
@@ -132,7 +132,7 @@ const ESTRUCTURA = [
     { n: '⬇┃descargas', k: 'descargas', t: 'Descarga la app de Windows o juega desde el navegador y el móvil.' },
     { n: '🎭┃roles', k: 'roles', t: 'Elige tus avisos, tu curso y tus intereses.' }] },
   { n: '💬┃COMUNIDAD', tipo: 'chat', canales: [
-    { n: '💬┃general', k: 'general', t: 'Charla libre con el resto del reino.', lento: 3 },
+    { n: '💬┃general', k: 'general', t: 'Charla libre entre jugadores del reino.', lento: 3 },
     { n: '🙋┃presentaciones', k: 'presentaciones', t: 'Cuéntanos quién eres y qué estás aprendiendo.' },
     { n: '📸┃capturas', k: 'capturas', t: 'Enseña tus mejores momentos jugando.' },
     { n: '😂┃memes', k: 'memes', t: 'Memes de programadores. Sin pasarse.', lento: 5 },
@@ -207,7 +207,7 @@ async function registrar(g) {
   if (GUILD_ID && g.id !== GUILD_ID) return;
   try { await g.commands.set(COMANDOS); } catch (e) { console.error('No se pudieron registrar los comandos en', g.name, e.message); }
 }
-client.once('ready', async () => {
+client.once('clientReady', async () => {
   console.log('Bot listo como ' + client.user.tag);
   try { client.user.setPresence({ activities: [{ name: 'Reino del Código · /ayuda' }], status: 'online' }); } catch (e) { /* ignorar */ }
   for (const g of client.guilds.cache.values()) await registrar(g);
@@ -233,7 +233,7 @@ async function construir(i) {
     /* 1) roles */
     for (const r of ROLES.concat(ROLES_AUTO)) {
       let rol = (c.roles[r.k] && g.roles.cache.get(c.roles[r.k])) || g.roles.cache.find((x) => x.name === r.n);
-      const datos = { name: r.n, color: r.c, hoist: !!r.hoist, mentionable: !!r.mention, permissions: r.perms, reason: 'Reino del Código: montar comunidad' };
+      const datos = { name: r.n, colors: { primaryColor: r.c }, hoist: !!r.hoist, mentionable: !!r.mention, permissions: r.perms, reason: 'Reino del Código: montar comunidad' };
       rol = rol ? await rol.edit(datos) : await g.roles.create(datos);
       c.roles[r.k] = rol.id;
     }
