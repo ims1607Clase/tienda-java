@@ -123,7 +123,8 @@ function caseRepetido(src) {
 }
 function correr(src, entrada) {
   if (caseRepetido(src)) return null;
-  var r = JavaI.run(src, { input: entrada || '', ea: true, maxSteps: 60000 });
+  var r;
+  try { r = JavaI.run(src, { input: entrada || '', ea: true, maxSteps: 60000 }); } catch (e) { return null; }
   if (r.compile || r.exception || r.halted) return null;
   return r.out.trim();
 }
@@ -195,6 +196,14 @@ var POOLS = {
   kw: ['for', 'while', 'if', 'else', 'return', 'break', 'continue', 'static', 'void', 'new', 'int', 'double', 'boolean', 'String', 'class'],
   met: ['println', 'print', 'equals', 'length', 'add', 'get', 'size', 'nextInt', 'nextLine', 'charAt', 'substring', 'toUpperCase', 'contains', 'put']
 };
+/* una pieza falsa que hace lo mismo que la buena en todos los casos del nivel no vale como opción */
+function equivalente(n, sol, c, x) {
+  var alt = sol.slice(0, c.ini) + x + sol.slice(c.fin);
+  return n.casos.every(function (cs) {
+    var a = correr(sol, cs.entrada), b = correr(alt, cs.entrada);
+    return a !== null && b !== null && a === b;
+  });
+}
 function crearHuecos(n, sol, extra, usados) {
   if (sol.split('\n').length > 38) return null;
   var r = rng(hash(n.id) + 2 + extra * 211);
@@ -240,7 +249,8 @@ function crearHuecos(n, sol, extra, usados) {
   if (usados) usados[firma] = 1;
   var partes = [],
     huecos = [],
-    pos = 0;
+    pos = 0,
+    sinOpciones = false;
   elegidos.forEach(function (c) {
     partes.push(sol.slice(pos, c.ini));
     pos = c.fin;
@@ -251,14 +261,16 @@ function crearHuecos(n, sol, extra, usados) {
     } else pool = POOLS[c.cat];
     var dis = barajar(
       pool.filter(function (x) {
-        return x !== c.t;
+        return x !== c.t && !equivalente(n, sol, c, x);
       }),
       r
     ).slice(0, 3);
+    if (dis.length < 2) { sinOpciones = true; return; }
     var ops = barajar([c.t].concat(dis), r);
     huecos.push({ opciones: ops, correcta: ops.indexOf(c.t), linea: c.linea });
   });
   partes.push(sol.slice(pos));
+  if (sinOpciones) return null;
   return { partes: partes, huecos: huecos, tokens: elegidos.map(function (c) { return c.t; }) };
 }
 
