@@ -1,5 +1,5 @@
 {
-  "buildCommand": "rm -rf web/jugar && mkdir -p web/jugar && cp -r src/. web/jugar/",
+  "buildCommand": "rm -rf web/jugar && mkdir -p web/jugar && cp -r src/. web/jugar/ && node tools/gen-sw.js",
   "outputDirectory": "web",
   "cleanUrls": true
 }

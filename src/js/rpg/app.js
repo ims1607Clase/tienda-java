@@ -465,6 +465,8 @@
         var f2 = el('div'); f2.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
         f2.appendChild(boton('💾 Exportar partida', '', function () { Extras.exportar(); }));
         f2.appendChild(boton('📂 Importar partida', '', function () { Extras.importar(); }));
+        f2.appendChild(boton('☁ Nube con código', '', function () { Retos.cerrar(); Extras.nube(); }));
+        f2.appendChild(boton('📤 Compartir mi progreso', '', function () { Extras.compartir(); }));
         cont.appendChild(f2);
         seccion('Copias automáticas');
         var cps = Estado.copias();
@@ -482,6 +484,7 @@
         cont.appendChild(el('div', 'tarjeta', '<h4>Reino del Código</h4>Versión del juego: <b>' + Extras.version() + '</b><br>Las actualizaciones se descargan solas: la Maestra Main te avisará cuando haya una nueva.'));
         var f3 = el('div'); f3.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
         f3.appendChild(boton('✨ Novedades', '', function () { Retos.cerrar(); Extras.novedades(true); }));
+        f3.appendChild(boton('🐞 Reportar un fallo', '', function () { Retos.cerrar(); Extras.reportar(); }));
         f3.appendChild(boton('👥 Clasificación', '', function () { Retos.cerrar(); Extras.clasificacion(function () { abrirAjustes(volver, 'info'); }); }));
         cont.appendChild(f3);
       }

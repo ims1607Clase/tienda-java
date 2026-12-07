@@ -6,7 +6,7 @@
   'use strict';
   var P = Retos.panel, el = P.el, esc = P.esc, boton = P.boton;
   var cfg = { hud: function () {}, cerrar: function () {} };
-  var VERSION_NOVEDADES = '7';
+  var VERSION_NOVEDADES = '8';
   var NOVEDADES = [
     '📚 Apuntes con aspecto de web: índice, buscador, código coloreado y botones para practicar.',
     '🧩 Más variantes de ejercicios (no se repiten hasta verlas todas) y explicación después de cada respuesta.',
@@ -26,7 +26,9 @@
     '🏆 Logros secretos: descúbrelos jugando.',
     '📋 Encargos de los vendedores, vender y trocar objetos, capas, mascotas y colores de nombre.',
     '🌙 Ciclo día/noche con farolas encendidas, sonido ambiente por región y copias automáticas de la partida.',
-    '📔 Diario de misiones, premios por racha y ranking online opcional.'
+    '📔 Diario de misiones, premios por racha y ranking online opcional.',
+    '☁ Guardado en la nube con código para pasar tu partida de un dispositivo a otro.',
+    '📤 Comparte tu progreso con una imagen y reporta fallos desde Ajustes → Información.'
   ];
   var TIENDA = [
     { id: 'pocion', ico: '🧪', nombre: 'Poción de vida', desc: 'Un corazón extra en tu próximo combate contra un jefe.', precio: 25, tipo: 'inv' },
@@ -164,7 +166,8 @@
         if (k >= 0) { if (a.t < amigos[k].t) return pinta('Ya tienes una tarjeta más reciente de ' + a.n + '.', false); S.amigos[k] = a.raw; } else S.amigos.push(a.raw);
         Estado.guardar(); pinta('✔ Añadido: ' + a.n, true);
       }));
-      if (window.actualizador) est.pie.appendChild(boton('🌐 Ranking online', '', function () { Retos.cerrar(); rankingOnline(); })); /* solo en la app de escritorio */
+      est.pie.appendChild(boton('🌐 Ranking online', '', function () { Retos.cerrar(); rankingOnline(); }));
+      est.pie.appendChild(boton('📤 Compartir', '', compartir));
       est.pie.appendChild(boton('Cerrar', 'oro', function () { Retos.cerrar(); if (volver) volver(); else Motor.bloquear(false); }));
     }
     pinta();
@@ -202,6 +205,84 @@
         .catch(function () { pinta('Sin conexión con el ranking.', false); });
     }
     pinta('Cargando…', true); ver();
+  }
+
+  /* ---------- guardado en la nube con código ---------- */
+  var API_BASE = 'https://reinodelcodigo.vercel.app/api/';
+  function nube() {
+    P.abrir(); Motor.bloquear(true);
+    function pinta(msg, ok) {
+      var est = P.estructura('☁ Guardado en la nube', null), S = Estado.get(), cod = ''; try { cod = localStorage.getItem('jq-nube') || ''; } catch (e) {}
+      est.cuerpo.appendChild(el('div', 'sub-q', 'Guarda tu partida en la nube y recupérala en <b>cualquier dispositivo</b> con un código. Quien tenga el código puede cargar tu partida, así que no lo compartas.'));
+      if (cod) est.cuerpo.appendChild(el('div', 'mision', '<b class="t">Tu código</b><span style="font-size:26px;letter-spacing:2px;font-weight:700;color:#ffd43b">' + esc(cod) + '</span><br>Apúntalo en un sitio seguro. «Guardar ahora» actualiza la copia de la nube.'));
+      if (msg) est.cuerpo.appendChild(el('div', 'cl-msg ' + (ok ? 'bien' : 'mal'), esc(msg)));
+      var caja = el('div', 'cl-caja'); caja.appendChild(el('div', 'sub-q', 'Recuperar una partida: escribe el código (formato <b>ABCD-EFGH-JKLM</b>). Sustituirá la partida de este dispositivo.'));
+      var inp = el('input'); inp.type = 'text'; inp.maxLength = 14; inp.placeholder = 'ABCD-EFGH-JKLM'; inp.style.cssText = 'width:100%;font-size:20px;letter-spacing:2px;text-transform:uppercase';
+      ['keydown', 'keyup'].forEach(function (ev) { inp.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+      caja.appendChild(inp); est.cuerpo.appendChild(caja);
+      var guardar = boton(cod ? '☁ Guardar ahora' : '☁ Crear copia en la nube', 'oro', function () {
+        if (!Estado.integra()) return pinta('Tu partida está modificada: no se puede subir.', false);
+        Estado.guardar(); var datos = localStorage.getItem('javaquest-v1') || '{}';
+        fetch(API_BASE + 'nube', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ datos: datos, firma: Firma.firmar(datos), codigo: cod }) })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (x) { if (!x.ok) return pinta(x.j.error || 'No se pudo guardar.', false); try { localStorage.setItem('jq-nube', x.j.codigo); } catch (e) {} Audio2.sfx('ok'); pinta('✔ Guardado en la nube. Apunta tu código.', true); })
+          .catch(function () { pinta('Sin conexión.', false); });
+      });
+      var rec = boton('⬇ Recuperar con código', '', function (b) {
+        var c = inp.value.trim().toUpperCase(); if (!c) return pinta('Escribe un código.', false);
+        if (!b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = '¿Seguro? Pulsa otra vez'; return; }
+        fetch(API_BASE + 'nube?c=' + encodeURIComponent(c)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (x) {
+            if (!x.ok) return pinta(x.j.error || 'No se pudo recuperar.', false);
+            if (!Firma.valida(x.j.datos, x.j.firma)) return pinta('Esa copia está dañada o modificada.', false);
+            localStorage.setItem('javaquest-v1', x.j.datos); localStorage.setItem('javaquest-v1-f', x.j.firma); localStorage.setItem('jq-nube', c); location.reload();
+          }).catch(function () { pinta('Sin conexión.', false); });
+      });
+      est.pie.appendChild(guardar); est.pie.appendChild(rec); est.pie.appendChild(boton('Cerrar', '', function () { Retos.cerrar(); Motor.bloquear(false); }));
+    }
+    pinta();
+  }
+
+  /* ---------- reportar un fallo ---------- */
+  function reportar() {
+    P.abrir(); Motor.bloquear(true);
+    function pinta(msg, ok) {
+      var est = P.estructura('🐞 Reportar un fallo', null);
+      est.cuerpo.appendChild(el('div', 'sub-q', 'Cuéntanos qué ha pasado y dónde. Se envía la versión del juego y si juegas en web o app, nada más.'));
+      if (msg) est.cuerpo.appendChild(el('div', 'cl-msg ' + (ok ? 'bien' : 'mal'), esc(msg)));
+      var ta = el('textarea'); ta.placeholder = 'Ejemplo: en el Valle, al hablar con la granjera, el juego se queda en negro…'; ta.maxLength = 1000; ta.style.cssText = 'width:100%;min-height:140px';
+      var co = el('input'); co.type = 'text'; co.maxLength = 80; co.placeholder = 'Contacto (opcional): correo o Discord'; co.style.cssText = 'width:100%;margin-top:8px';
+      [ta, co].forEach(function (x) { ['keydown', 'keyup'].forEach(function (ev) { x.addEventListener(ev, function (e) { e.stopPropagation(); }); }); });
+      est.cuerpo.appendChild(ta); est.cuerpo.appendChild(co);
+      est.pie.appendChild(boton('📨 Enviar', 'oro', function () {
+        fetch(API_BASE + 'fallo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: ta.value, contacto: co.value, id: uid(), version: version(), via: window.actualizador ? 'app' : 'web', region: String(Estado.get().region) }) })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (x) { if (!x.ok) return pinta(x.j.error || 'No se pudo enviar.', false); Retos.cerrar(); Motor.bloquear(false); alert('¡Gracias! Hemos recibido tu reporte.'); })
+          .catch(function () { pinta('Sin conexión.', false); });
+      }));
+      est.pie.appendChild(boton('Cancelar', '', function () { Retos.cerrar(); Motor.bloquear(false); }));
+    }
+    pinta();
+  }
+
+  /* ---------- tarjeta de progreso para compartir ---------- */
+  function compartir() {
+    var S = Estado.get(), nx = Estado.nivelXP(S.xp), W = 800, H = 420, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d'), g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2a1f66'); g.addColorStop(1, '#120d2b'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#6c55d6'; x.lineWidth = 6; x.strokeRect(10, 10, W - 20, H - 20);
+    x.imageSmoothingEnabled = false; x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(40, 70, 220, 300);
+    x.drawImage(Sprites.personaje(S.aspecto), 0, 0, 16, 32, 60, 90, 180, 260);
+    x.fillStyle = '#ffd43b'; x.font = '700 22px Fredoka, sans-serif'; x.fillText('REINO DEL CÓDIGO', 290, 62);
+    x.fillStyle = S.colorNombre || '#fff'; x.font = '700 44px Fredoka, sans-serif'; x.fillText(limpiaNombre(S.nombre), 290, 118);
+    x.fillStyle = '#b9b0e6'; x.font = '600 26px Fredoka, sans-serif'; x.fillText('Nivel ' + nx.nivel + ' · ' + S.xp + ' XP', 290, 156);
+    var logros = Object.keys(S.logros || {}).length, datos = [['📘', Estado.contarHechos() + ' / 63 misiones'], ['👾', Estado.contarJefes() + ' / 8 jefes'], ['🔥', 'Racha de ' + Estado.racha() + ' días'], ['🏆', logros + ' / ' + Estado.LOGROS.length + ' logros']];
+    x.font = '600 30px Fredoka, sans-serif'; datos.forEach(function (d, i) { x.fillStyle = '#fff'; x.fillText(d[0] + '  ' + d[1], 290, 214 + i * 46); });
+    x.fillStyle = '#8a82c4'; x.font = '600 20px Fredoka, sans-serif'; x.fillText('Aprende Java jugando · reinodelcodigo.vercel.app', 290, H - 34);
+    c.toBlob(function (b) {
+      var f = new File([b], 'mi-progreso.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'Mi progreso en Reino del Código', text: 'Aprendo Java jugando a Reino del Código: reinodelcodigo.vercel.app' }).catch(function () {});
+      else { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'mi-progreso.png'; document.body.appendChild(a); a.click(); a.remove(); }
+    });
   }
 
   /* ---------- copia de seguridad (sellada) ---------- */
@@ -270,5 +351,5 @@
   if (window.actualizador) window.actualizador.alRecibir(avisoActualizacion);
 
   function version() { try { return window.actualizador ? window.actualizador.version() : 'versión de pruebas'; } catch (e) { return '?'; } }
-  root.Extras = { version: version, probarAviso: avisoActualizacion, init: function (c) { cfg = c; }, tienda: tienda, clasificacion: clasificacion, exportar: exportar, importar: importar, novedades: novedades, uid: uid, tengoSombrero: tengoSombrero, TIENDA: TIENDA, miTarjeta: miTarjeta };
+  root.Extras = { version: version, probarAviso: avisoActualizacion, init: function (c) { cfg = c; }, tienda: tienda, clasificacion: clasificacion, exportar: exportar, importar: importar, novedades: novedades, uid: uid, nube: nube, reportar: reportar, compartir: compartir, tengoSombrero: tengoSombrero, TIENDA: TIENDA, miTarjeta: miTarjeta };
 })(window);

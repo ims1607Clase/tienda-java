@@ -95,3 +95,9 @@ La carpeta `web/` es una página sencilla con el botón de descarga y la versió
 ## Ranking online (opcional)
 
 La función `api/ranking.js` guarda el ranking en Upstash Redis. Para activarlo, crea una base de datos en Upstash y añade en Vercel (Settings → Environment Variables) `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`. Sin ellas, el juego funciona igual y el botón avisa de que el ranking no está configurado.
+
+Otras funciones del servidor (usan la misma base de Upstash, sin configurar nada más):
+
+- `api/online.js`: jugadores conectados, que se muestran en la portada.
+- `api/nube.js`: guardado en la nube con código de recuperación.
+- `api/fallo.js`: reportes de fallos desde el juego. Para leerlos, crea en Vercel la variable `ADMIN_KEY` (una clave larga inventada) y abre `/api/fallo?k=TU_CLAVE`.
