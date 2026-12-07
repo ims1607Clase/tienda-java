@@ -58,19 +58,20 @@ footer a{color:var(--suave)}
 /* Navidad: solo del 1 de diciembre al 7 de enero (o con ?navidad=1) */
 .solo-nav,.nav-hero{display:none}
 body.navidad .solo-nav{display:block}
-body.navidad .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);column-gap:44px;align-items:center;text-align:left;padding:100px max(24px,calc((100% - 1180px)/2)) 150px;background:radial-gradient(ellipse 60% 70% at 78% 45%,#27508a66,transparent 70%),linear-gradient(180deg,#0e1330 0%,#14224a 62%,#1b2f5c 100%)}
-body.navidad .hero>*{grid-column:1}
-body.navidad .hero .nav-hero{display:block;grid-column:2;grid-row:1/span 9;position:relative;align-self:center}
-body.navidad .hero img.logo{margin:0 0 6px;justify-self:start}
-body.navidad .sub{margin:16px 0 26px;max-width:520px}
-body.navidad .botones,body.navidad .stats{justify-content:flex-start}
-body.navidad .botones .btn{font-size:18px;padding:14px 22px}
-body.navidad .movil-nota{margin-left:0}
-body.navidad h1{color:#fff;font-size:clamp(40px,6vw,76px);text-shadow:0 4px 0 #b3202a,0 10px 28px #0007}
-body.navidad .tag{color:#ffc9c9;margin-top:10px}
+body.navidad .hero{position:relative;overflow:hidden;isolation:isolate;padding:104px 20px 150px;background:#0e1330}
+body.navidad .hero::before{content:"";position:absolute;inset:-12px;z-index:-2;background:url(img/navidad-hero.jpg) center 35%/cover;filter:blur(5px) brightness(.5) saturate(1.1)}
+body.navidad .hero>.fondo-nav{display:block;position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 60% at 50% 38%,#0e133000 0%,#0e133099 70%),linear-gradient(180deg,#0e1330dd 0%,#0e133088 40%,#0e1330bb 80%,#0f0a24 100%)}
+body.navidad .hero .nav-hero{display:none}
+body.navidad h1{color:#fff;text-shadow:0 5px 0 #b3202a,0 12px 30px #000a}
+body.navidad .tag{color:#ffc9c9;margin-top:14px}
+body.navidad .sub{color:#f3eeff;text-shadow:0 2px 12px #000b}
 body.navidad .hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:92px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20360%2090%27%20preserveAspectRatio%3D%27none%27%3E%3Cg%20fill%3D%27%230f0a24%27%3E%3Cpath%20d%3D%27M0%2090V70l14-22%20-6%200%2014-22%20-6%200%2014-24%2014%2024%20-6%200%2014%2022%20-6%200%2014%2022V90z%27/%3E%3Cpath%20d%3D%27M80%2090V74l12-18%20-5%200%2012-20%20-5%200%2012-20%2012%2020%20-5%200%2012%2020%20-5%200%2012%2018V90z%27/%3E%3Cpath%20d%3D%27M170%2090V66l16-24%20-7%200%2016-26%20-7%200%2016-24%2016%2024%20-7%200%2016%2026%20-7%200%2016%2024V90z%27/%3E%3Cpath%20d%3D%27M262%2090V72l12-18%20-5%200%2012-20%20-5%200%2012-18%2012%2018%20-5%200%2012%2020%20-5%200%2012%2018V90z%27/%3E%3Cpath%20d%3D%27M320%2090V76l10-14%20-4%200%2010-16%2010%2016%20-4%200%2010%2014V90z%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23eaf3fb%27%3E%3Cpath%20d%3D%27M36%202l-8%2014%205%200%20-4%206%2014%200%20-4%20-6%205%200z%27/%3E%3Cpath%20d%3D%27M106%2014l-8%2014%205%200%20-3%206%2012%200%20-3%20-6%205%200z%27/%3E%3Cpath%20d%3D%27M202%200l-9%2016%206%200%20-5%208%2016%200%20-5%20-8%206%200z%27/%3E%3Cpath%20d%3D%27M286%2018l-8%2014%205%200%20-3%206%2012%200%20-3%20-6%205%200z%27/%3E%3Cpath%20d%3D%27M340%2030l-7%2012%205%200%20-3%205%2010%200%20-3%20-5%205%200z%27/%3E%3C/g%3E%3C/svg%3E") repeat-x bottom/360px 92px;pointer-events:none}
-.nav-badge{display:inline-flex;align-items:center;gap:9px;justify-self:start;background:#ffffff14;border:1px solid #ffffff33;border-radius:999px;padding:6px 16px 6px 12px;font-size:14px;color:#ffe3e3;letter-spacing:.02em;margin:0 0 14px}
-body.navidad .nav-badge{display:inline-flex}
+body.navidad .hero img.logo{box-shadow:0 8px 30px #000a,0 0 0 6px #ffffff18}
+body.navidad .botones .btn{box-shadow:0 10px 26px #0008}
+body.navidad .stats span,body.navidad .mini{backdrop-filter:blur(4px)}
+body.navidad .mini{color:#e3dcff}
+.nav-badge{display:flex;width:max-content;max-width:100%;margin-left:auto;margin-right:auto;align-items:center;gap:9px;background:#0e133099;border:1px solid #ffffff40;border-radius:999px;padding:6px 16px 6px 12px;font-size:14px;color:#ffe3e3;letter-spacing:.02em;margin-bottom:18px;backdrop-filter:blur(4px)}
+body.navidad .nav-badge{display:flex}
 .nav-badge i{width:9px;height:9px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 0 3px #ff4d4d33;animation:latido 1.8s ease-in-out infinite}
 @keyframes latido{50%{box-shadow:0 0 0 6px #ff4d4d11}}
 .marco{position:relative;border:3px solid #8fb4e8;border-radius:14px;background:#0b1430;box-shadow:0 22px 50px #0009,0 0 0 6px #ffffff10}
@@ -86,12 +87,6 @@ body.navidad .nav-badge{display:inline-flex}
 .nav-sec .tarjeta b{display:block;margin-bottom:4px;font-size:18px}
 .nav-sec .tarjeta p{margin:0;color:var(--suave);font-size:15px}
 .nav-sec .capturas{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-@media (max-width:900px){
-  body.navidad .hero{grid-template-columns:1fr;text-align:center;padding:84px 20px 130px}
-  body.navidad .hero .nav-hero{grid-column:1;grid-row:auto;order:20;margin:34px auto 0;max-width:520px}
-  body.navidad .botones,body.navidad .stats{justify-content:center}
-  body.navidad .hero img.logo,body.navidad .nav-badge{justify-self:center}
-  body.navidad .sub{margin-left:auto;margin-right:auto}
 }
 @media (prefers-reduced-motion:reduce){#guirnalda .b,.nav-badge i{animation:none}#nieve{display:none}}
 </style>
@@ -107,6 +102,7 @@ body.navidad .nav-badge{display:inline-flex}
 <canvas id="nieve" class="solo-nav" aria-hidden="true"></canvas>
 
 <header class="hero">
+  <div class="fondo-nav solo-nav" style="display:none" aria-hidden="true"></div>
   <div id="guirnalda" class="solo-nav" aria-hidden="true"></div>
   <div class="nav-hero"><div class="marco"><img src="img/g-navidad-1.jpg" alt="La plaza de Villa Main nevada, con Papá Noel y los árboles de Navidad"></div></div>
   <div class="nav-badge solo-nav"><i></i>Actualización de Navidad · hasta el 7 de enero</div>
