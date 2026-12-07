@@ -116,6 +116,14 @@
         P(x, fc, fx, fy - 1);
         P(x, '#ffd43b', fx, fy);
       }
+    } else if (tipo === 'adoquin') {
+      R(x, '#8f95a6', 0, 0, T, T);
+      for (var ay = 0; ay < 4; ay++) for (var ax = 0; ax < 3; ax++) {
+        var ox = (ay % 2) * 3 - 2 + ax * 6, oy = ay * 4;
+        R(x, (ax + ay + v) % 3 ? '#a3a9b9' : '#989eb0', ox + 1, oy + 1, 5, 3);
+        R(x, '#b8bdcc', ox + 1, oy + 1, 5, 1);
+      }
+      for (var aq = 0; aq < 6; aq++) P(x, '#7a8093', Math.floor(r() * T), Math.floor(r() * T));
     } else if (tipo === 'camino') {
       R(x, b.camino[0], 0, 0, T, T);
       for (var j = 0; j < 20; j++) {
@@ -488,6 +496,59 @@
       disco(x, '#7c3aed', 16, 18, 8, 10);
       disco(x, '#a78bfa', 16, 18, 6, 8);
       disco(x, '#e9d5ff', 16, 18, 3, 5);
+    } else if (tipo === 'penasco') {
+      c = lienzo(16, 16); x = g(c);
+      x.globalAlpha = 0.28; disco(x, '#000', 8, 14, 7, 2); x.globalAlpha = 1;
+      var tam = [5, 6, 7][v % 3];
+      disco(x, '#5d6372', 8, 10, tam + 1, 5); disco(x, '#7b8190', 8, 9, tam, 5); disco(x, '#9aa1b2', 7, 7, tam - 2, 3);
+      R(x, '#b9bfcd', 5, 5, 3, 1); R(x, '#565b69', 9, 9, 3, 1); R(x, '#565b69', 6, 11, 2, 1); P(x, '#6b8f4e', 11, 8); P(x, '#6b8f4e', 12, 9);
+    } else if (tipo === 'barril') {
+      c = lienzo(16, 16); x = g(c);
+      x.globalAlpha = 0.28; disco(x, '#000', 8, 14, 5, 2); x.globalAlpha = 1;
+      R(x, '#8a5a2e', 4, 3, 8, 11); R(x, '#a9743b', 4, 3, 3, 11); R(x, '#5c3519', 11, 3, 1, 11);
+      R(x, '#3b3f4a', 4, 5, 8, 1); R(x, '#3b3f4a', 4, 11, 8, 1); R(x, '#5c3519', 5, 3, 6, 1); R(x, '#c58a4d', 5, 4, 5, 1);
+    } else if (tipo === 'banco') {
+      c = lienzo(16, 16); x = g(c);
+      x.globalAlpha = 0.25; disco(x, '#000', 8, 14, 7, 2); x.globalAlpha = 1;
+      R(x, '#7c5126', 2, 5, 12, 2); R(x, '#a9743b', 2, 8, 12, 3); R(x, '#c58a4d', 2, 8, 12, 1); R(x, '#5c3519', 3, 11, 2, 3); R(x, '#5c3519', 11, 11, 2, 3); R(x, '#5c3519', 3, 5, 1, 3); R(x, '#5c3519', 12, 5, 1, 3);
+    } else if (tipo === 'estatua') {
+      c = lienzo(16, 32); x = g(c);
+      x.globalAlpha = 0.28; disco(x, '#000', 8, 30, 7, 2); x.globalAlpha = 1;
+      R(x, '#6d7385', 3, 24, 10, 6); R(x, '#9aa1b2', 3, 24, 10, 2); R(x, '#565b69', 3, 29, 10, 1);
+      R(x, '#aeb4c4', 6, 11, 5, 13); R(x, '#cfd4e0', 6, 11, 2, 13); disco(x, '#aeb4c4', 8, 8, 3, 3); disco(x, '#cfd4e0', 7, 7, 1, 1);
+      R(x, '#aeb4c4', 4, 12, 2, 8); R(x, '#aeb4c4', 11, 10, 2, 8); R(x, '#ffd43b', 12, 6, 1, 5); R(x, '#fff3a0', 12, 6, 1, 1);
+      R(x, '#8a90a3', 6, 22, 5, 2);
+    } else if (tipo === 'flores') {
+      c = lienzo(16, 16); x = g(c);
+      var cols = [['#ff6b6b', '#ffd43b'], ['#74c0fc', '#ffffff'], ['#f783ac', '#ffe066'], ['#b197fc', '#ffffff'], ['#ffd43b', '#ff922b']][v % 5];
+      [[3, 10], [8, 7], [12, 11], [6, 13], [11, 4]].forEach(function (q, n) {
+        R(x, '#2f8a3c', q[0], q[1] + 1, 1, 3); P(x, '#2f8a3c', q[0] - 1, q[1] + 2);
+        P(x, cols[n % 2], q[0], q[1]); P(x, cols[n % 2], q[0] - 1, q[1]); P(x, cols[n % 2], q[0] + 1, q[1]); P(x, cols[n % 2], q[0], q[1] - 1); P(x, cols[(n + 1) % 2], q[0], q[1] + 0);
+      });
+    } else if (tipo === 'seto') {
+      c = lienzo(16, 16); x = g(c);
+      x.globalAlpha = 0.25; disco(x, '#000', 8, 14, 7, 2); x.globalAlpha = 1;
+      R(x, '#1f6b34', 1, 4, 14, 10); R(x, '#2f8a3c', 1, 3, 14, 8); R(x, '#4cae56', 2, 3, 12, 2);
+      for (var sq = 0; sq < 10; sq++) P(x, sq % 2 ? '#256f31' : '#5bc065', 2 + Math.floor(r() * 12), 4 + Math.floor(r() * 8));
+    } else if (tipo === 'brasero') {
+      c = lienzo(16, 24); x = g(c);
+      x.globalAlpha = 0.28; disco(x, '#000', 8, 22, 5, 2); x.globalAlpha = 1;
+      R(x, '#3b3f4a', 7, 14, 2, 8); R(x, '#2b2e38', 4, 21, 8, 1); R(x, '#4a4f5c', 3, 11, 10, 3); R(x, '#2b2e38', 4, 14, 8, 1);
+      disco(x, '#e8590c', 8, 9, 4, 4); disco(x, '#ff922b', 8, 8, 3, 3); disco(x, '#ffd43b', 8, 8, 2, 2); P(x, '#fff3a0', 8, 7); R(x, '#ff922b', 7, 4, 2, 2); P(x, '#ffd43b', 8, 3);
+    } else if (tipo === 'tronco') {
+      c = lienzo(16, 16); x = g(c);
+      x.globalAlpha = 0.25; disco(x, '#000', 8, 14, 7, 2); x.globalAlpha = 1;
+      R(x, '#6b4423', 1, 7, 13, 6); R(x, '#8a5a2e', 1, 7, 13, 2); R(x, '#4a2f17', 1, 12, 13, 1); disco(x, '#d9a066', 2, 10, 2, 3); disco(x, '#a9743b', 2, 10, 1, 2); P(x, '#4cae56', 8, 7); P(x, '#4cae56', 9, 7);
+    } else if (tipo === 'estandarte') {
+      c = lienzo(16, 32); x = g(c);
+      var bc = [['#7048e8', '#b197fc'], ['#c92a2a', '#ff8787'], ['#1971c2', '#74c0fc'], ['#2f9e44', '#8ce99a'], ['#f08c00', '#ffd43b']][v % 5];
+      R(x, '#5c3519', 7, 2, 2, 28); R(x, '#ffd43b', 6, 1, 4, 2); R(x, bc[0], 3, 5, 10, 14); R(x, bc[1], 3, 5, 10, 2); P(x, bc[0], 4, 19); P(x, bc[0], 11, 19); R(x, bc[0], 5, 19, 6, 2); R(x, bc[0], 7, 21, 2, 2);
+      R(x, '#fff3', 6, 9, 4, 4); R(x, bc[1], 7, 10, 2, 2);
+    } else if (tipo === 'seta') {
+      c = lienzo(16, 16); x = g(c);
+      x.globalAlpha = 0.25; disco(x, '#000', 8, 14, 5, 2); x.globalAlpha = 1;
+      R(x, '#f1e6d0', 7, 9, 3, 5); disco(x, '#c92a2a', 8, 8, 5, 4); R(x, '#c92a2a', 3, 8, 10, 2); P(x, '#fff', 6, 6); P(x, '#fff', 9, 7); P(x, '#fff', 11, 8);
+      R(x, '#f1e6d0', 2, 12, 1, 1); R(x, '#d9c9a3', 12, 13, 1, 1);
     } else if (tipo === 'mesa') {
       c = lienzo(16, 16);
       x = g(c);

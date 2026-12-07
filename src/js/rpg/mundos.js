@@ -161,6 +161,8 @@
       for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) if (K.ok(x, y)) { K.obj[K.idx(x, y)] = null; K.bloq[K.idx(x, y)] = 0; if (camino) K.suelo[K.idx(x, y)] = 1; else if (K.suelo[K.idx(x, y)] === 2) K.suelo[K.idx(x, y)] = 0; }
     };
     K.pav = function (x0, y0, x1, y1) { K.libre(x0, y0, x1, y1, true); };
+    K.adoq = function (x0, y0, x1, y1) { K.libre(x0, y0, x1, y1, true); for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) if (K.ok(x, y)) K.suelo[K.idx(x, y)] = 4; };
+    K.prado = function (x0, y0, x1, y1) { for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) if (K.ok(x, y) && K.suelo[K.idx(x, y)] === 0) K.suelo[K.idx(x, y)] = 5; };
     K.agua = function (x0, y0, x1, y1) { for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) if (K.ok(x, y)) { K.obj[K.idx(x, y)] = null; K.suelo[K.idx(x, y)] = 2; K.bloq[K.idx(x, y)] = 1; } };
     K.puente = function (x0, y0, x1, y1) { for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) if (K.ok(x, y)) { K.obj[K.idx(x, y)] = null; K.suelo[K.idx(x, y)] = 3; K.bloq[K.idx(x, y)] = 0; } };
     /* casa 3x3: x,y = esquina superior izquierda; la puerta queda en (x+1, y+2) */
@@ -403,19 +405,27 @@
   function construirVilla() {
     var reg = REGIONES[0], W2 = 80, H2 = 60, K = kit(W2, H2), r = azar(77);
     /* poner un objeto solo en suelo libre (nunca sobre caminos) */
-    function T(x, y, t, v) { if (K.ok(x, y) && K.suelo[K.idx(x, y)] === 0 && !K.obj[K.idx(x, y)]) K.poner(x, y, t, v); }
-    function arbusto(x, y) { if (K.ok(x, y) && K.suelo[K.idx(x, y)] === 0 && !K.obj[K.idx(x, y)]) K.arbusto(x, y); }
-    /* bosque que rodea todo el pueblo */
-    for (var y = 0; y < H2; y++) for (var x = 0; x < W2; x++) {
-      if (x < 4 || x > W2 - 5 || y < 4 || y > H2 - 5) { if (r() < 0.93) K.poner(x, y, r() < 0.6 ? 'arbol' : 'pino', Math.floor(r() * 3)); }
-      else if (r() < 0.03) K.poner(x, y, r() < 0.5 ? 'arbol' : 'pino', Math.floor(r() * 3));
-    }
-    /* caminos principales */
+    function libreT(x, y) { return K.ok(x, y) && (K.suelo[K.idx(x, y)] === 0 || K.suelo[K.idx(x, y)] === 5) && !K.obj[K.idx(x, y)]; }
+    function T(x, y, t, v) { if (libreT(x, y)) K.poner(x, y, t, v); }
+    function flor(x, y, v) { if (libreT(x, y)) K.deco.push({ tipo: 'flores', x: x, y: y, v: v === undefined ? Math.floor(r() * 5) : v, sinBloqueo: true }); }
+    function arbusto(x, y) { if (libreT(x, y)) K.arbusto(x, y); }
+    function arbol(x, y) { T(x, y, r() < 0.55 ? 'arbol' : 'pino', Math.floor(r() * 3)); }
+    function bosquecillo(cx, cy, rad, dens) { for (var j = -rad; j <= rad; j++) for (var i = -rad; i <= rad; i++) if (i * i + j * j <= rad * rad && r() < dens) arbol(cx + i, cy + j); }
+    function ya(x, y, t, v) { K.poner(x, y, t, v || 0); }
+
+    /* ---- terreno: bosque exterior, bosquecillos, prados con flores y estanques ---- */
+    for (var y = 0; y < H2; y++) for (var x = 0; x < W2; x++)
+      if (x < 4 || x > W2 - 5 || y < 4 || y > H2 - 5) { if (r() < 0.94) K.poner(x, y, r() < 0.6 ? 'arbol' : 'pino', Math.floor(r() * 3)); }
+    for (var q = 0; q < 34; q++) bosquecillo(6 + Math.floor(r() * 68), 6 + Math.floor(r() * 48), 2 + Math.floor(r() * 3), 0.55);
+    for (var m = 0; m < 26; m++) { var mx = 6 + Math.floor(r() * 68), my = 6 + Math.floor(r() * 48), mr = 2 + Math.floor(r() * 3); K.prado(mx - mr, my - mr, mx + mr, my + mr); }
+
+    /* ---- caminos principales ---- */
     K.pav(6, 16, 73, 17); K.pav(6, 32, 73, 33); K.pav(6, 50, 73, 51);
     K.pav(40, 6, 41, 52); K.pav(16, 16, 17, 51); K.pav(63, 16, 64, 51);
-    /* plaza central con fuente */
-    for (var yy = 24; yy <= 41; yy++) for (var xx = 32; xx <= 49; xx++) { var d = Math.sqrt((xx - 40.5) * (xx - 40.5) * 0.9 + (yy - 32.5) * (yy - 32.5) * 1.35); if (d < 6.2) K.pav(xx, yy, xx, yy); }
-    K.pav(31, 28, 39, 29); K.pav(42, 28, 50, 29); K.pav(31, 40, 39, 41); K.pav(42, 40, 50, 41);
+
+    /* ---- plaza central de adoquín con fuente, estatuas, bancos y jardineras ---- */
+    for (var yy = 23; yy <= 42; yy++) for (var xx = 30; xx <= 51; xx++) { var d = Math.sqrt((xx - 40.5) * (xx - 40.5) * 0.85 + (yy - 32.5) * (yy - 32.5) * 1.3); if (d < 7.2) K.adoq(xx, yy, xx, yy); }
+    K.adoq(31, 28, 39, 29); K.adoq(42, 28, 50, 29); K.adoq(31, 40, 39, 41); K.adoq(42, 40, 50, 41);
     K.deco.push({ tipo: 'fuente', x: 40, y: 31, ancho: 2, alto: 2 });
     for (var fj = 0; fj < 2; fj++) for (var fi = 0; fi < 2; fi++) K.bloq[K.idx(40 + fi, 31 + fj)] = 1;
     K.puesto(31, 24, 1, { tipo: 'sastre', id: 'sastre', nombre: 'Sastre Rizos', oficio: 'sastre', aspecto: { piel: '#f1c27d', pelo: '#b5651d', ropa: '#d6336c', sombrero: 'gorra', peinado: 'corto' } });
@@ -423,87 +433,115 @@
     K.npcs.push({ tipo: 'guia', id: 'guia', x: 40, y: 35, nombre: 'Maestra Main', oficio: 'archimaga', aspecto: { piel: '#ffd7ad', pelo: '#e8e8f0', ropa: '#7048e8', sombrero: 'mago', sombreroColor: '#5a3ec8', baston: true, peinado: 'largo' } });
     K.puesto(31, 36, 0, { tipo: 'tienda', id: 'tienda', nombre: 'Mercader Cobre', oficio: 'mercader', aspecto: { piel: '#c68642', pelo: '#5a3a1a', ropa: '#2f9e44', sombrero: 'paja', peinado: 'corto' } });
     K.puesto(46, 36, 3, { tipo: 'tablon', id: 'tablon', nombre: 'Heraldo Logro', oficio: 'cronista', aspecto: { piel: '#d9a066', pelo: '#1e1e1e', ropa: '#f08c00', sombrero: 'fiesta', peinado: 'corto' } });
-    [[36, 30], [45, 30], [36, 35], [45, 35], [38, 28], [43, 28], [38, 41], [43, 41]].forEach(function (p) { K.poner(p[0], p[1], 'farola', 0); });
-    K.libre(40, 34, 41, 38, true);
+    [[36, 30, 'banco'], [44, 30, 'banco'], [36, 35, 'banco'], [44, 35, 'banco'], [35, 32, 'estatua'], [46, 32, 'estatua']].forEach(function (p) { ya(p[0], p[1], p[2]); });
+    [[37, 28], [44, 28], [37, 41], [44, 41], [33, 31], [48, 31], [33, 35], [48, 35]].forEach(function (p) { ya(p[0], p[1], 'farola'); });
+    [[34, 29], [47, 29], [34, 40], [47, 40]].forEach(function (p, k) { ya(p[0], p[1], 'seto'); flor(p[0] + 1, p[1], k); });
+    K.libre(40, 34, 41, 38, false); K.adoq(40, 34, 41, 38);
+
+    /* ---- monumento del norte: el Primer Programador, entre estandartes y braseros ---- */
+    K.adoq(36, 6, 45, 12);
+    ya(38, 9, 'estatua'); ya(43, 9, 'estatua');
+    [[36, 6, 0], [45, 6, 2], [38, 6, 1], [43, 6, 3]].forEach(function (p) { ya(p[0], p[1], 'estandarte', p[2]); });
+    [[38, 11], [43, 11], [38, 7], [43, 7]].forEach(function (p) { ya(p[0], p[1], 'brasero'); });
+    [[37, 12], [44, 12]].forEach(function (p) { ya(p[0], p[1], 'seto'); });
+    K.adoq(40, 6, 41, 12);
+
+    /* ---- jardín del descanso (sur): estanque con sauces y un jardín con estatua ---- */
+    K.agua(28, 43, 36, 48); K.agua(26, 45, 28, 47);
+    [[27, 43], [37, 44], [29, 49], [35, 49], [25, 44]].forEach(function (p) { T(p[0], p[1], 'arbol', 1); });
+    [[31, 42, 'banco'], [34, 42, 'banco'], [37, 49, 'banco']].forEach(function (p) { T(p[0], p[1], p[2]); });
+    K.prado(43, 43, 55, 49);
+    for (var fx = 43; fx <= 55; fx++) for (var fy = 43; fy <= 49; fy++) if ((fx + fy) % 3 === 0) flor(fx, fy);
+    ya(49, 46, 'estatua'); [[44, 43], [54, 43], [44, 49], [54, 49]].forEach(function (p) { ya(p[0], p[1], 'seto'); });
+    [[47, 44, 'banco'], [51, 44, 'banco']].forEach(function (p) { ya(p[0], p[1], p[2]); });
+    K.pav(42, 46, 56, 47);
 
     /* ---- un rincón temático por región (el portal queda arriba; delante, el camino) ---- */
-    function sitio(n, x, y, ry, tema) {
-      K.pav(x - 2, y, x + 3, y + 5); K.pav(x, y + 6, x + 1, ry);
+    function sitio(n, x, y, ry, adoquin, tema) {
+      (adoquin ? K.adoq : K.pav)(x - 2, y, x + 3, y + 5); K.pav(x, y + 6, x + 1, ry);
       K.portales.push({ x: x, y: y, destino: 'region', region: n });
-      var i, j;
-      K.poner(x - 2, y, 'farola', 0); K.poner(x + 3, y, 'farola', 0);
-      tema(x, y, function (f) { for (j = y - 3; j <= y + 8; j++) for (i = x - 9; i <= x + 10; i++) f(i, j); });
+      tema(x, y, function (f) { for (var j = y - 3; j <= y + 8; j++) for (var i = x - 9; i <= x + 10; i++) f(i, j); });
     }
-    /* 1 · Valle del Hola Mundo: prado con flores, valla y una casita */
-    sitio(1, 9, 8, 16, function (x, y, rec) {
-      rec(function (i, j) { if (r() < 0.38) arbusto(i, j); if ((i < x - 6 || i > x + 8) && r() < 0.6) T(i, j, 'arbol', (i + j) % 3); });
+    /* 1 · Valle del Hola Mundo: prado florido con casita, huerto y valla */
+    sitio(1, 9, 8, 16, false, function (x, y, rec) {
+      K.prado(x - 9, y - 3, x + 10, y + 8);
+      rec(function (i, j) { var u = r(); if (u < 0.3) flor(i, j); else if (u < 0.4) arbusto(i, j); if ((i < x - 6 || i > x + 8) && r() < 0.55) arbol(i, j); });
       for (var i = x - 7; i <= x + 8; i++) if (i < x || i > x + 1) T(i, y + 6, 'valla', 0);
       K.casa(x + 5, y, 1); K.pav(x + 3, y + 3, x + 7, y + 3);
-      K.poner(x - 2, y + 2, 'cristal', 0); K.poner(x + 3, y + 2, 'cartel', 0);
+      [[x + 4, y + 1, 'barril'], [x + 8, y + 3, 'barril'], [x - 4, y + 3, 'banco'], [x - 4, y + 1, 'seta']].forEach(function (p) { T(p[0], p[1], p[2]); });
+      ya(x - 2, y, 'farola'); ya(x + 3, y, 'farola'); ya(x - 2, y + 2, 'cristal');
+      for (var h = 0; h < 4; h++) { T(x - 6 + h, y + 4, 'seto', 0); }
     });
-    /* 2 · Bosque de las Decisiones: pinar espeso con luciérnagas (cristales) */
-    sitio(2, 28, 8, 16, function (x, y, rec) {
-      rec(function (i, j) { if (Math.abs(i - x) > 3 || j < y || j > y + 6) { if (r() < 0.82) T(i, j, r() < 0.8 ? 'pino' : 'arbol', (i * 3 + j) % 3); else if (r() < 0.4) arbusto(i, j); } });
-      [[x - 2, y + 2], [x + 3, y + 3], [x - 4, y + 5], [x + 5, y + 1], [x - 3, y - 1]].forEach(function (q) { K.poner(q[0], q[1], 'cristal', q[0] % 2); });
+    /* 2 · Bosque de las Decisiones: pinar espeso con luciérnagas, setas y troncos */
+    sitio(2, 28, 8, 16, false, function (x, y, rec) {
+      rec(function (i, j) { if (Math.abs(i - x) > 3 || j < y || j > y + 6) { var u = r(); if (u < 0.78) T(i, j, u < 0.6 ? 'pino' : 'arbol', (i * 3 + j) % 3); else if (u < 0.86) T(i, j, 'seta', 0); else if (u < 0.9) T(i, j, 'tronco', 0); } });
+      [[x - 2, y + 2], [x + 3, y + 3], [x - 4, y + 5], [x + 5, y + 1], [x - 3, y - 1], [x + 6, y + 4]].forEach(function (q) { ya(q[0], q[1], 'cristal', q[0] % 2); });
+      ya(x - 2, y, 'tronco'); ya(x + 3, y, 'seta');
     });
-    /* 3 · Ciudad de los Objetos: calle con casas, cajas y carteles */
-    sitio(3, 51, 8, 16, function (x, y, rec) {
-      K.pav(x - 10, y + 4, x + 11, y + 5);
+    /* 3 · Ciudad de los Objetos: calle empedrada con casas, estandartes y barriles */
+    sitio(3, 51, 8, 16, true, function (x, y, rec) {
+      K.adoq(x - 10, y + 4, x + 11, y + 5);
       K.casa(x - 8, y + 1, 0); K.casa(x + 6, y + 1, 1); K.casa(x - 8, y - 3 > 4 ? y - 3 : y - 2, 2);
-      [[x - 5, y + 3, 'caja'], [x + 5, y + 3, 'caja'], [x - 5, y + 7, 'cartel'], [x + 5, y + 7, 'cartel'], [x - 7, y + 7, 'caja'], [x + 8, y + 7, 'caja'], [x - 3, y + 6, 'farola'], [x + 4, y + 6, 'farola']].forEach(function (q) { T(q[0], q[1], q[2], 0); });
-      rec(function (i, j) { if (r() < 0.12) arbusto(i, j); });
-      K.poner(x - 2, y + 1, 'cartel', 0); K.poner(x + 3, y + 1, 'caja', 1);
+      [[x - 5, y + 3, 'barril'], [x + 5, y + 3, 'caja'], [x - 5, y + 7, 'cartel'], [x + 5, y + 7, 'cartel'], [x - 7, y + 7, 'caja'], [x + 8, y + 7, 'barril'], [x - 3, y + 6, 'farola'], [x + 4, y + 6, 'farola'], [x - 6, y + 6, 'banco'], [x + 7, y + 6, 'banco']].forEach(function (q) { T(q[0], q[1], q[2], 0); });
+      rec(function (i, j) { if (r() < 0.1) arbusto(i, j); else if (r() < 0.08) flor(i, j); });
+      ya(x - 2, y, 'estandarte', 0); ya(x + 3, y, 'estandarte', 1); ya(x - 2, y + 3, 'barril'); ya(x + 3, y + 3, 'caja', 1);
     });
-    /* 4 · Torre de las Clases: patio amurallado con estanterías y columnas */
-    sitio(4, 69, 8, 16, function (x, y, rec) {
-      K.pav(x - 5, y - 2, x + 6, y + 5); K.pav(x, y + 6, x + 1, y + 7);
+    /* 4 · Torre de las Clases: patio amurallado con estatuas, libros y estandartes */
+    sitio(4, 69, 8, 16, true, function (x, y, rec) {
+      K.adoq(x - 5, y - 2, x + 6, y + 5); K.adoq(x, y + 6, x + 1, y + 7);
       K.muralla(x - 6, y - 3, x + 7, y + 6, [{ lado: 'S', pos: x, ancho: 2 }]);
-      [[x - 4, y + 1, 'libros'], [x + 5, y + 1, 'libros'], [x - 4, y + 4, 'pilar'], [x + 5, y + 4, 'pilar'], [x - 4, y - 1, 'pilar'], [x + 5, y - 1, 'pilar']].forEach(function (q) { K.poner(q[0], q[1], q[2], 0); });
-      K.poner(x - 2, y + 2, 'cristal', 0); K.poner(x + 3, y + 2, 'cristal', 1);
+      [[x - 4, y + 1, 'libros'], [x + 5, y + 1, 'libros'], [x - 4, y + 4, 'estatua'], [x + 5, y + 4, 'estatua'], [x - 4, y - 1, 'pilar'], [x + 5, y - 1, 'pilar'], [x - 1, y - 2, 'estandarte'], [x + 2, y - 2, 'estandarte'], [x - 3, y + 5, 'seto'], [x + 4, y + 5, 'seto']].forEach(function (q, k) { ya(q[0], q[1], q[2], k % 3); });
+      ya(x - 2, y + 2, 'cristal', 0); ya(x + 3, y + 2, 'cristal', 1);
+      for (var u = x - 8; u <= x + 9; u++) { flor(u, y + 9); }
     });
-    /* 5 · Almacén de las Cuevas: cantera de rocas, minerales y cajas */
-    sitio(5, 9, 24, 32, function (x, y, rec) {
-      rec(function (i, j) { if ((Math.abs(i - x) > 3 || j > y + 5 || j < y - 1) && r() < 0.62) T(i, j, 'roca', (i + j) % 3); else if (r() < 0.06) T(i, j, 'pino', 0); });
-      [[x - 5, y + 2, 'cristal'], [x + 6, y + 2, 'cristal'], [x - 6, y + 4, 'cristal'], [x - 4, y + 4, 'caja'], [x + 5, y + 4, 'caja'], [x + 5, y + 5, 'caja'], [x + 4, y + 6, 'cartel']].forEach(function (q) { T(q[0], q[1], q[2], 0); });
-      K.poner(x - 2, y + 2, 'cristal', 1); K.poner(x + 3, y + 2, 'caja', 0);
+    /* 5 · Almacén de las Cuevas: cantera con peñascos, braseros, barriles y minerales */
+    sitio(5, 9, 24, 32, true, function (x, y, rec) {
+      rec(function (i, j) { var u = r(); if ((Math.abs(i - x) > 3 || j > y + 5 || j < y - 1) && u < 0.5) T(i, j, 'penasco', (i + j) % 3); else if (u > 0.95) T(i, j, 'pino', 0); });
+      [[x - 5, y + 2, 'cristal'], [x + 6, y + 2, 'cristal'], [x - 6, y + 4, 'cristal'], [x - 4, y + 4, 'barril'], [x + 5, y + 4, 'caja'], [x + 5, y + 5, 'barril'], [x + 4, y + 6, 'cartel']].forEach(function (q) { T(q[0], q[1], q[2], 0); });
+      ya(x - 2, y, 'brasero'); ya(x + 3, y, 'brasero'); ya(x - 2, y + 3, 'penasco', 2); ya(x + 3, y + 3, 'caja', 1);
     });
-    /* 6 · Río de los Ficheros: río con puente, estanque, libros y sauces */
-    sitio(6, 69, 24, 32, function (x, y, rec) {
+    /* 6 · Río de los Ficheros: río con puente, estanque, bancos, libros y sauces */
+    sitio(6, 69, 24, 32, false, function (x, y, rec) {
+      K.prado(x - 9, y - 3, x + 10, y + 5);
       K.agua(x - 4, y + 6, x + 8, y + 7); K.puente(x, y + 6, x + 1, y + 7);
       K.agua(x + 5, y, x + 8, y + 3);
-      rec(function (i, j) { if (r() < 0.13) arbusto(i, j); if (r() < 0.07) T(i, j, 'arbol', (i + j) % 3); });
-      [[x - 4, y + 2, 'libros'], [x - 4, y + 4, 'libros'], [x + 4, y + 5, 'cartel'], [x - 5, y + 5, 'valla'], [x - 3, y + 5, 'farola'], [x + 4, y - 1, 'arbol'], [x - 4, y - 1, 'arbol']].forEach(function (q) { T(q[0], q[1], q[2], 0); });
-      K.poner(x - 2, y + 2, 'cristal', 1); K.poner(x + 3, y + 3, 'cartel', 0);
+      rec(function (i, j) { var u = r(); if (u < 0.2) flor(i, j); else if (u < 0.3) arbusto(i, j); if (r() < 0.07) T(i, j, 'arbol', (i + j) % 3); });
+      [[x - 4, y + 2, 'libros'], [x - 4, y + 4, 'banco'], [x + 4, y + 5, 'cartel'], [x - 5, y + 5, 'valla'], [x - 3, y + 5, 'farola'], [x + 4, y - 1, 'arbol'], [x - 4, y - 1, 'arbol'], [x + 4, y + 4, 'banco'], [x - 6, y + 2, 'barril']].forEach(function (q) { T(q[0], q[1], q[2], 0); });
+      ya(x - 2, y, 'libros'); ya(x + 3, y, 'farola'); ya(x - 2, y + 2, 'cristal', 1); ya(x + 3, y + 3, 'cartel');
     });
-    /* 7 · Montañas de la Herencia: peñascos, pinos y menhires */
-    sitio(7, 9, 42, 50, function (x, y, rec) {
-      rec(function (i, j) { if (j < y - 1) return; if ((i + j) % 3 === 0 && r() < 0.7) T(i, j, 'roca', (i * 2 + j) % 3); else if (r() < 0.45) T(i, j, 'pino', (i + j) % 3); });
-      [[x - 5, y + 1], [x + 6, y + 1], [x - 5, y + 4], [x + 6, y + 4]].forEach(function (q) { K.poner(q[0], q[1], 'pilar', 0); });
-      K.poner(x - 2, y + 2, 'cristal', 0); K.poner(x + 3, y + 2, 'cristal', 1);
+    /* 7 · Montañas de la Herencia: peñascos enormes, pinos nevados, menhires y brasero */
+    sitio(7, 9, 42, 50, false, function (x, y, rec) {
+      rec(function (i, j) { if (j < y - 1) return; var u = r(); if ((i + j) % 3 === 0 && u < 0.75) T(i, j, 'penasco', (i * 2 + j) % 3); else if (u < 0.5) T(i, j, 'pino', (i + j) % 3); else if (u > 0.96) T(i, j, 'tronco', 0); });
+      [[x - 5, y + 1], [x + 6, y + 1], [x - 5, y + 4], [x + 6, y + 4]].forEach(function (q) { ya(q[0], q[1], 'pilar'); });
+      ya(x - 2, y + 2, 'cristal', 0); ya(x + 3, y + 2, 'cristal', 1); ya(x - 2, y, 'brasero'); ya(x + 3, y, 'brasero'); ya(x + 3, y + 4, 'penasco', 1);
     });
-    /* 8 · Fortaleza de los Datos: recinto amurallado con servidores (cajas) y cristales */
-    sitio(8, 69, 42, 50, function (x, y, rec) {
-      K.pav(x - 5, y - 2, x + 6, y + 5); K.pav(x, y + 6, x + 1, y + 7);
+    /* 8 · Fortaleza de los Datos: recinto amurallado con servidores, braseros y estandartes */
+    sitio(8, 69, 42, 50, true, function (x, y, rec) {
+      K.adoq(x - 5, y - 2, x + 6, y + 5); K.adoq(x, y + 6, x + 1, y + 7);
       K.muralla(x - 6, y - 3, x + 7, y + 6, [{ lado: 'S', pos: x, ancho: 2 }]);
-      [[x - 4, y - 1, 'caja'], [x - 4, y + 1, 'caja'], [x - 4, y + 3, 'caja'], [x + 5, y - 1, 'caja'], [x + 5, y + 1, 'caja'], [x + 5, y + 3, 'caja'], [x - 3, y + 5, 'farola'], [x + 4, y + 5, 'farola']].forEach(function (q) { K.poner(q[0], q[1], q[2], 0); });
-      K.poner(x - 2, y + 2, 'cristal', 0); K.poner(x + 3, y + 2, 'cristal', 1);
+      [[x - 4, y - 1, 'caja'], [x - 4, y + 1, 'caja'], [x - 4, y + 3, 'caja'], [x + 5, y - 1, 'caja'], [x + 5, y + 1, 'caja'], [x + 5, y + 3, 'caja'], [x - 3, y + 5, 'brasero'], [x + 4, y + 5, 'brasero'], [x - 1, y - 2, 'estandarte'], [x + 2, y - 2, 'estandarte']].forEach(function (q, k) { ya(q[0], q[1], q[2], k < 6 ? 0 : 2); });
+      ya(x - 2, y + 2, 'cristal', 0); ya(x + 3, y + 2, 'cristal', 1);
     });
 
-    /* ---- el portal de práctica: escondido en un claro del oeste, rodeado de árboles ---- */
-    K.pav(6, 36, 11, 39); K.pav(12, 38, 17, 39); K.portales.push({ x: 8, y: 36, destino: 'practica' });
+    /* ---- el portal de práctica: escondido en un claro del oeste, rodeado de árboles y setas ---- */
+    K.adoq(6, 36, 11, 39); K.pav(12, 38, 17, 39); K.portales.push({ x: 8, y: 36, destino: 'practica' });
     for (var gx = 5; gx <= 12; gx++) { K.poner(gx, 35, gx % 2 ? 'pino' : 'arbol', gx % 3); K.poner(gx, 40, gx % 2 ? 'arbol' : 'pino', gx % 3); }
     for (var gy = 35; gy <= 40; gy++) { K.poner(5, gy, 'pino', gy % 3); if (gy < 38 || gy > 39) K.poner(12, gy, 'arbol', gy % 3); }
-    K.poner(6, 38, 'cristal', 0); K.poner(11, 37, 'cristal', 1); K.poner(6, 39, 'farola', 0); K.poner(11, 36, 'farola', 0);
-    K.poner(7, 36, 'roca', 0); K.poner(10, 36, 'roca', 1);
-    K.pav(8, 36, 9, 36);
+    K.poner(11, 37, 'cristal', 1); K.poner(6, 38, 'cristal', 0); K.poner(6, 39, 'brasero', 0); K.poner(11, 36, 'brasero', 0);
+    K.poner(7, 36, 'seta', 0); K.poner(10, 36, 'seta', 0); K.poner(6, 36, 'tronco', 0); K.adoq(8, 36, 9, 36);
+
+    /* ---- adornos a lo largo de los caminos: farolas cada pocos pasos y flores ---- */
+    for (var ax = 8; ax < 73; ax += 8) { [[ax, 15], [ax, 18], [ax, 31], [ax, 34], [ax, 49], [ax, 52]].forEach(function (p) { if (libreT(p[0], p[1]) && (p[0] < 38 || p[0] > 43)) K.poner(p[0], p[1], 'farola', 0); }); }
+    for (var ay = 10; ay < 52; ay += 6) { [[15, ay], [18, ay], [62, ay], [65, ay]].forEach(function (p) { if (libreT(p[0], p[1])) K.poner(p[0], p[1], 'farola', 0); }); }
+    for (var fx2 = 7; fx2 < 73; fx2++) { flor(fx2, 15); flor(fx2, 18); flor(fx2, 31); flor(fx2, 34); }
+    /* flores y matojos sueltos */
+    for (var by = 5; by < H2 - 5; by++) for (var bx = 5; bx < W2 - 5; bx++) { var u2 = r(); if (u2 < 0.035) arbusto(bx, by); else if (u2 < 0.06) flor(bx, by); }
 
     /* ---- consejeros: solo hablan y te dan consejos para aprender a programar y razonar ---- */
     CONSEJEROS.forEach(function (c, k) {
       K.libre(c[2], c[3], c[2], c[3], true);
       K.npcs.push({ tipo: 'consejo', id: 'consejo' + k, x: c[2], y: c[3], nombre: c[0], oficio: c[1], aspecto: aspectoNPC('consejo' + k, c[1]), consejos: CONSEJOS[k] });
     });
-    /* flores y matojos sueltos por el pueblo */
-    for (var by = 5; by < H2 - 5; by++) for (var bx = 5; bx < W2 - 5; bx++) if (r() < 0.05) arbusto(bx, by);
     return resultado(K, { inicio: { x: 40, y: 37 }, bioma: 'villa', reg: reg, villa: true });
   }
 

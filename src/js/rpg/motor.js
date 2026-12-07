@@ -66,7 +66,8 @@
         for (var i = 0; i < M.w; i++) {
           var s = M.suelo[j * M.w + i],
             v = (i * 31 + j * 17 + (i * j) % 7) % 7,
-            tipo = s === 1 ? 'camino' : s === 2 ? 'agua' : s === 3 ? 'puente' : 'suelo';
+            tipo = s === 1 ? 'camino' : s === 2 ? 'agua' : s === 3 ? 'puente' : s === 4 ? 'adoquin' : 'suelo';
+          if (s === 5) v = 1;
           x.drawImage(Sprites.baldosa(M.bioma, tipo, v, f), i * T, j * T);
         }
       cap[f] = c;
