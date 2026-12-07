@@ -279,6 +279,7 @@ body:not(.tactil) .tac-caja, body:not(.tactil) .tac-girar { display: none !impor
   .pausa-pie { display: none; }
   .cl-fila { grid-template-columns: 26px 1fr 38px 56px 54px 44px 36px 26px; font-size: 12.5px; gap: 3px; padding: 6px 4px; }
   .cl-pod b { font-size: 13px; }
+  .cl-fila.on { grid-template-columns: 24px 1fr 30px 46px 46px 40px 34px 30px 30px; font-size: 11.5px; gap: 2px; padding: 6px 3px; }
   .sastre { grid-template-columns: 1fr; } .ajuste label { width: 90px; font-size: 14px; }
   .rejilla { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .ed-j { font-size: 13px; }
@@ -327,3 +328,21 @@ body:not(.tactil) .tac-caja, body:not(.tactil) .tac-girar { display: none !impor
   .tit-panel .btn.grande { padding: 9px; font-size: 19px; } .tit-op { padding: 6px; }
   .tit-racha:not(:empty) { margin-top: 10px; } .titulo-pie { margin-top: 10px; }
 }
+
+/* dificultad progresiva */
+.dif-linea { margin: 10px 0 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .dif-linea small { color: var(--suave); }
+.dif-chip { display: inline-block; font-weight: 700; font-size: 13px; padding: 2px 10px; border-radius: 12px; border: 1px solid; }
+.dif-chip.dif0 { color: #69db7c; border-color: #51cf66; background: rgba(81,207,102,.15); }
+.dif-chip.dif1 { color: #ffd43b; border-color: #fcc419; background: rgba(252,196,25,.15); }
+.dif-chip.dif2 { color: #ffa94d; border-color: #ff922b; background: rgba(255,146,43,.15); }
+.dif-chip.dif3 { color: #ff8787; border-color: #ff6b6b; background: rgba(255,107,107,.15); }
+.dif-chip.dif4 { color: #da77f2; border-color: #cc5de8; background: rgba(204,93,232,.18); }
+/* ranking online por categorías */
+.rk-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.rk-tabs button { font-family: inherit; font-size: 14px; font-weight: 700; color: #cfc8f5; background: var(--caja); border: 2px solid #4a3d99; border-radius: 18px; padding: 5px 12px; cursor: pointer; }
+.rk-tabs button.sel { color: #1d1540; background: #ffd43b; border-color: #ffd43b; }
+.rk-yo { background: rgba(255,212,59,.14); border: 2px solid #ffd43b; border-radius: 12px; padding: 8px 12px; margin: 6px 0 10px; font-weight: 700; }
+.cl-fila.on { grid-template-columns: 34px 1fr 46px 62px 62px 56px 46px 40px 40px; }
+.cl-fila.on .act { color: #ffd43b; font-weight: 700; } .cl-fila.on.cab .act { text-decoration: underline; }
+
+.nov-cab { margin: 14px 0 6px; font-size: 17px; } .nov-v { display: inline-block; background: #ffd43b; color: #1d1540; font-weight: 700; font-size: 13px; border-radius: 10px; padding: 1px 9px; margin-right: 6px; }

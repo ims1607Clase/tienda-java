@@ -450,6 +450,7 @@
       } else if (actual === 'juego') {
         opciones('Velocidad del texto de los diálogos', 'texto', [['lento', 'Lenta'], ['normal', 'Normal'], ['rapido', 'Rápida']]);
         interruptor('🟢 Contar como jugador conectado (anónimo)', 'online');
+        interruptor('😌 Modo relajado (la dificultad no sube con el nivel)', 'facil');
         opciones('Ciclo día / noche', 'diaNoche', [['auto', '🕒 Según tu hora'], ['dia', '☀ Siempre día'], ['noche', '🌙 Siempre noche']]);
         seccion('Pantalla');
         var fs = boton('🖥 Pantalla completa (F11)', '', function () { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} });

@@ -173,7 +173,8 @@ const COMANDOS = [
     .addStringOption((o) => o.setName('imagen').setDescription('Enlace de una imagen (opcional)'))
     .addBooleanOption((o) => o.setName('avisar').setDescription('Avisar al rol correspondiente')).setDMPermission(false),
   new SlashCommandBuilder().setName('reto').setDescription('(Staff) Publica ahora el siguiente reto de Java').setDMPermission(false),
-  new SlashCommandBuilder().setName('ranking').setDescription('Mira el top 10 del ranking online del juego'),
+  new SlashCommandBuilder().setName('ranking').setDescription('Mira el top 10 del ranking online del juego')
+    .addStringOption((o) => o.setName('categoria').setDescription('Por qué se ordena').addChoices({ name: '⭐ Nivel y XP', value: 'xp' }, { name: '🪙 Monedas', value: 'c' }, { name: '📘 Misiones', value: 'm' }, { name: '👾 Jefes', value: 'j' }, { name: '🔥 Racha', value: 'r' }, { name: '🏆 Logros', value: 'l' })),
   new SlashCommandBuilder().setName('online').setDescription('Cuántos jugadores hay conectados ahora mismo'),
   new SlashCommandBuilder().setName('ayuda').setDescription('Qué puede hacer este bot'),
   new SlashCommandBuilder().setName('juego').setDescription('Enlaces para jugar a Reino del Código')
@@ -599,12 +600,14 @@ client.on('interactionCreate', async (i) => {
         case 'ranking': {
           await i.deferReply();
           try {
-            const r = await fetch(API + 'ranking'); const j = await r.json();
+            const cat = i.options.getString('categoria') || 'xp';
+            const NOM = { xp: '⭐ Nivel y XP', c: '🪙 Monedas', m: '📘 Misiones', j: '👾 Jefes', r: '🔥 Racha', l: '🏆 Logros' };
+            const r = await fetch(API + 'ranking?cat=' + cat); const j = await r.json();
             if (!r.ok) return i.editReply(j.error || 'No se pudo cargar el ranking.');
             if (!j.top.length) return i.editReply({ embeds: [bonito({ color: COL.oro, titulo: '🏆  Ranking', desc: 'Aún no hay nadie. **¡Sé el primero!**\nDesde el juego: Clasificación → Ranking online → Publicar.' })] });
             const med = ['🥇', '🥈', '🥉'];
-            const txt = j.top.slice(0, 10).map((p, n) => (med[n] || '`' + String(n + 1).padStart(2, ' ') + '`') + '  **' + p.n + '**  ·  Nv ' + p.nv + '  ·  ' + p.xp + ' XP\n┗ 📘 ' + p.m + '/63 misiones  👾 ' + p.j + '/8 jefes  🔥 ' + p.r).join('\n');
-            return i.editReply({ embeds: [bonito({ color: COL.oro, titulo: '🏆  Ranking de Reino del Código', desc: txt, img: IMG('g-clas.jpg'), hora: true })], components: [fila(enlace('🎮 Jugar y subir en el ranking', WEB + '/jugar/'))] });
+            const txt = j.top.slice(0, 10).map((p, n) => (med[n] || '`' + String(n + 1).padStart(2, ' ') + '`') + '  **' + p.n + '**  ·  Nv ' + p.nv + '  ·  ' + p.xp + ' XP\n┗ 🪙 ' + (p.c || 0) + '  📘 ' + p.m + '/63  👾 ' + p.j + '/8  🔥 ' + p.r + '  🏆 ' + (p.l || 0)).join('\n');
+            return i.editReply({ embeds: [bonito({ color: COL.oro, titulo: '🏆  Ranking · ' + NOM[cat], desc: txt, img: IMG('g-clas.jpg'), pie: j.total + ' jugadores en el ranking · Reino del Código', hora: true })], components: [fila(enlace('🎮 Jugar y subir en el ranking', WEB + '/jugar/'))] });
           } catch (e) { return i.editReply('No pude conectar con el juego.'); }
         }
         case 'online': {

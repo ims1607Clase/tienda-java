@@ -6,8 +6,15 @@
   'use strict';
   var P = Retos.panel, el = P.el, esc = P.esc, boton = P.boton;
   var cfg = { hud: function () {}, cerrar: function () {} };
-  var VERSION_NOVEDADES = '8';
-  var NOVEDADES = [
+  /* Novedades por versión (la más nueva, primero). Para publicar una actualización: añade aquí una entrada nueva ARRIBA con
+     el número siguiente y solo lo que cambia; cada jugador verá únicamente lo que no había visto. */
+  var VERSIONES = [
+    { v: '9', titulo: 'Competición y dificultad', items: [
+      '🏆 Ranking online renovado: clasifícate por nivel y XP, monedas, misiones, jefes, racha o logros, y mira en qué puesto estás.',
+      '📈 Dificultad progresiva: cuanto más nivel tienes, más preguntas de práctica, jefes con más vida y estrellas más exigentes (a cambio, más recompensa). Se puede quitar con el «Modo relajado» en Ajustes → Juego.',
+      '✨ Las novedades ahora solo muestran lo que ha cambiado en cada versión.'
+    ] },
+    { v: '8', titulo: 'Versiones anteriores', items: [
     '📚 Apuntes con aspecto de web: índice, buscador, código coloreado y botones para practicar.',
     '🧩 Más variantes de ejercicios (no se repiten hasta verlas todas) y explicación después de cada respuesta.',
     '🏰 Mapas nuevos: Villa Main es una fortaleza y los personajes se pasean por ella.',
@@ -29,7 +36,9 @@
     '📔 Diario de misiones, premios por racha y ranking online opcional.',
     '☁ Guardado en la nube con código para pasar tu partida de un dispositivo a otro.',
     '📤 Comparte tu progreso con una imagen y reporta fallos desde Ajustes → Información.'
+    ] }
   ];
+  var VERSION_NOVEDADES = VERSIONES[0].v;
   var TIENDA = [
     { id: 'pocion', ico: '🧪', nombre: 'Poción de vida', desc: 'Un corazón extra en tu próximo combate contra un jefe.', precio: 25, tipo: 'inv' },
     { id: 'pergamino', ico: '📜', nombre: 'Pergamino de pista', desc: 'Tu próxima pista en un reto de código no te quita estrellas.', precio: 15, tipo: 'inv' },
@@ -110,7 +119,7 @@
   function miTarjeta() {
     if (!Estado.integra()) return null;
     var S = Estado.get(), n = Estado.nivelXP(S.xp);
-    var p = btoa(unescape(encodeURIComponent(JSON.stringify({ n: limpiaNombre(S.nombre), nv: n.nivel, xp: S.xp | 0, m: Estado.contarHechos(), j: Estado.contarJefes(), r: Estado.racha(), t: Date.now() }))));
+    var p = btoa(unescape(encodeURIComponent(JSON.stringify({ n: limpiaNombre(S.nombre), nv: n.nivel, xp: S.xp | 0, m: Estado.contarHechos(), j: Estado.contarJefes(), r: Estado.racha(), c: S.monedas | 0, l: Object.keys(S.logros || {}).length, t: Date.now() }))));
     return 'JQ2:' + p + '.' + Firma.firmar(p);
   }
   /* devuelve el jugador si la tarjeta es auténtica y coherente; si no, null */
@@ -176,32 +185,47 @@
   /* ---------- ranking online (opcional) ---------- */
   var API = 'https://reinodelcodigo.vercel.app/api/ranking';
   function uid() { try { var u = localStorage.getItem('jq-uid'); if (!u) { u = ''; for (var i = 0; i < 24; i++) u += Math.floor(Math.random() * 16).toString(16); localStorage.setItem('jq-uid', u); } return u; } catch (e) { return ''; } }
+  var CATS = [['xp', '⭐ Nivel y XP'], ['c', '🪙 Monedas'], ['m', '📘 Misiones'], ['j', '👾 Jefes'], ['r', '🔥 Racha'], ['l', '🏆 Logros']];
+  var CAT_TXT = { xp: 'experiencia', c: 'monedas', m: 'misiones superadas', j: 'jefes derrotados', r: 'racha de días', l: 'logros' };
+  var catActual = 'xp';
   function rankingOnline() {
     P.abrir(); Motor.bloquear(true);
-    function pinta(msg, ok, filas) {
-      var est = P.estructura('🌐 Ranking online', null), S = Estado.get();
-      est.cuerpo.appendChild(el('div', 'sub-q', 'Compárate con todos los jugadores. Solo se publica tu nombre, nivel, XP, misiones, jefes y racha, y solo si tú pulsas «Publicar».'));
+    var datos = null, msgGuardado = '';
+    function pinta(msg, ok) {
+      var est = P.estructura('🌐 Ranking online', null), S = Estado.get(), yoNombre = limpiaNombre(S.nombre);
+      est.cuerpo.appendChild(el('div', 'sub-q', 'Compite con todos los jugadores. Solo se publica tu nombre, nivel, XP, monedas, misiones, jefes, racha y logros, y solo si tú pulsas «Publicar».'));
+      var tabs = el('div', 'rk-tabs');
+      CATS.forEach(function (c) { var b = el('button', c[0] === catActual ? 'sel' : '', c[1]); b.onclick = function () { Audio2.sfx('clic'); catActual = c[0]; pinta('Cargando…', true); ver(); }; tabs.appendChild(b); });
+      est.cuerpo.appendChild(tabs);
       if (msg) est.cuerpo.appendChild(el('div', 'cl-msg ' + (ok ? 'bien' : 'mal'), esc(msg)));
-      if (filas) {
-        var tab = el('div'); tab.innerHTML = '<div class="cl-fila cab"><span>#</span><span>Jugador</span><span>Nv</span><span>XP</span><span>Misión</span><span>Jefes</span><span>🔥</span><span></span></div>';
-        filas.forEach(function (f, i) { var r = el('div', 'cl-fila' + (f.n === limpiaNombre(S.nombre) ? ' yo' : '')); r.innerHTML = '<span>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</span><span class="nom">' + esc(f.n) + '</span><span>' + f.nv + '</span><span>' + f.xp + '</span><span>' + f.m + '/63</span><span>' + f.j + '/8</span><span>' + f.r + '</span><span></span>'; tab.appendChild(r); });
-        if (!filas.length) tab.appendChild(el('div', 'sub-q', 'Aún no hay nadie. ¡Sé el primero!'));
+      if (datos) {
+        if (datos.yo) est.cuerpo.appendChild(el('div', 'rk-yo', '📍 Vas el <b>nº ' + datos.yo.pos + '</b> de ' + datos.total + ' jugadores en ' + CAT_TXT[catActual] + '.'));
+        else if (datos.total) est.cuerpo.appendChild(el('div', 'sub-q', 'Aún no apareces aquí: pulsa «Publicar mi puntuación» para entrar en la clasificación (' + datos.total + ' jugadores).'));
+        var tab = el('div');
+        var col = function (k, t) { return '<span' + (catActual === k ? ' class="act"' : '') + '>' + t + '</span>'; };
+        tab.innerHTML = '<div class="cl-fila on cab"><span>#</span><span>Jugador</span>' + col('xp', 'Nv') + col('xp', 'XP') + col('c', '🪙') + col('m', '📘') + col('j', '👾') + col('r', '🔥') + col('l', '🏆') + '</div>';
+        datos.top.forEach(function (f, i) {
+          var r = el('div', 'cl-fila on' + (f.n === yoNombre ? ' yo' : ''));
+          r.innerHTML = '<span>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</span><span class="nom">' + esc(f.n) + '</span>' + col('xp', f.nv) + col('xp', f.xp) + col('c', f.c) + col('m', f.m + '/63') + col('j', f.j + '/8') + col('r', f.r) + col('l', f.l);
+          tab.appendChild(r);
+        });
+        if (!datos.top.length) tab.appendChild(el('div', 'sub-q', 'Aún no hay nadie. ¡Sé el primero!'));
         est.cuerpo.appendChild(tab);
       }
-      est.pie.appendChild(boton('🔄 Ver ranking', '', ver));
+      est.pie.appendChild(boton('🔄 Actualizar', '', ver));
       var pub = boton('📤 Publicar mi puntuación', 'oro', publicar); if (!Estado.integra()) pub.disabled = true; est.pie.appendChild(pub);
       est.pie.appendChild(boton('Cerrar', '', function () { Retos.cerrar(); Motor.bloquear(false); }));
     }
-    function ver() {
-      fetch(API).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (x) { if (!x.ok) return pinta(x.j.error || 'No se pudo cargar.', false); pinta('', true, x.j.top); })
+    function ver(msg) {
+      fetch(API + '?cat=' + catActual + '&uid=' + encodeURIComponent(uid())).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) { if (!x.ok) return pinta(x.j.error || 'No se pudo cargar.', false); datos = x.j; pinta(typeof msg === 'string' ? msg : '', true); })
         .catch(function () { pinta('Sin conexión con el ranking.', false); });
     }
     function publicar() {
       var t = miTarjeta(); if (!t) return;
       fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: uid(), tarjeta: t }) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (x) { if (!x.ok) return pinta(x.j.error || 'No se pudo publicar.', false); Audio2.sfx('ok'); ver(); })
+        .then(function (x) { if (!x.ok) return pinta(x.j.error || 'No se pudo publicar.', false); Audio2.sfx('ok'); ver('✔ Puntuación publicada.'); })
         .catch(function () { pinta('Sin conexión con el ranking.', false); });
     }
     pinta('Cargando…', true); ver();
@@ -316,13 +340,26 @@
 
   /* ---------- novedades ---------- */
   function novedades(forzar) {
-    var S = Estado.get();
-    if (!forzar && (S.nuevo || S.novedades === VERSION_NOVEDADES)) return;
+    var S = Estado.get(), visto = parseInt(S.novedades, 10) || 0;
+    if (!forzar && (S.nuevo || visto >= parseInt(VERSION_NOVEDADES, 10))) return;
     S.novedades = VERSION_NOVEDADES; Estado.guardar();
+    /* al abrir solas: solo lo que no habías visto; desde el botón: la última versión y, si quieres, las anteriores */
+    var nuevas = VERSIONES.filter(function (x) { return parseInt(x.v, 10) > visto; });
+    if (forzar || !nuevas.length) nuevas = [VERSIONES[0]];
+    var antiguas = forzar ? VERSIONES.slice(1) : [];
     P.abrir(); Motor.bloquear(true);
     var est = P.estructura('✨ Novedades', null);
-    est.cuerpo.appendChild(el('div', 'sub-q', 'Esto es lo nuevo desde la última vez que jugaste:'));
-    var ul = el('div'); NOVEDADES.forEach(function (t) { ul.appendChild(el('div', 'tarjeta', t)); }); est.cuerpo.appendChild(ul);
+    function pintaVersion(x, dest, plegada) {
+      var cab = el('div', 'nov-cab', '<span class="nov-v">v' + esc(x.v) + '</span> <b>' + esc(x.titulo) + '</b>'); dest.appendChild(cab);
+      var ul = el('div'); x.items.forEach(function (t) { ul.appendChild(el('div', 'tarjeta', t)); }); dest.appendChild(ul);
+    }
+    est.cuerpo.appendChild(el('div', 'sub-q', forzar ? 'Lo último del reino:' : 'Esto es lo nuevo desde la última vez que jugaste:'));
+    nuevas.forEach(function (x) { pintaVersion(x, est.cuerpo); });
+    if (antiguas.length) {
+      var mas = el('div'); mas.style.display = 'none'; antiguas.forEach(function (x) { pintaVersion(x, mas); });
+      var bt = boton('📜 Ver versiones anteriores', '', function () { mas.style.display = ''; bt.style.display = 'none'; });
+      bt.style.margin = '10px 0'; est.cuerpo.appendChild(bt); est.cuerpo.appendChild(mas);
+    }
     est.pie.appendChild(boton('¡A jugar!', 'oro', function () { Retos.cerrar(); Motor.bloquear(false); }));
   }
 

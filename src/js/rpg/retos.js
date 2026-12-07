@@ -342,6 +342,30 @@
     Audio2.sfx(subio ? 'nivel' : 'victoria');
   }
 
+  /* ---------- Dificultad progresiva ----------
+     Sube con el nivel del jugador (sin meter conceptos nuevos: solo exige más con lo mismo).
+     tier 0 = niveles 1-2 · 1 = 3-4 · 2 = 5-6 · 3 = 7-8 · 4 = 9 o más. «Modo relajado» (ajustes.facil) la desactiva. */
+  var NOMBRES_DIF = ['Normal', 'Exigente', 'Difícil', 'Muy difícil', 'Maestro'];
+  function dificultad() {
+    var S = Estado.get(), t = 0;
+    if (!(S.ajustes && S.ajustes.facil)) t = Math.min(4, Math.floor((Estado.nivelXP(S.xp).nivel - 1) / 2));
+    return {
+      tier: t, nombre: NOMBRES_DIF[t],
+      minis: 2 + (t >= 2 ? 1 : 0) + (t >= 4 ? 1 : 0),      /* preguntas de práctica por misión */
+      golpes: 4 + t,                                         /* vida de los jefes */
+      fallosEstrella: Math.max(2, 4 - Math.floor((t + 1) / 2)), /* fallos a partir de los que se pierde una estrella */
+      premio: 1 + t * 0.1                                    /* sube la recompensa para compensar */
+    };
+  }
+  var RANGO_TIPO = { predecir: 0, huecos: 1, ordenar: 2, arreglar: 3 };
+  /* con más dificultad salen antes los ejercicios más exigentes (arreglar y ordenar frente a predecir) */
+  function elegirMinis(lista, d) {
+    var pesos = lista.map(function (o) { return { o: o, k: Math.random() + d.tier * 0.3 * (RANGO_TIPO[o.tipo] || 0) }; });
+    pesos.sort(function (a, b) { return b.k - a.k; });
+    return pesos.slice(0, d.minis).map(function (x) { return x.o; });
+  }
+  function chipDif(d) { return '<span class="dif-chip dif' + d.tier + '">Dificultad: ' + d.nombre + '</span>'; }
+
   function dar(xp, monedas) {
     var s = Estado.get(); var sub = Estado.dar(xp, monedas); return sub;
   }
@@ -350,7 +374,7 @@
   function mision(nivel, npc, onCerrar) {
     abrir();
     var PASOS = ['Lección', 'Práctica', 'Reto de código'];
-    var opts = { fallos: 0, pistas: 0 }, minis = mezclar(opcionesMini(nivel)).slice(0, 2), k = 0;
+    var DIF = dificultad(), opts = { fallos: 0, pistas: 0 }, minis = elegirMinis(mezclar(opcionesMini(nivel)), DIF), k = 0;
     var yaHecho = !!Estado.get().hechos[nivel.id];
     function cierre(hecho) { cerrar(); Motor.bloquear(false); onCerrar && onCerrar(hecho); }
     salirFn = function () { cierre(false); };
@@ -359,7 +383,9 @@
       var l = el('div', 'leccion');
       var t = el('div', 'tarjeta'); t.innerHTML = '<h4>📜 ' + esc(nivel.desbloquea || nivel.titulo) + '</h4>' + nivel.teoria; l.appendChild(t);
       var o = el('div'); o.appendChild(el('div', 'tarjeta', '<h4>🗣 ' + esc(npc ? npc.nombre : 'Aldeano') + ' dice:</h4>«' + dicho(nivel) + '»'));
-      o.appendChild(el('div', 'mision', '<b class="t">⚔ Tu misión</b>' + nivel.objetivo)); l.appendChild(o);
+      o.appendChild(el('div', 'mision', '<b class="t">⚔ Tu misión</b>' + nivel.objetivo));
+      o.appendChild(el('div', 'dif-linea', chipDif(DIF) + ' <small>' + DIF.minis + ' preguntas de práctica · ' + (DIF.fallosEstrella <= 3 ? 'las estrellas se pierden antes con los fallos' : 'estrellas con margen de fallos') + '</small>'));
+      l.appendChild(o);
       est.cuerpo.appendChild(l);
       est.pie.appendChild(boton('Ahora no', '', function () { cierre(false); }));
       est.pie.appendChild(boton('¡A practicar! ▶', 'oro', practica));
@@ -372,10 +398,10 @@
     function codigo() {
       var est = estructura(nivel.apartado + ' · ' + nivel.titulo, PASOS, 2);
       montarCodigo(est, nivel, opts, function () {
-        var est3 = Math.max(1, 3 - (opts.pistas > 0 ? 1 : 0) - (opts.fallos >= 4 ? 1 : 0) - (opts.pistas >= 3 ? 1 : 0));
+        var est3 = Math.max(1, 3 - (opts.pistas > 0 ? 1 : 0) - (opts.fallos >= DIF.fallosEstrella ? 1 : 0) - (opts.pistas >= 3 ? 1 : 0));
         var S = Estado.get(), prev = S.hechos[nivel.id] || 0;
         S.hechos[nivel.id] = Math.max(prev, est3); S.fechas = S.fechas || {}; if (!prev) S.fechas[nivel.id] = Estado.hoy();
-        var xp = prev ? 4 : 20 + nivel.unidad * 4 + est3 * 4, mon = prev ? 1 : 4 + est3 * 3;
+        var xp = prev ? 4 : Math.round((20 + nivel.unidad * 4 + est3 * 4) * DIF.premio), mon = prev ? 1 : Math.round((4 + est3 * 3) * DIF.premio);
         var sub = dar(xp, mon);
         Estado.guardar(); hud();
         recompensa(estructura('¡Misión cumplida!', PASOS, 3), '¡Misión cumplida!', est3, xp, mon, sub, prev ? 'Ya la habías superado: ganas menos recompensa.' : '', function () { cierre(true); }, 'Volver al reino');
@@ -393,7 +419,7 @@
     niveles.slice(0, -1).forEach(function (n) { pool = pool.concat(opcionesMini(n)); });
     pool = mezclar(pool);
     var SI = Estado.get(), conPocion = SI.inv && SI.inv.pocion > 0; if (conPocion) { SI.inv.pocion--; Estado.guardar(); }
-    var GOLPES = 4, vida = GOLPES, MAXC = conPocion ? 4 : 3, corazones = MAXC, idx = 0, opts = { fallos: 0, pistas: 0 };
+    var DIF = dificultad(), GOLPES = DIF.golpes, vida = GOLPES, MAXC = conPocion ? 4 : 3, corazones = MAXC, idx = 0, opts = { fallos: 0, pistas: 0 };
     function cierre(v) { cerrar(); Motor.bloquear(false); onCerrar && onCerrar(v); }
     salirFn = function () { cierre(false); };
     function arena(est, texto) {
@@ -428,7 +454,7 @@
       Audio2.sfx('golpe');
       montarCodigo(est, finalN, opts, function () {
         var S = Estado.get(), prev = S.jefes[region.id];
-        var xp = prev ? 10 : 80 + region.id * 12, mon = prev ? 5 : 40 + region.id * 8;
+        var xp = prev ? 10 : Math.round((80 + region.id * 12) * DIF.premio), mon = prev ? 5 : Math.round((40 + region.id * 8) * DIF.premio);
         S.hechos[finalN.id] = Math.max(S.hechos[finalN.id] || 0, corazones >= 3 ? 3 : corazones >= 2 ? 2 : 1);
         S.jefes[region.id] = true;
         var sub = dar(xp, mon); Estado.guardar(); hud();
@@ -440,11 +466,11 @@
       var nota = el('div', 'sub-q', 'Último golpe: supera este reto de código para derrotarlo.'); est.cuerpo.insertBefore(nota, ar.nextSibling);
     }
     var est0 = estructura('⚔ ' + jf.nombre, null);
-    est0.cuerpo.appendChild(el('div', 'recompensa', '<div class="titulo-q">¡Un jefe te corta el paso!</div><div class="sub-q">' + esc(jf.nombre) + ' te desafía. Responde preguntas rápidas: cada acierto le quita vida; cada fallo te cuesta un corazón. Si le dejas sin vida, tendrás que superar un último reto de código.</div>'));
+    est0.cuerpo.appendChild(el('div', 'recompensa', '<div class="titulo-q">¡Un jefe te corta el paso!</div><div class="sub-q">' + esc(jf.nombre) + ' te desafía. Responde preguntas rápidas: cada acierto le quita vida; cada fallo te cuesta un corazón. Si le dejas sin vida, tendrás que superar un último reto de código.</div>' + '<div class="dif-linea">' + chipDif(DIF) + ' <small>Vida del jefe: ' + GOLPES + ' golpes</small></div>'));
     est0.pie.appendChild(boton('Huir', '', function () { cierre(false); }));
     est0.pie.appendChild(boton('¡A luchar! ⚔', 'oro', function () { Audio2.sfx('rugido'); Audio2.musica('jefe'); ronda(); }));
     arena(est0, jf.frase);
   }
 
-  root.Retos = { montarMini: montarMini, opcionesMini: opcionesMini, mezclar: mezclar, estructura: estructura, boton: boton, mensaje: mensaje, mision: mision, jefe: jefe, cerrar: cerrar, salirAtajo: function () { var b = caja && caja.querySelector('.p-salir'); if (b) b.click(); }, panel: { abrir: abrir, cerrar: cerrar, estructura: estructura, boton: boton, el: el, esc: esc, icono: icono }, ponerHud: function (f) { hud = f; } };
+  root.Retos = { dificultad: dificultad, montarMini: montarMini, opcionesMini: opcionesMini, mezclar: mezclar, estructura: estructura, boton: boton, mensaje: mensaje, mision: mision, jefe: jefe, cerrar: cerrar, salirAtajo: function () { var b = caja && caja.querySelector('.p-salir'); if (b) b.click(); }, panel: { abrir: abrir, cerrar: cerrar, estructura: estructura, boton: boton, el: el, esc: esc, icono: icono }, ponerHud: function (f) { hud = f; } };
 })(window);

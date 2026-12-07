@@ -101,3 +101,10 @@ Otras funciones del servidor (usan la misma base de Upstash, sin configurar nada
 - `api/online.js`: jugadores conectados, que se muestran en la portada.
 - `api/nube.js`: guardado en la nube con código de recuperación.
 - `api/fallo.js`: reportes de fallos desde el juego. Para leerlos, crea en Vercel la variable `ADMIN_KEY` (una clave larga inventada) y abre `/api/fallo?k=TU_CLAVE`.
+
+
+## Novedades por versión
+En `src/js/rpg/extras.js`, la lista `VERSIONES` tiene una entrada por versión (la más nueva, arriba). Al publicar una actualización añade ARRIBA una entrada nueva con el número siguiente y solo lo que cambia: cada jugador verá únicamente lo que no había visto.
+
+## Dificultad progresiva
+`Retos.dificultad()` (en `src/js/rpg/retos.js`) sube con el nivel del jugador: más preguntas de práctica, jefes con más vida y estrellas más exigentes, con más recompensa. El «Modo relajado» de Ajustes → Juego la desactiva.
