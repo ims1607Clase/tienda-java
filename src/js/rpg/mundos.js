@@ -399,8 +399,11 @@
     var px = [7, 11, 16, 20, 26, 30, 35, 39];
     px.forEach(function (x, n) {
       K.pav(x - 1, Y0 + 1, x + 2, Y0 + 5); K.portales.push({ x: x, y: Y0 + 1, destino: 'region', region: n + 1 });
-      /* cada portal con su rincón: cristales a los lados y una farola delante */
-      K.poner(x - 1, Y0 + 2, 'cristal', n % 2); K.poner(x + 2, Y0 + 2, 'cristal', (n + 1) % 2);
+      /* cada portal con su propia decoración, según la región */
+      var DEC = [['arbusto', 'arbol'], ['pino', 'pino'], ['caja', 'cartel'], ['pilar', 'pilar'], ['roca', 'caja'], ['libros', 'cartel'], ['roca', 'pino'], ['cristal', 'farola']][n];
+      [[x - 1, Y0 + 1, 0], [x - 1, Y0 + 2, 1], [x + 2, Y0 + 1, 1], [x + 2, Y0 + 2, 0]].forEach(function (q, k) {
+        var t = DEC[k < 2 ? 0 : 1]; if (t === 'arbusto') K.deco.push({ tipo: 'arbusto', x: q[0], y: q[1], v: 0, sinBloqueo: true }); else K.poner(q[0], q[1], t, q[2]);
+      });
     });
     [9, 18, 28, 37].forEach(function (fx) { K.poner(fx, Y0 + 5, 'farola', 0); });
     [5, 42].forEach(function (fx) { K.poner(fx, Y0 + 2, 'pilar', 0); K.poner(fx, Y0 + 4, 'pilar', 0); });
