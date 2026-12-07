@@ -401,7 +401,7 @@
   var CONSEJEROS = [
     ['Maestro Pseudo', 'maestro', 24, 16], ['Dama Traza', 'cronista', 56, 17], ['Ermitaño Depura', 'ermitaño', 40, 12], ['Cartero Divide', 'cartero', 22, 32],
     ['Bibliotecaria Lógica', 'bibliotecaria', 58, 33], ['Monje Println', 'monje', 24, 50], ['Escriba Claro', 'escriba', 56, 51], ['Guardiana Condición', 'guardiana', 16, 24],
-    ['Herrero Bucle', 'herrero', 61, 40], ['Boticario Resto', 'boticario', 16, 42], ['Pastora Constante', 'pastora', 61, 24], ['Cocinero Examen', 'cocinero', 34, 32],
+    ['Herrero Bucle', 'herrero', 61, 40], ['Boticario Resto', 'boticario', 16, 42], ['Pastora Constante', 'pastora', 61, 24], ['Cocinero Examen', 'cocinero', 33, 28],
     ['Pescador Paciencia', 'pescador', 40, 46], ['Cartógrafa Pregunta', 'cartógrafa', 47, 50]
   ];
   /* que ningún vecino se parezca al jugador (túnica azul/morada, sombrero de mago y bastón) */
@@ -443,7 +443,7 @@
     K.npcs.push({ tipo: 'guia', id: 'guia', x: 40, y: 35, nombre: 'Maestra Main', oficio: 'archimaga', aspecto: { piel: '#ffd7ad', pelo: '#e8e8f0', ropa: '#7048e8', sombrero: 'mago', sombreroColor: '#5a3ec8', baston: true, peinado: 'largo' } });
     K.puesto(31, 36, 0, { tipo: 'tienda', id: 'tienda', nombre: 'Mercader Cobre', oficio: 'mercader', aspecto: { piel: '#c68642', pelo: '#5a3a1a', ropa: '#2f9e44', sombrero: 'paja', peinado: 'corto' } });
     K.puesto(46, 36, 3, { tipo: 'tablon', id: 'tablon', nombre: 'Heraldo Logro', oficio: 'cronista', aspecto: { piel: '#d9a066', pelo: '#1e1e1e', ropa: '#f08c00', sombrero: 'fiesta', peinado: 'corto' } });
-    [[36, 30, 'banco'], [44, 30, 'banco'], [36, 35, 'banco'], [44, 35, 'banco'], [35, 32, 'estatua'], [46, 32, 'estatua']].forEach(function (p) { ya(p[0], p[1], p[2]); });
+    [[36, 30, 'banco'], [44, 30, 'banco'], [36, 35, 'banco'], [44, 35, 'banco'], [35, 30, 'estatua'], [46, 30, 'estatua']].forEach(function (p) { ya(p[0], p[1], p[2]); });
     [[37, 28], [44, 28], [37, 41], [44, 41], [33, 31], [48, 31], [33, 35], [48, 35]].forEach(function (p) { ya(p[0], p[1], 'farola'); });
     [[34, 29], [47, 29], [34, 40], [47, 40]].forEach(function (p, k) { ya(p[0], p[1], 'seto'); flor(p[0] + 1, p[1], k); });
     K.libre(40, 34, 41, 38, false); K.adoq(40, 34, 41, 38);
@@ -557,7 +557,7 @@
       function okN(x, y) { var sv = K.suelo[K.idx(x, y)]; return K.ok(x, y) && sv !== 2 && sv !== 3 && !K.obj[K.idx(x, y)] && !K.bloq[K.idx(x, y)]; }
       function nav(x, y, t, v) { if (okN(x, y)) K.poner(x, y, t, v || 0); }
       [[38, 26], [43, 26], [38, 39], [43, 39]].forEach(function (p) { nav(p[0], p[1], 'arbolnav'); });
-      [[37, 26, 0], [39, 26, 1], [42, 26, 2], [44, 26, 1], [37, 39, 2], [39, 39, 0], [42, 39, 1], [44, 39, 2], [33, 33, 0], [48, 33, 1]].forEach(function (p) { nav(p[0], p[1], 'regalos', p[2]); });
+      [[37, 26, 0], [39, 26, 1], [42, 26, 2], [44, 26, 1], [37, 39, 2], [39, 39, 0], [42, 39, 1], [44, 39, 2]].forEach(function (p) { nav(p[0], p[1], 'regalos', p[2]); });
       /* un arbolito a la entrada de cada rincón de región y muñecos de nieve por los prados */
       [[12, 13], [31, 13], [54, 13], [66, 13], [12, 29], [66, 29], [12, 47], [66, 47]].forEach(function (p) { for (var dj = 0; dj < 4; dj++) for (var di = 0; di < 4; di++) if (okN(p[0] + di, p[1] + dj) && K.suelo[K.idx(p[0] + di, p[1] + dj)] !== 1) { nav(p[0] + di, p[1] + dj, 'arbolnav'); return; } });
       [[22, 22], [58, 22], [24, 40], [58, 40], [30, 20], [52, 20], [34, 46], [47, 46], [20, 54], [60, 54], [25, 27], [55, 27]].forEach(function (p, k) { nav(p[0], p[1], 'muneco'); nav(p[0] + 1, p[1], 'regalos', k); });
