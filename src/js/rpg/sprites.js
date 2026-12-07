@@ -430,9 +430,7 @@
       disco(x, '#6fb6ff', 14, 20, 5, 2);
       R(x, '#b8c1ce', 14, 10, 4, 12);
       disco(x, '#b8c1ce', 16, 10, 5, 2);
-      R(x, '#9fd4ff', 15, 3, 2, 8);
-      P(x, '#fff', 13, 6);
-      P(x, '#fff', 18, 7);
+      /* el chorro y las gotas se animan en el motor */
     } else if (tipo === 'cartel') {
       c = lienzo(16, 24);
       x = g(c);

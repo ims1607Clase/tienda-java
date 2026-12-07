@@ -58,6 +58,25 @@
     return true;
   }
 
+  /* chorro de la fuente, gotas que caen en arco y ondas en el agua */
+  function fuenteAnimada(ox, oy) {
+    var h = 7 + Math.round(2 * Math.sin(reloj * 5) + Math.sin(reloj * 3.1));
+    cx.globalAlpha = 0.9; cx.fillStyle = '#9fd4ff'; cx.fillRect(ox + 15, oy + 10 - h, 2, h);
+    cx.fillStyle = '#e8f6ff'; cx.fillRect(ox + 15, oy + 10 - h, 2, 2);
+    cx.globalAlpha = 0.7; cx.fillStyle = '#cfeaff'; cx.fillRect(ox + 14, oy + 10 - h + 1, 1, 1); cx.fillRect(ox + 17, oy + 10 - h + 2, 1, 1);
+    for (var i = 0; i < 8; i++) {
+      var f = (reloj * 0.9 + i / 8) % 1, lado = i % 2 ? 1 : -1, amp = 5 + (i % 4) * 2;
+      var gx = ox + 16 + lado * f * amp, gy = oy + 10 - h + 2 + f * f * (h + 9) - Math.sin(f * Math.PI) * 4;
+      cx.globalAlpha = 0.9 - f * 0.4; cx.fillStyle = i % 3 ? '#cfeaff' : '#ffffff'; cx.fillRect(Math.round(gx), Math.round(gy), 1, 1);
+    }
+    for (var k = 0; k < 3; k++) {
+      var t = (reloj * 0.6 + k / 3) % 1, rx = 3 + t * 9, ry = 1 + t * 3.2;
+      cx.globalAlpha = 0.65 * (1 - t); cx.fillStyle = '#ffffff';
+      for (var a = 0; a < 14; a++) { var an = a / 14 * Math.PI * 2; cx.fillRect(Math.round(ox + 16 + Math.cos(an) * rx), Math.round(oy + 21 + Math.sin(an) * ry), 1, 1); }
+    }
+    cx.globalAlpha = 1;
+  }
+
   function prerender() {
     for (var f = 0; f < 2; f++) {
       var c = Sprites.lienzo(M.w * T, M.h * T),
@@ -314,6 +333,7 @@
         var d = e.d,
           s2 = Sprites.objeto(M.bioma, d.tipo, d.v);
         cx.drawImage(s2, d.x * T + (d.dx || 0), d.y * T + (d.dy || 0));
+        if (d.tipo === 'fuente') fuenteAnimada(d.x * T, d.y * T);
       } else if (e.k === 'portal') {
         var p = e.p,
           ab = portalAbierto(p),
