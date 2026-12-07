@@ -533,7 +533,7 @@
     var nom = String(S.nombre).replace(/[<>&]/g, '');
     $('#pausa-perfil').innerHTML = '<div class="pp-fila"><b>' + nom + '</b><span>Nivel ' + n.nivel + '</span></div>' + (window.Portal && Portal.tituloActual() ? '<div class="pp-xp">« ' + Portal.tituloActual() + ' »</div>' : '') +
       '<div class="pp-barra"><i style="width:' + pc + '%"></i></div><div class="pp-xp">' + n.actual + ' / ' + n.siguiente + ' XP</div>' +
-      '<div class="pp-datos"><span>🪙 ' + (S.monedas || 0) + '</span><span>📜 ' + Estado.contarHechos() + '/63</span><span>👑 ' + Estado.contarJefes() + '/8</span><span>🔥 ' + Estado.racha() + '</span></div>';
+      '<div class="pp-datos"><span>Monedas ' + (S.monedas || 0) + '</span><span>Misiones ' + Estado.contarHechos() + '/63</span><span>Jefes ' + Estado.contarJefes() + '/8</span><span>Racha ' + Estado.racha() + '</span></div>';
   }
   function pausa(abrir) {
     pausaAbierta = abrir; $('#pausa').classList.toggle('oculto', !abrir);
@@ -567,13 +567,13 @@
     if (S.nuevo) { p.innerHTML = ''; return; }
     var n = Estado.nivelXP(S.xp), pc = Math.min(100, Math.round(n.actual / n.siguiente * 100));
     p.innerHTML = '<div class="pp-fila"><b>' + String(S.nombre).replace(/[<>&]/g, '') + '</b><span>Nivel ' + n.nivel + '</span></div><div class="pp-barra"><i style="width:' + pc + '%"></i></div>' +
-      '<small>📜 ' + Estado.contarHechos() + '/63 misiones · 👑 ' + Estado.contarJefes() + '/8 jefes · 🪙 ' + (S.monedas || 0) + '</small>';
+      '<small>' + Estado.contarHechos() + '/63 misiones · ' + Estado.contarJefes() + '/8 jefes · ' + (S.monedas || 0) + ' monedas</small>';
   }
   function mostrarTitulo() {
     enJuego = false; Motor.bloquear(true);
     $('#titulo').classList.remove('oculto'); $('#hud').classList.add('oculto'); $('#aviso-cerca').classList.add('oculto');
     var rc = Estado.racha(), dh = Estado.get().diaria === Estado.hoy();
-    $('#titulo-racha').textContent = rc || !dh ? '🔥 Racha: ' + rc + (rc === 1 ? ' día' : ' días') + (dh ? ' · misión diaria hecha ✓' : ' · ¡tienes la misión diaria pendiente!') : '';
+    $('#titulo-racha').textContent = rc || !dh ? 'Racha: ' + rc + (rc === 1 ? ' día' : ' días') + (dh ? ' · misión diaria hecha ✓' : ' · ¡tienes la misión diaria pendiente!') : '';
     $('#t-continuar').style.display = Estado.get().nuevo ? 'none' : '';
     $('#t-nueva').classList.toggle('oro', !!Estado.get().nuevo);
     pintaPerfilTitulo();
@@ -599,7 +599,7 @@
     irA(0, null, true);
     if (nueva) setTimeout(function () { var g = mapa(0).npcs.filter(function (q) { return q.tipo === 'guia'; })[0]; hablarGuia(g); }, 700);
     else setTimeout(function () { Extras.novedades(); }, 900);
-    if (window.Navidad && Navidad.activa() && S.navVisto !== Navidad.anio()) { S.navVisto = Navidad.anio(); Estado.guardar(); setTimeout(function () { toast('🎄 ¡Feliz Navidad!', 'Villa Main se ha llenado de nieve. Papá Noel te espera en la plaza con regalos.'); }, 4200); }
+    if (window.Navidad && Navidad.activa() && S.navVisto !== Navidad.anio()) { S.navVisto = Navidad.anio(); Estado.guardar(); setTimeout(function () { toast('¡Feliz Navidad!', 'Villa Main se ha llenado de nieve. Papá Noel te espera en la plaza con regalos.'); }, 4200); }
   }
   $('#t-nueva').onclick = function () {
     Audio2.init(); Audio2.sfx('clic');
@@ -610,12 +610,12 @@
   $('#t-apuntes').onclick = function () { Audio2.init(); Audio2.sfx('clic'); abrirApuntes(); };
   $('#t-practicas').onclick = function () { Audio2.init(); Audio2.sfx('clic'); abrirPracticas(); };
   $('#t-entreno').onclick = function () { Audio2.init(); Audio2.sfx('clic'); Entreno.hub(); };
-  $('#t-portal').onclick = function () { Audio2.init(); Audio2.sfx('clic'); Portal.abrir(); };
+  
   $('#t-ajustes').onclick = function () { Audio2.init(); abrirAjustes(function () { Motor.bloquear(true); }); };
 
   function mostrarTituloRacha() {
     var rc = Estado.racha(), dh = Estado.get().diaria === Estado.hoy();
-    $('#titulo-racha').textContent = rc || !dh ? '🔥 Racha: ' + rc + (rc === 1 ? ' día' : ' días') + (dh ? ' · misión diaria hecha ✓' : ' · ¡tienes la misión diaria pendiente!') : '';
+    $('#titulo-racha').textContent = rc || !dh ? 'Racha: ' + rc + (rc === 1 ? ' día' : ' días') + (dh ? ' · misión diaria hecha ✓' : ' · ¡tienes la misión diaria pendiente!') : '';
   }
 
   /* ---------- Arranque ---------- */

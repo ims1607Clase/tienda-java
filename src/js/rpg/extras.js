@@ -9,51 +9,51 @@
   /* Novedades por versión (la más nueva, primero). Para publicar una actualización: añade aquí una entrada nueva ARRIBA con
      el número siguiente y solo lo que cambia; cada jugador verá únicamente lo que no había visto. */
   var VERSIONES = [
-    { v: '11', titulo: '🎄 Navidad en Villa Main', items: [
-      '❄️ Villa Main se llena de nieve: suelo nevado, estanque helado, copos que caen y árboles con nieve encima (hasta el 7 de enero).',
-      '🎄 Árboles de Navidad con luces que parpadean en la plaza y en cada rincón, regalos y muñecos de nieve por el mapa.',
-      '🎅 Papá Noel está en la plaza: háblale una vez al día para recibir un regalo. Con su primer regalo ganas el gorro de Papá Noel.',
-      '🛍 Cosméticos navideños en el mercader (solo en Navidad): sombreros de reno, elfo y acebo, capas, mascotas (muñeco de nieve, reno y pingüino) y colores de nombre.',
-      '🏅 Se ganan con los regalos de Papá Noel: el gorro (1 día), el título «Duende de Navidad» (5 días) y la capa de nieve (10 días).'
+    { v: '11', titulo: 'Navidad en Villa Main', items: [
+      'Villa Main se llena de nieve: suelo nevado, estanque helado, copos que caen y árboles con nieve encima (hasta el 7 de enero).',
+      'Árboles de Navidad con luces que parpadean en la plaza y en cada rincón, regalos y muñecos de nieve por el mapa.',
+      'Papá Noel está en la plaza: háblale una vez al día para recibir un regalo. Con su primer regalo ganas el gorro de Papá Noel.',
+      'Cosméticos navideños en el mercader (solo en Navidad): sombreros de reno, elfo y acebo, capas, mascotas (muñeco de nieve, reno y pingüino) y colores de nombre.',
+      'Se ganan con los regalos de Papá Noel: el gorro (1 día), el título «Duende de Navidad» (5 días) y la capa de nieve (10 días).'
     ] },
     { v: '10', titulo: 'Portal de minijuegos', items: [
-      '🗺 Villa Main ahora es mucho más grande: cada región tiene su propio rincón temático (prado, pinar, ciudad, torre, cantera, río, montañas y fortaleza) en vez de estar todos juntos.',
-      '💬 14 nuevos habitantes que no dan misiones: te dan consejos para aprender a programar y razonar con lógica (cada vez uno distinto).',
-      '🌀 Nuevo Portal de práctica escondido en un claro de Villa Main: empieza dormido y se va iluminando (una runa por región completada, cambia de color y brilla más) a medida que avanzas en las lecciones.',
-      '🎮 Dentro del portal: Contrarreloj, Predice la salida, Rellena huecos, Ordena el código y Caza-errores. También desde el menú de pausa.',
-      '📖 Historias con consecuencias: lee el código, decide y mira cómo tus fallos cambian el final. Con un final perfecto la historia te recordará.',
-      '🎯 Meta diaria: completa 5 ejercicios al día para ganar premio; se ve en la barra superior.',
+      'Villa Main ahora es mucho más grande: cada región tiene su propio rincón temático (prado, pinar, ciudad, torre, cantera, río, montañas y fortaleza) en vez de estar todos juntos.',
+      '14 nuevos habitantes que no dan misiones: te dan consejos para aprender a programar y razonar con lógica (cada vez uno distinto).',
+      'Nuevo Portal de práctica escondido en un claro de Villa Main: empieza dormido y se va iluminando (una runa por región completada, cambia de color y brilla más) a medida que avanzas en las lecciones.',
+      'Dentro del portal: Contrarreloj, Predice la salida, Rellena huecos, Ordena el código y Caza-errores. También desde el menú de pausa.',
+      'Historias con consecuencias: lee el código, decide y mira cómo tus fallos cambian el final. Con un final perfecto la historia te recordará.',
+      'Meta diaria: completa 5 ejercicios al día para ganar premio; se ve en la barra superior.',
       '⏱ Contrarreloj de 60 segundos con bonus por tramos y premio doble la primera vez del día.',
-      '🎒 Colección: capas, mascotas (robot, zorro), sombreros y títulos que se ganan jugando.',
-      '💡 Pistas escalonadas (idea, casi la solución, solución) y 🔁 repaso inteligente que te recuerda los temas que más fallas.'
+      'Colección: capas, mascotas (robot, zorro), sombreros y títulos que se ganan jugando.',
+      'Pistas escalonadas (idea, casi la solución, solución) y 🔁 repaso inteligente que te recuerda los temas que más fallas.'
     ] },
     { v: '9', titulo: 'Competición y dificultad', items: [
-      '🏆 Ranking online renovado: clasifícate por nivel y XP, monedas, misiones, jefes, racha o logros, y mira en qué puesto estás.',
-      '📈 Dificultad progresiva: cuanto más nivel tienes, más preguntas de práctica, jefes con más vida y estrellas más exigentes (a cambio, más recompensa). Se puede quitar con el «Modo relajado» en Ajustes → Juego.',
-      '✨ Las novedades ahora solo muestran lo que ha cambiado en cada versión.'
+      'Ranking online renovado: clasifícate por nivel y XP, monedas, misiones, jefes, racha o logros, y mira en qué puesto estás.',
+      'Dificultad progresiva: cuanto más nivel tienes, más preguntas de práctica, jefes con más vida y estrellas más exigentes (a cambio, más recompensa). Se puede quitar con el «Modo relajado» en Ajustes → Juego.',
+      'Las novedades ahora solo muestran lo que ha cambiado en cada versión.'
     ] },
     { v: '8', titulo: 'Versiones anteriores', items: [
-    '📚 Apuntes con aspecto de web: índice, buscador, código coloreado y botones para practicar.',
-    '🧩 Más variantes de ejercicios (no se repiten hasta verlas todas) y explicación después de cada respuesta.',
-    '🏰 Mapas nuevos: Villa Main es una fortaleza y los personajes se pasean por ella.',
+    'Apuntes con aspecto de web: índice, buscador, código coloreado y botones para practicar.',
+    'Más variantes de ejercicios (no se repiten hasta verlas todas) y explicación después de cada respuesta.',
+    'Mapas nuevos: Villa Main es una fortaleza y los personajes se pasean por ella.',
     '⌨ Editor de código con colores, números de línea, autocierre y atajos (escribe sout, for, if… y pulsa Tab).',
-    '🛒 Mercader: gasta tus monedas en pociones, pergaminos y sombreros.',
-    '🔔 Avisos de actualización dentro del juego (¡si lees esto, funciona!).',
-    '🏆 Clasificación con tarjetas de compañeros, copia de seguridad de la partida, mando y pantalla completa (F11).',
-    '🛡 Clasificación renovada con podio: las tarjetas y las copias de seguridad llevan sello y no se pueden editar.',
-    '📋 Menú de pausa nuevo con tu perfil y accesos en cuadrícula.',
-    '🏪 Villa Main tiene calle de tiendas: los vendedores te saludan desde su puesto antes de abrir la tienda.',
+    'Mercader: gasta tus monedas en pociones, pergaminos y sombreros.',
+    'Avisos de actualización dentro del juego (¡si lees esto, funciona!).',
+    'Clasificación con tarjetas de compañeros, copia de seguridad de la partida, mando y pantalla completa (F11).',
+    'Clasificación renovada con podio: las tarjetas y las copias de seguridad llevan sello y no se pueden editar.',
+    'Menú de pausa nuevo con tu perfil y accesos en cuadrícula.',
+    'Villa Main tiene calle de tiendas: los vendedores te saludan desde su puesto antes de abrir la tienda.',
     '⌨ Los diálogos se pasan también con E, Espacio o Enter. Y puedes salir de una misión a mitad con «✕ Salir».',
-    '🎨 Menú principal rediseñado.',
-    '📦 Cofres escondidos en cada región: ábrelos una vez al día para ganar monedas y objetos.',
-    '😈 Los jefes ahora se burlan de ti y no te dejan pasar hasta que ayudes a todos los aldeanos de la región.',
-    '🎵 Música nueva: cada región tiene su propia melodía, bajo y batería (originales, sin derechos de autor).',
-    '🏆 Logros secretos: descúbrelos jugando.',
-    '📋 Encargos de los vendedores, vender y trocar objetos, capas, mascotas y colores de nombre.',
-    '🌙 Ciclo día/noche con farolas encendidas, sonido ambiente por región y copias automáticas de la partida.',
-    '📔 Diario de misiones, premios por racha y ranking online opcional.',
-    '☁ Guardado en la nube con código para pasar tu partida de un dispositivo a otro.',
-    '📤 Comparte tu progreso con una imagen y reporta fallos desde Ajustes → Información.'
+    'Menú principal rediseñado.',
+    'Cofres escondidos en cada región: ábrelos una vez al día para ganar monedas y objetos.',
+    'Los jefes ahora se burlan de ti y no te dejan pasar hasta que ayudes a todos los aldeanos de la región.',
+    'Música nueva: cada región tiene su propia melodía, bajo y batería (originales, sin derechos de autor).',
+    'Logros secretos: descúbrelos jugando.',
+    'Encargos de los vendedores, vender y trocar objetos, capas, mascotas y colores de nombre.',
+    'Ciclo día/noche con farolas encendidas, sonido ambiente por región y copias automáticas de la partida.',
+    'Diario de misiones, premios por racha y ranking online opcional.',
+    'Guardado en la nube con código para pasar tu partida de un dispositivo a otro.',
+    'Comparte tu progreso con una imagen y reporta fallos desde Ajustes → Información.'
     ] }
   ];
   var VERSION_NOVEDADES = VERSIONES[0].v;
