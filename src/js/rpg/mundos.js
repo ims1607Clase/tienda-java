@@ -397,11 +397,19 @@
     ['Programar es resolver problemas con lógica; el lenguaje es solo el idioma. Aprende a pensar y cualquier lenguaje te saldrá más fácil.', 'Pregunta sin miedo: preguntar bien (qué intentaste, qué esperabas, qué pasó) es parte del oficio.', 'Cada programador que admiras empezó sin saber qué era una variable. Paciencia: vas bien.']
   ];
   var CONSEJEROS = [
-    ['Sabio Pseudo', 'sabio', 24, 16], ['Dama Traza', 'astróloga', 56, 17], ['Ermitaño Depura', 'ermitaño', 40, 12], ['Cartero Divide', 'cartero', 22, 32],
+    ['Maestro Pseudo', 'maestro', 24, 16], ['Dama Traza', 'cronista', 56, 17], ['Ermitaño Depura', 'ermitaño', 40, 12], ['Cartero Divide', 'cartero', 22, 32],
     ['Bibliotecaria Lógica', 'bibliotecaria', 58, 33], ['Monje Println', 'monje', 24, 50], ['Escriba Claro', 'escriba', 56, 51], ['Guardiana Condición', 'guardiana', 16, 24],
-    ['Herrero Bucle', 'herrero', 61, 40], ['Alquimista Resto', 'alquimista', 16, 42], ['Pastora Constante', 'pastora', 61, 24], ['Cocinero Examen', 'cocinero', 34, 32],
-    ['Pescador Paciencia', 'pescador', 40, 46], ['Maga Pregunta', 'maga', 47, 50]
+    ['Herrero Bucle', 'herrero', 61, 40], ['Boticario Resto', 'boticario', 16, 42], ['Pastora Constante', 'pastora', 61, 24], ['Cocinero Examen', 'cocinero', 34, 32],
+    ['Pescador Paciencia', 'pescador', 40, 46], ['Cartógrafa Pregunta', 'cartógrafa', 47, 50]
   ];
+  /* que ningún vecino se parezca al jugador (túnica azul/morada, sombrero de mago y bastón) */
+  var TIERRAS = ['#8a5a2e', '#2b8a3e', '#c2255c', '#e8590c', '#0c8599', '#f08c00', '#5c940d', '#a61e4d'];
+  function distinto(a, k) {
+    if (a.sombrero === 'mago') a.sombrero = ['ninguno', 'gorra', 'capucha', 'paja'][k % 4];
+    a.baston = false; delete a.sombreroColor;
+    if (/^#(7048e8|1971c2|862e9c|4263eb|5a3ec8)$/i.test(a.ropa)) a.ropa = TIERRAS[k % TIERRAS.length];
+    return a;
+  }
   function construirVilla() {
     var reg = REGIONES[0], W2 = 80, H2 = 60, K = kit(W2, H2), r = azar(77);
     /* poner un objeto solo en suelo libre (nunca sobre caminos) */
@@ -544,7 +552,7 @@
     /* ---- consejeros: solo hablan y te dan consejos para aprender a programar y razonar ---- */
     CONSEJEROS.forEach(function (c, k) {
       K.libre(c[2], c[3], c[2], c[3], true);
-      K.npcs.push({ tipo: 'consejo', id: 'consejo' + k, x: c[2], y: c[3], nombre: c[0], oficio: c[1], aspecto: aspectoNPC('consejo' + k, c[1]), consejos: CONSEJOS[k] });
+      K.npcs.push({ tipo: 'consejo', id: 'consejo' + k, x: c[2], y: c[3], nombre: c[0], oficio: c[1], aspecto: distinto(aspectoNPC('consejo' + k, c[1]), k), consejos: CONSEJOS[k] });
     });
     return resultado(K, { inicio: { x: 40, y: 37 }, bioma: 'villa', reg: reg, villa: true });
   }
