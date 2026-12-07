@@ -1,0 +1,31 @@
+/* Lanzador para alojar DOS bots en el mismo servidor.
+   Se sube a la RAÍZ del servidor (junto al package.json del bot que ya tienes) y se pone como archivo de arranque.
+   Arranca el bot antiguo y el de Reino del Código (carpeta reino-bot/) como procesos separados y los reinicia si se caen. */
+const { spawn } = require('child_process'), fs = require('fs'), path = require('path');
+
+/* Si tu bot antiguo se inicia con otro archivo, escríbelo aquí. Ejemplo: 'src/index.js'. Vacío = detectarlo. */
+const BOT_ANTIGUO = '';
+
+function archivoAntiguo() {
+  if (BOT_ANTIGUO) return BOT_ANTIGUO;
+  try {
+    const p = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+    const m = ((p.scripts && p.scripts.start) || '').match(/node\s+(\S+)/);
+    if (m) return m[1];
+    if (p.main) return p.main;
+  } catch (e) { /* sin package.json legible */ }
+  return 'index.js';
+}
+
+function lanzar(nombre, archivo, carpeta, limpiarEnv) {
+  const env = Object.assign({}, process.env);
+  if (limpiarEnv) { delete env.DISCORD_TOKEN; delete env.OWNER_ID; delete env.GUILD_ID; } /* que el bot nuevo use solo su propio .env */
+  const dest = path.join(carpeta, archivo);
+  if (!fs.existsSync(dest)) { console.error('[lanzador] No existe ' + dest + ' (' + nombre + '). Revisa el nombre del archivo.'); return; }
+  console.log('[lanzador] Arrancando ' + nombre + ': node ' + archivo);
+  const h = spawn(process.execPath, [archivo], { cwd: carpeta, stdio: 'inherit', env });
+  h.on('exit', (c) => { console.log('[lanzador] ' + nombre + ' se detuvo (código ' + c + '). Reiniciando en 5 s…'); setTimeout(() => lanzar(nombre, archivo, carpeta, limpiarEnv), 5000); });
+}
+
+lanzar('bot antiguo', archivoAntiguo(), __dirname, false);
+lanzar('Reino del Código', 'index.js', path.join(__dirname, 'reino-bot'), true);
