@@ -17,10 +17,18 @@
     { id: 'racha3', nombre: 'Constancia', desc: 'Completa la misión diaria 3 días seguidos.' },
     { id: 'examen9', nombre: 'Sobresaliente', desc: 'Saca un 9 o más en un examen.' },
     { id: 'depurador', nombre: 'Cazador de bugs', desc: 'Usa el depurador paso a paso.' },
-    { id: 'logica10', nombre: 'Mente lógica', desc: 'Resuelve 10 retos de lógica.' }
+    { id: 'logica10', nombre: 'Mente lógica', desc: 'Resuelve 10 retos de lógica.' },
+    { id: 'cofre10', nombre: 'Cazatesoros', desc: 'Abre 10 cofres.', secreto: true },
+    { id: 'noche', nombre: 'Noctámbulo', desc: 'Juega de noche, entre las 00:00 y las 05:00.', secreto: true },
+    { id: 'mascota', nombre: 'Compañero fiel', desc: 'Consigue tu primera mascota.', secreto: true },
+    { id: 'exploradora', nombre: 'Trotamundos', desc: 'Visita las 8 regiones.', secreto: true },
+    { id: 'coleccion', nombre: 'Coleccionista', desc: 'Compra todos los sombreros de la tienda.', secreto: true },
+    { id: 'encargos', nombre: 'Manitas', desc: 'Completa 6 encargos de los vendedores.', secreto: true },
+    { id: 'racha7', nombre: 'Imparable', desc: 'Mantén una racha de 7 días.', secreto: true },
+    { id: 'perfecto', nombre: 'Matrícula de honor', desc: 'Saca un 10 en un examen.', secreto: true }
   ];
   var base = function () {
-    return { v: 1, nombre: 'Aprendiz', aspecto: { ropa: '#4263eb', sombrero: 'mago', sombreroColor: '#5a3ec8', peinado: 'corto', pelo: '#4a3320', piel: '#ffd7ad', baston: true }, hechos: {}, jefes: {}, xp: 0, monedas: 0, logros: {}, tiempo: 0, ajustes: { musica: 0.5, sonido: 0.8, general: 1, pista: 'auto', texto: 'normal', silencio: false, discord: true }, tutorial: false, region: 0, nuevo: true, fallos: {}, stats: {}, racha: 0, ultimoDia: '', diaria: '', examenes: {}, depurados: 0, logica: 0, vistos: {}, inv: { pocion: 0, pergamino: 0 }, comprado: {}, amigos: [], novedades: '' };
+    return { v: 1, nombre: 'Aprendiz', aspecto: { ropa: '#4263eb', sombrero: 'mago', sombreroColor: '#5a3ec8', peinado: 'corto', pelo: '#4a3320', piel: '#ffd7ad', baston: true }, hechos: {}, jefes: {}, xp: 0, monedas: 0, logros: {}, tiempo: 0, ajustes: { musica: 0.5, sonido: 0.8, general: 1, pista: 'auto', texto: 'normal', silencio: false, discord: true, diaNoche: 'auto', ambiente: true }, tutorial: false, region: 0, nuevo: true, fallos: {}, stats: {}, racha: 0, ultimoDia: '', diaria: '', examenes: {}, depurados: 0, logica: 0, vistos: {}, inv: { pocion: 0, pergamino: 0 }, comprado: {}, amigos: [], novedades: '', cofres: {}, enc: {}, cont: { sinpistas: 0, compras: 0, apuntes: 0, aciertos: 0, aspectos: 0, cofres: 0 }, fechas: {}, mascota: '', colorNombre: '', visitas: {} };
   };
   var S = base();
   var integra = true; /* false si la partida guardada se editó a mano */
@@ -86,6 +94,7 @@
   /* registra un acierto o fallo en un ejercicio de un nivel (alimenta el repaso y el progreso) */
   function registrar(id, ok) {
     var u = parseInt(String(id).slice(1), 10) || 0, st = (S.stats[u] = S.stats[u] || { ok: 0, mal: 0 });
+    S.cont = S.cont || {}; if (ok) S.cont.aciertos = (S.cont.aciertos || 0) + 1;
     if (ok) { st.ok++; if (S.fallos[id]) S.fallos[id] = Math.max(0, S.fallos[id] - 1); }
     else { st.mal++; S.fallos[id] = (S.fallos[id] || 0) + 1; }
     guardar();
@@ -116,6 +125,15 @@
     if (Object.keys(S.examenes).some(function (k) { return S.examenes[k] >= 9; })) desbloquear('examen9');
     if (S.depurados >= 1) desbloquear('depurador');
     if (S.logica >= 10) desbloquear('logica10');
+    var c = S.cont || {};
+    if ((c.cofres || 0) >= 10) desbloquear('cofre10');
+    var hh = new Date().getHours(); if (hh >= 0 && hh < 5) desbloquear('noche');
+    if (S.mascota) desbloquear('mascota');
+    if (Object.keys(S.visitas || {}).filter(function (k) { return +k >= 1; }).length >= 8) desbloquear('exploradora');
+    if (['capucha', 'paja', 'casco', 'corona'].every(function (n) { return S.comprado['sombrero:' + n]; })) desbloquear('coleccion');
+    if (Object.keys(S.enc || {}).reduce(function (a, k) { return a + (S.enc[k].cobrados || 0); }, 0) >= 6) desbloquear('encargos');
+    if (S.racha >= 7) desbloquear('racha7');
+    if (Object.keys(S.examenes).some(function (k) { return S.examenes[k] >= 10; })) desbloquear('perfecto');
   }
   function dar(xp, monedas) {
     var antes = nivelXP(S.xp).nivel;
@@ -130,6 +148,7 @@
     get: function () { return S; },
     cargar: cargar, guardar: guardar, reiniciar: reiniciar, nivelXP: nivelXP, dar: dar, LOGROS: LOGROS, revisarLogros: revisarLogros,
     contarHechos: contarHechos, hoy: hoy, racha: racha, completarDiaria: completarDiaria, registrar: registrar, pendientesRepaso: pendientesRepaso, contarJefes: contarJefes, avisos: avisos,
-    integra: function () { return integra; }
+    integra: function () { return integra; },
+    cuenta: function (k, n) { S.cont = S.cont || {}; S.cont[k] = (S.cont[k] || 0) + (n === undefined ? 1 : n); }
   };
 })(window);

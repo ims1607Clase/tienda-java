@@ -462,6 +462,18 @@
       R(x, '#ffd43b', 2, 6, 12, 1);
       R(x, '#ffd43b', 7, 7, 2, 3);
       R(x, '#5c3519', 2, 13, 12, 1);
+    } else if (tipo === 'cofre_a') {
+      c = lienzo(16, 16);
+      x = g(c);
+      x.globalAlpha = 0.25;
+      disco(x, '#000', 8, 14, 6, 2);
+      x.globalAlpha = 1;
+      R(x, '#8a5a2e', 2, 8, 12, 6);
+      R(x, '#a9743b', 2, 2, 12, 3);
+      R(x, '#5c3519', 2, 5, 12, 3);
+      R(x, '#ffd43b', 2, 8, 12, 1);
+      R(x, '#fff3a0', 4, 6, 8, 2);
+      R(x, '#5c3519', 2, 13, 12, 1);
     } else if (tipo === 'portal') {
       c = lienzo(32, 32);
       x = g(c);
@@ -829,5 +841,26 @@
     return c;
   }
 
-  root.Sprites = { T: T, BIOMAS: BIOMAS, baldosa: baldosa, objeto: objeto, personaje: personaje, jefe: jefe, icono: icono, marca: marca, lienzo: lienzo, hash: hash, azar: azar, tono: tono, disco: disco, R: R, P: P };
+  /* mascotas: 16x16, dos fotogramas de rebote */
+  var cacheMasc = {};
+  function mascota(tipo) {
+    if (cacheMasc[tipo]) return cacheMasc[tipo];
+    var c = lienzo(16, 16), x = g(c);
+    x.globalAlpha = 0.25; disco(x, '#000', 8, 14, 5, 2); x.globalAlpha = 1;
+    if (tipo === 'gato') {
+      R(x, '#f08c3a', 4, 7, 8, 6); R(x, '#f08c3a', 9, 4, 5, 5); R(x, '#f08c3a', 9, 3, 1, 2); R(x, '#f08c3a', 13, 3, 1, 2);
+      R(x, '#fff', 10, 5, 1, 1); R(x, '#fff', 12, 5, 1, 1); R(x, '#222', 10, 5, 1, 1); R(x, '#222', 12, 5, 1, 1);
+      R(x, '#f08c3a', 2, 6, 2, 1); R(x, '#f08c3a', 2, 5, 1, 2); R(x, '#c46a1c', 5, 8, 6, 1); R(x, '#c46a1c', 5, 10, 6, 1);
+    } else if (tipo === 'buho') {
+      R(x, '#8a6a4a', 4, 4, 8, 9); R(x, '#a58360', 5, 9, 6, 4); R(x, '#8a6a4a', 4, 3, 2, 2); R(x, '#8a6a4a', 10, 3, 2, 2);
+      R(x, '#fff', 5, 6, 2, 2); R(x, '#fff', 9, 6, 2, 2); R(x, '#111', 6, 7, 1, 1); R(x, '#111', 10, 7, 1, 1); R(x, '#ffb52e', 7, 8, 2, 2);
+    } else if (tipo === 'slime') {
+      R(x, '#4cd964', 3, 8, 10, 5); R(x, '#4cd964', 4, 6, 8, 2); R(x, '#8cf59a', 5, 7, 2, 1); R(x, '#222', 5, 9, 1, 2); R(x, '#222', 10, 9, 1, 2);
+    } else {
+      R(x, '#7048e8', 4, 7, 8, 6); R(x, '#7048e8', 9, 4, 5, 5); R(x, '#b197fc', 5, 9, 6, 4); R(x, '#fff', 11, 5, 1, 1); R(x, '#ff6b6b', 14, 7, 1, 1);
+      R(x, '#5a3ec8', 5, 3, 3, 4); R(x, '#5a3ec8', 2, 9, 3, 2);
+    }
+    return (cacheMasc[tipo] = c);
+  }
+  root.Sprites = { mascota: mascota, T: T, BIOMAS: BIOMAS, baldosa: baldosa, objeto: objeto, personaje: personaje, jefe: jefe, icono: icono, marca: marca, lienzo: lienzo, hash: hash, azar: azar, tono: tono, disco: disco, R: R, P: P };
 })(window);

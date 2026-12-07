@@ -204,6 +204,10 @@
         cerca = { tipo: 'npc', ref: n };
       }
     });
+    (M.cofres || []).forEach(function (cf) {
+      var cd = Math.sqrt(Math.pow(heroe.x - (cf.x + 0.5), 2) + Math.pow(heroe.y - (cf.y + 0.5), 2));
+      if (cd < 1.6 && cd < mejor) { mejor = cd; cerca = { tipo: 'cofre', ref: cf }; }
+    });
     if (M.jefe && !M.jefe.vencido) {
       var jd = Math.sqrt(Math.pow(heroe.x - (M.jefe.x + 0.5), 2) + Math.pow(heroe.y - (M.jefe.y + 0.8), 2));
       if (jd < 3.2 && jd < (cerca ? mejor + 1.2 : 2.9)) cerca = { tipo: 'jefe', ref: M.jefe };
@@ -452,6 +456,8 @@
     estaBloqueado: function () { return bloqueado; },
     tactil: function (x, y, corre) { tacX = x; tacY = y; tacCorre = !!corre; },
     accion: function () { if (!bloqueado && cerca && cb.interactuar) cb.interactuar(cerca); },
+    cofre: function (cf, abierto) { if (!M) return; var i = cf.y * M.w + cf.x; if (M.obj[i]) { M.obj[i].tipo = abierto ? 'cofre_a' : 'cofre'; } },
+    cofres: function () { return M ? (M.cofres || []) : []; },
     hayCerca: function () { return !!cerca && !bloqueado; },
     on: function (nombre, f) { cb[nombre] = f; },
     marcaNPC: function (f) { estadoNPC = f; },

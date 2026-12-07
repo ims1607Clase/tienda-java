@@ -6,7 +6,7 @@
   'use strict';
   var P = Retos.panel, el = P.el, esc = P.esc, boton = P.boton;
   var cfg = { hud: function () {}, cerrar: function () {} };
-  var VERSION_NOVEDADES = '5';
+  var VERSION_NOVEDADES = '6';
   var NOVEDADES = [
     '📚 Apuntes con aspecto de web: índice, buscador, código coloreado y botones para practicar.',
     '🧩 Más variantes de ejercicios (no se repiten hasta verlas todas) y explicación después de cada respuesta.',
@@ -19,7 +19,11 @@
     '📋 Menú de pausa nuevo con tu perfil y accesos en cuadrícula.',
     '🏪 Villa Main tiene calle de tiendas: los vendedores te saludan desde su puesto antes de abrir la tienda.',
     '⌨ Los diálogos se pasan también con E, Espacio o Enter. Y puedes salir de una misión a mitad con «✕ Salir».',
-    '🎨 Menú principal rediseñado.'
+    '🎨 Menú principal rediseñado.',
+    '📦 Cofres escondidos en cada región: ábrelos una vez al día para ganar monedas y objetos.',
+    '😈 Los jefes ahora se burlan de ti y no te dejan pasar hasta que ayudes a todos los aldeanos de la región.',
+    '🎵 Música nueva: cada región tiene su propia melodía, bajo y batería (originales, sin derechos de autor).',
+    '🏆 Logros secretos: descúbrelos jugando.'
   ];
   var TIENDA = [
     { id: 'pocion', ico: '🧪', nombre: 'Poción de vida', desc: 'Un corazón extra en tu próximo combate contra un jefe.', precio: 25, tipo: 'inv' },

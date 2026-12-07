@@ -215,6 +215,25 @@
   function resultado(K, extra) {
     var o = { w: K.w, h: K.h, suelo: K.suelo, obj: K.obj, bloq: K.bloq, deco: K.deco, npcs: K.npcs, portales: K.portales, jefe: null };
     for (var k in extra) o[k] = extra[k];
+    /* cofres del día: sitios libres y tranquilos, siempre los mismos en cada región */
+    var rr = azar(hash('cofres' + (o.reg ? o.reg.id : 'x') + (o.villa ? 'v' : ''))), quiero = o.villa ? 3 : 4, hechos = 0, intentos = 0;
+    o.cofres = [];
+    function lejos(x, y) {
+      var lista = K.npcs.map(function (n) { return [n.x, n.y]; }).concat(K.portales.map(function (q) { return [q.x, q.y]; }), [[o.inicio.x, o.inicio.y]]);
+      if (o.jefe) lista.push([o.jefe.x, o.jefe.y]);
+      return lista.every(function (q) { return Math.abs(q[0] - x) + Math.abs(q[1] - y) > 5; });
+    }
+    while (hechos < quiero && intentos++ < 800) {
+      var cx = 4 + Math.floor(rr() * (K.w - 8)), cy = 4 + Math.floor(rr() * (K.h - 8)), ok = true;
+      for (var dy = -1; dy <= 1 && ok; dy++) for (var dx = -1; dx <= 1; dx++) { var ii = K.idx(cx + dx, cy + dy); if (K.suelo[ii] !== 0 || K.obj[ii] || K.bloq[ii]) { ok = false; break; } }
+      if (ok && K.deco.some(function (d) { return Math.abs(d.x - cx) < 3 && Math.abs(d.y - cy) < 3; })) ok = false;
+      if (ok && o.cofres.some(function (c) { return Math.abs(c.x - cx) + Math.abs(c.y - cy) < 12; })) ok = false;
+      if (ok && !lejos(cx, cy)) ok = false;
+      if (!ok) continue;
+      K.poner(cx, cy, 'cofre', 0);
+      o.cofres.push({ id: (o.villa ? 'v' : 'r' + o.reg.id) + '-' + hechos, x: cx, y: cy });
+      hechos++;
+    }
     return o;
   }
   /* En los mapas de castillo, la masa de piedra se dibuja plana por arriba y con cara frontal en el borde. */

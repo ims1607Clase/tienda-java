@@ -125,6 +125,7 @@
       regionActual = id;
       var m = mapa(id);
       Motor.cargar(m, spawn);
+      marcarCofres();
       ponerRegion(id);
       Estado.get().region = id; Estado.guardar();
       Audio2.musica(m.bioma);
@@ -152,17 +153,35 @@
   Motor.on('cerca', function (c) {
     var av = $('#aviso-cerca');
     if (!c || dialogoAbierto || Motor.estaBloqueado()) { av.classList.add('oculto'); return; }
-    var txt = c.tipo === 'jefe' ? 'Desafiar a ' + c.ref.region.jefe.nombre : 'Hablar con ' + c.ref.nombre;
+    var txt = c.tipo === 'jefe' ? 'Desafiar a ' + c.ref.region.jefe.nombre : c.tipo === 'cofre' ? 'Abrir cofre' : 'Hablar con ' + c.ref.nombre;
     av.innerHTML = '<b>E</b>' + esc(txt); av.classList.remove('oculto');
   });
   Motor.on('interactuar', function (c) {
     Audio2.sfx('clic');
     if (c.tipo === 'jefe') return hablarJefe(c.ref);
+    if (c.tipo === 'cofre') return abrirCofre(c.ref);
     var n = c.ref;
     if (n.tipo === 'quest') return hablarQuest(n);
     if (n.tipo === 'guia') return hablarGuia(n);
     if (n.tipo === 'sastre' || n.tipo === 'biblioteca' || n.tipo === 'tablon' || n.tipo === 'tienda') return hablarTienda(n);
   });
+  /* cofres: uno por sitio y día; el premio sale siempre igual para ese cofre y ese día */
+  function marcarCofres() {
+    var S = Estado.get(); S.cofres = S.cofres || {};
+    Motor.cofres().forEach(function (cf) { Motor.cofre(cf, S.cofres[cf.id] === Estado.hoy()); });
+  }
+  function abrirCofre(cf) {
+    var S = Estado.get(); S.cofres = S.cofres || {};
+    if (S.cofres[cf.id] === Estado.hoy()) { Audio2.sfx('mal'); return toast('📦 Cofre vacío', 'Ya lo abriste hoy. Mañana habrá algo nuevo.'); }
+    S.cofres[cf.id] = Estado.hoy();
+    var r = Sprites.azar(Sprites.hash(cf.id + Estado.hoy()))(), txt, nv = Estado.nivelXP(S.xp).nivel;
+    if (r < 0.62) { var m = 12 + Math.floor((r / 0.62) * 24) + nv; Estado.dar(0, m); txt = '+' + m + ' 🪙'; }
+    else if (r < 0.82) { S.inv.pocion++; txt = '+1 🧪 poción de vida'; }
+    else if (r < 0.96) { S.inv.pergamino++; txt = '+1 📜 pergamino de pista'; }
+    else { Estado.dar(40, 60); txt = '¡Botín raro! +60 🪙 y +40 XP'; }
+    Estado.cuenta('cofres'); Estado.guardar(); Motor.cofre(cf, true); Motor.chispas(cf.x + 0.5, cf.y, '#ffd43b', 24); Audio2.sfx('moneda');
+    toast('📦 ¡Cofre abierto!', txt); hud();
+  }
   /* los vendedores saludan antes de abrir su tienda */
   function hablarTienda(n) {
     var S = Estado.get(), nom = S.nombre, nv = Estado.nivelXP(S.xp).nivel;
@@ -205,12 +224,29 @@
     ]);
   }
   function despues() { hud(); revisarAvisos(); Motor.chispas(Motor.heroe.x, Motor.heroe.y, '#ffd43b', 30); Audio2.musica(mapa(regionActual).bioma); }
+  /* diálogos de jefe: cada uno se burla a su manera cuando aún no estás listo y te desafía cuando sí */
+  var BURLAS = {
+    1: { no: ['¡Jijiji! ¿Tú? ¿Contra MÍ? Si ni has ayudado a {n} aldeano{s}…', 'Mis errores de sintaxis se comen a los novatos como tú. Vuelve cuando sepas escribir un punto y coma.'], si: ['¡Vaya, el aprendiz ha vuelto! ¡Jijiji! ¿Seguro que quieres compilarme?', 'Te advierto: un solo punto y coma olvidado y TODO se rompe.'] },
+    2: { no: ['Qué patético… aún tienes {n} aldeano{s} sin ayudar. Aquí dentro el tiempo no pasa.', 'Vuelve tras aprender los bucles… o quédate dando vueltas conmigo para siempre.'], si: ['Has llegado hasta aquí… ¡y de aquí no sales! ¡Por siempre!', 'Dame tu mejor bucle, aprendiz. Te prometo que no terminará.'] },
+    3: { no: ['¿Sin molde pretendes enfrentarte a mí? Te faltan {n} aldeano{s} por ayudar. ¡Fuera de mi vista!', 'Un objeto sin clase… como tú. Vuelve cuando sepas lo que eres.'], si: ['Así que sabes crear objetos. ¡Veamos si sabes DESTRUIRLOS!', 'Mi ciudad no tiene sitio para novatos. Demuéstrame lo contrario.'] },
+    4: { no: ['No puedes tocar lo que ni entiendes. Te quedan {n} aldeano{s} por ayudar… abstractamente hablando.', 'Soy un fantasma: ni me ves ni me vences. Vuelve cuando sepas heredar.'], si: ['Por fin alguien con algo de abstracción. Qué aburrido iba a ser esto…', '¡Intenta instanciarme si te atreves!'] },
+    5: { no: ['¡Índice fuera de límites! Y tú, fuera de MI sala. Faltan {n} aldeano{s} por ayudar. ¡Ja, ja, ja!', 'Un array de conocimientos vacío no sirve de nada. Llénalo y vuelve.'], si: ['Cuatro ojos, cuatro razones para verte caer. ¡Pasa, si te atreves!', 'Ni un paso más allá de la posición length - 1, ¿entendido?'] },
+    6: { no: ['¡Glup! Hueles a novato sin ficheros. Te quedan {n} aldeano{s}. Ven a por mí cuando seas un bocado digno.', 'Si entras ahora, me comeré todos tus datos y no devolveré ni un byte.'], si: ['¡Glup! Un plato fuerte por fin… ¡Voy a devorar tu código!', 'Cierra bien tus ficheros, que no dejaré ni las migas.'] },
+    7: { no: ['Heredaste las ganas, pero no el conocimiento. Aún tienes {n} aldeano{s} por ayudar. Largo.', 'Mis ancestros destrozaron a mil como tú. Vuelve cuando seas digno de un linaje.'], si: ['Heredarás… mis errores, aprendiz. Todos ellos.', 'Super no te salvará aquí. Acércate.'] },
+    8: { no: ['¿EL REY DE LOS BUGS contra ti? Te faltan {n} aldeano{s}. ¡Qué insolencia! Lárgate antes de que lance una excepción.', 'NullPointerException es lo único que te espera. Vuelve cuando hayas aprendido de verdad.'], si: ['Has superado a mis generales… pero yo soy el final. NullPointerException es tu destino.', '¡Que empiece el último examen!'] }
+  };
   function hablarJefe(j) {
-    var jf = j.region.jefe;
-    if (!todasHechas(regionActual)) return hablar({ nombre: '' }, ['Una presencia oscura bloquea el camino… Aún no estás listo. Ayuda primero a todos los aldeanos de la región para aprender lo necesario.'], null, { nombre: '???', color: jf.color, ojos: jf.ojos, ojoColor: jf.ojoColor, cuernos: jf.cuernos, alas: jf.alas, circuitos: jf.circuitos });
-    hablar({}, [jf.frase], [
+    var jf = j.region.jefe, b = BURLAS[j.region.id] || { no: [jf.frase], si: [jf.frase] };
+    var falta = mapa(regionActual).npcs.filter(function (q) { return q.tipo === 'quest' && !hecha(q.nivel); }).length;
+    if (falta) {
+      var lin = b.no.map(function (t) { return t.replace('{n}', falta).replace('{s}', falta === 1 ? '' : 's'); });
+      Audio2.sfx('rugido');
+      return hablar({}, [jf.frase].concat(lin), [{ txt: 'Volveré…', fn: cerrarDialogo }], jf);
+    }
+    hablar({}, [jf.frase].concat(b.si), [
       { txt: '⚔ ¡Luchar!', cls: 'oro', fn: function () {
         cerrarDialogo();
+        Audio2.sfx('rugido');
         Retos.jefe(j.region, nivelesDe(regionActual), function (v) {
           if (v) { j.vencido = true; Motor.chispas(j.x + 0.5, j.y, '#ffd43b', 60); Audio2.sfx('victoria'); toast('🏆 ¡Jefe derrotado!', jf.nombre); }
           despues();
@@ -461,7 +497,7 @@
     $('#t-continuar').style.display = Estado.get().nuevo ? 'none' : '';
     $('#t-nueva').classList.toggle('oro', !!Estado.get().nuevo);
     pintaPerfilTitulo();
-    var m = mapa(0); Motor.cargar(m); Audio2.musica('menu');
+    var m = mapa(0); Motor.cargar(m); marcarCofres(); Audio2.musica('menu');
   }
   function empezar(nueva) {
     Audio2.init();
@@ -471,7 +507,7 @@
     $('#titulo').classList.add('oculto'); $('#hud').classList.remove('oculto');
     enJuego = true; hud();
     irA(0, null, true);
-    if (nueva) setTimeout(function () { var g = mapa(0).npcs[0]; hablarGuia(g); }, 700);
+    if (nueva) setTimeout(function () { var g = mapa(0).npcs.filter(function (q) { return q.tipo === 'guia'; })[0]; hablarGuia(g); }, 700);
     else setTimeout(function () { Extras.novedades(); }, 900);
   }
   $('#t-nueva').onclick = function () {
