@@ -115,10 +115,13 @@
   function todasHechas(id) { return mapa(id).npcs.every(function (n) { return n.tipo !== 'quest' || hecha(n.nivel); }); }
   Motor.portalAbierto(function (p) {
     if (p.destino === 'atras') return true;
+    if (p.destino === 'practica') return Portal.fase().abierto;
     if (p.destino === 'siguiente') return !!Estado.get().jefes[regionActual];
     if (p.destino === 'region') return p.region === 1 || !!Estado.get().jefes[p.region - 1];
     return true;
   });
+
+  Motor.fasePractica(function () { return Portal.fase().n; });
 
   /* ---------- Cargar regiones ---------- */
   function irA(id, spawn, rapido) {
@@ -134,6 +137,7 @@
     if (rapido) { hacer(); Motor.fadeIn(); } else { Audio2.sfx('portal'); Motor.transicion(hacer); }
   }
   Motor.on('portal', function (p) {
+    if (p.destino === 'practica') { irA(0, { x: 23, y: 10 }, true); setTimeout(function () { Portal.abrir(); }, 60); return; }
     if (p.destino === 'atras') {
       var vp = mapa(0).portales.filter(function (q) { return q.region === regionActual; })[0];
       irA(0, vp ? { x: vp.x + 1, y: vp.y + 3 } : null);
@@ -143,6 +147,7 @@
     } else if (p.destino === 'region') irA(p.region);
   });
   Motor.on('portalCerrado', function (p) {
+    if (p.destino === 'practica') { toast('🌀 El portal duerme', 'Completa tu primera misión para despertarlo. Se irá abriendo con cada región que termines.'); Audio2.sfx('mal'); return; }
     var msg = p.destino === 'siguiente' ? 'El portal está sellado: derrota al jefe de esta región.' : 'Aún no puedes entrar: derrota al jefe de la región anterior.';
     toast('🔒 Portal cerrado', msg); Audio2.sfx('mal');
   });

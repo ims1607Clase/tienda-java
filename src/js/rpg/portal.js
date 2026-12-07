@@ -20,11 +20,30 @@
     t._h = setTimeout(function () { t.classList.remove('visible'); }, 4200);
   }
 
+  /* ---------- estado del portal del mapa: se despierta con las lecciones ---------- */
+  var REG_NOM = ['', 'Valle del Hola Mundo', 'Bosque de las Decisiones', 'Ciudad de los Objetos', 'Torre de las Clases', 'Almacén de las Cuevas', 'Río de los Ficheros', 'Montañas de la Herencia', 'Fortaleza de los Datos'];
+  var ESTADOS = ['Dormido', 'Despertando', 'Brillando', 'Estable', 'Cálido', 'Ardiente', 'Radiante', 'Casi completo', 'Pleno'];
+  function fase() {
+    var h = S().hechos || {}, n = 0, sig = 0, hechosSig = 0, totSig = 0, alguno = false;
+    NIVELES.forEach(function (l) { if (h[l.id]) alguno = true; });
+    for (var u = 1; u <= 8; u++) {
+      var ls = NIVELES.filter(function (l) { return l.unidad === u; }), ok = ls.filter(function (l) { return h[l.id]; }).length;
+      if (ok === ls.length && ls.length) n = u; else { sig = u; hechosSig = ok; totSig = ls.length; break; }
+    }
+    return { n: n, abierto: alguno, sig: sig, hechos: hechosSig, total: totSig, estado: ESTADOS[n], pleno: n >= 8 };
+  }
+  function revisaFase() {
+    var f = fase(), s = S();
+    if (s.faseP === undefined) { s.faseP = f.n; return; }
+    if (f.n > s.faseP) { s.faseP = f.n; Estado.guardar(); toast('🌀 <b>¡El portal de práctica se ilumina!</b><br>Runa ' + f.n + ' encendida: ' + REG_NOM[f.n] + '. Estado: ' + f.estado + '.<br><small>Ya tienes más ejercicios y minijuegos disponibles.</small>'); Audio2.sfx('nivel'); }
+  }
+
   /* ---------- meta diaria ---------- */
   function pintaMeta() {
     var b = document.querySelector('#hud-meta'); if (!b) return;
     var m = Estado.metaDe(); b.querySelector('b').textContent = Math.min(m.n, Estado.META_OBJ) + '/' + Estado.META_OBJ;
     b.classList.toggle('hecha', !!m.ok);
+    revisaFase();
   }
   Estado.alMeta(function (m, nueva, prem) {
     pintaMeta();
@@ -147,7 +166,7 @@
      Cada escena es un código y una pregunta. Acertar sigue el buen camino; fallar cuesta un corazón y cambia lo que ocurre después.
      ============================================================ */
   var HISTORIAS = [
-    { id: 'puente', ico: '🌉', titulo: 'El puente del troll', tema: 'Condicionales (if / else)',
+    { id: 'puente', unidad: 2, ico: '🌉', titulo: 'El puente del troll', tema: 'Condicionales (if / else)',
       intro: 'Un troll guarda el único puente hacia la aldea de Villa Main. No pide dinero: pide que entiendas las reglas que lleva escritas en su libro… en código. Si fallas, se enfada.',
       memoria: 'El troll te recuerda: «¡Ah, el listillo de la otra vez! Hoy te dejo un corazón extra».', bonus: 'amigo',
       escenas: [
@@ -162,7 +181,7 @@
         paso: { t: '🌉 Cruzas por los pelos', txt: 'Has cruzado el puente, aunque con algún golpe. El troll refunfuña pero te deja pasar. Vuelve y hazlo mejor: un final perfecto tiene premio.', xp: 25, mon: 15 },
         derrota: { t: '💥 Te echan del puente', txt: 'Te quedas sin corazones y el troll te devuelve a la orilla de un empujón. «¡Vuelve cuando sepas leer!», grita. Puedes intentarlo otra vez.', xp: 8, mon: 3 }
       } },
-    { id: 'mina', ico: '⛏', titulo: 'La mina de los números', tema: 'Bucles (for / while)',
+    { id: 'mina', unidad: 2, ico: '⛏', titulo: 'La mina de los números', tema: 'Bucles (for / while)',
       intro: 'El minero Pico necesita ayuda: su mina está llena de máquinas controladas por bucles y el mapa del tesoro está protegido por ellas. Si calculas bien lo que hacen, llegarás al filón.',
       memoria: 'Pico te saluda: «¡La mejor minera del reino! Llevas casco de repuesto: un corazón extra».', bonus: 'minero',
       escenas: [
@@ -177,7 +196,7 @@
         paso: { t: '⛏ Sales con algo de oro', txt: 'Has llegado al filón, aunque con algún derrumbe. Sales con unas pepitas y con ganas de repetirlo sin errores.', xp: 25, mon: 15 },
         derrota: { t: '🪨 Derrumbe', txt: 'Te quedas sin corazones y la mina se derrumba. Pico te saca a rastras. «Otra vez será», dice. Puedes intentarlo de nuevo.', xp: 8, mon: 3 }
       } },
-    { id: 'mercado', ico: '🛍', titulo: 'El mercado del reino', tema: 'Variables y operadores',
+    { id: 'mercado', unidad: 1, ico: '🛍', titulo: 'El mercado del reino', tema: 'Variables y operadores',
       intro: 'Es día de mercado en Villa Main y la cocinera Brasa necesita a alguien que haga las cuentas sin equivocarse. Los precios y las cantidades están en el libro de cuentas, en Java.',
       memoria: 'Brasa te recibe: «¡Mi contable favorito! Hoy te invito a un corazón extra de suerte».', bonus: 'mercader',
       escenas: [
@@ -202,6 +221,7 @@
     HISTORIAS.forEach(function (h) {
       var d = hist(h.id), fin = Object.keys(d.fin).length;
       var it = el('div', 'item practica' + (d.perfecto ? ' hecho' : ' sig'), '<b style="font-size:19px">' + h.ico + ' ' + esc(h.titulo) + (d.perfecto ? ' 🏆' : '') + '</b><small style="font-size:14px">' + esc(h.tema) + '<br>' + (d.veces ? 'Finales vistos: ' + fin + '/3 · Jugada ' + d.veces + (d.veces === 1 ? ' vez' : ' veces') : 'Sin jugar todavía') + '</small>');
+      if (Entreno.unidadMax() < h.unidad) { it.className = 'item bloq'; it.innerHTML = '<b style="font-size:19px">🔒 ' + esc(h.titulo) + '</b><small style="font-size:14px">Se abre al empezar la región «' + REG_NOM[h.unidad] + '»</small>'; it.style.padding = '16px 18px'; g.appendChild(it); return; }
       it.style.padding = '16px 18px'; it.onclick = function () { Audio2.sfx('clic'); empezar(h); }; g.appendChild(it);
     });
     est.cuerpo.appendChild(g);
@@ -262,6 +282,8 @@
     var met = el('div', 'meta-caja' + (m.ok ? ' hecha' : ''), '<b>🎯 Meta diaria: ' + Math.min(m.n, obj) + ' / ' + obj + ' ejercicios</b>' + (m.ok ? ' <span>✔ ¡cumplida!</span>' : '') +
       '<div class="pp-barra"><i style="width:' + Math.min(100, Math.round(m.n / obj * 100)) + '%"></i></div>' +
       '<small>Cada ejercicio que completes (misiones, entrenamiento o minijuegos) cuenta. Racha de metas: <b>' + (m.u === Estado.hoy() || m.u === Estado.ayer() ? m.rc : 0) + '</b> día(s) · Metas cumplidas: <b>' + (m.tot || 0) + '</b></small>');
+    var f = fase(), runas = ''; for (var r = 1; r <= 8; r++) runas += r <= f.n ? '🔷' : '▫️';
+    est.cuerpo.appendChild(el('div', 'meta-caja', '<b>🌀 Estado del portal: ' + f.estado + '</b> · ' + f.n + '/8 runas<br><span style="letter-spacing:3px;font-size:18px">' + runas + '</span><br><small>' + (f.pleno ? 'El portal está al máximo: todas las regiones completadas.' : 'Siguiente runa: termina todas las misiones de <b>' + REG_NOM[f.sig] + '</b> (' + f.hechos + '/' + f.total + '). Cada runa mejora el portal en el mapa y desbloquea más ejercicios.') + '</small>'));
     est.cuerpo.appendChild(met);
     var g = el('div', 'rejilla'); g.style.gridTemplateColumns = 'repeat(auto-fill, minmax(290px, 1fr))';
     var rel = p.rel !== Estado.hoy();
@@ -284,5 +306,5 @@
     est.pie.appendChild(boton('Cerrar', 'oro', Entreno.salirTodo));
   }
 
-  root.Portal = { abrir: abrir, pintaMeta: pintaMeta, revisarColeccion: revisarColeccion, tituloActual: tituloActual, toast: toast, HISTORIAS: HISTORIAS, COSM: COSM };
+  root.Portal = { fase: fase, abrir: abrir, pintaMeta: pintaMeta, revisarColeccion: revisarColeccion, tituloActual: tituloActual, toast: toast, HISTORIAS: HISTORIAS, COSM: COSM };
 })(window);

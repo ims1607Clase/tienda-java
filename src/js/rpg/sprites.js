@@ -868,5 +868,26 @@
     }
     return (cacheMasc[tipo] = c);
   }
-  root.Sprites = { mascota: mascota, T: T, BIOMAS: BIOMAS, baldosa: baldosa, objeto: objeto, personaje: personaje, jefe: jefe, icono: icono, marca: marca, lienzo: lienzo, hash: hash, azar: azar, tono: tono, disco: disco, R: R, P: P };
+  /* Portal de práctica de Villa Main: crece con las regiones completadas (fase 0..8) */
+  var FASES_COL = ['#4b4f63', '#4dabf7', '#38d9a9', '#a9e34b', '#ffd43b', '#ff922b', '#f783ac', '#9775fa', '#ffe066'];
+  var cachePP = {};
+  function portalPractica(fase) {
+    fase = Math.max(0, Math.min(8, fase | 0));
+    if (cachePP[fase]) return cachePP[fase];
+    var c = lienzo(32, 32), x = g(c), col = FASES_COL[fase];
+    x.globalAlpha = 0.3; disco(x, '#000', 16, 29, 11, 2); x.globalAlpha = 1;
+    R(x, '#6a6f8a', 3, 6, 5, 23); R(x, '#6a6f8a', 24, 6, 5, 23); R(x, '#8a90ad', 3, 3, 26, 5); R(x, '#a2a8c4', 3, 3, 26, 1); R(x, '#4f5470', 3, 28, 26, 2);
+    /* ocho runas en el arco: se encienden una por región completada */
+    for (var i = 0; i < 8; i++) R(x, i < fase ? FASES_COL[Math.min(8, i + 1)] : '#3a3d52', 4 + i * 3, 5, 2, 2);
+    if (fase === 0) {
+      disco(x, '#2b2d3d', 16, 18, 8, 10); disco(x, '#3a3d52', 16, 18, 6, 8);
+      R(x, '#1f2030', 13, 12, 1, 6); R(x, '#1f2030', 18, 16, 1, 7); R(x, '#8a90ad', 8, 8, 4, 1); R(x, '#8a90ad', 20, 9, 3, 1);
+    } else {
+      disco(x, col, 16, 18, 8, 10); disco(x, '#ffffff55', 16, 18, 6, 8); disco(x, '#ffffffcc', 16, 18, 3, 5);
+      x.globalAlpha = 0.5; disco(x, col, 16, 18, 5, 7); x.globalAlpha = 1;
+    }
+    if (fase >= 8) { R(x, '#ffe066', 2, 1, 2, 2); R(x, '#ffe066', 28, 1, 2, 2); R(x, '#fff3a0', 15, 0, 2, 2); }
+    return (cachePP[fase] = c);
+  }
+  root.Sprites = { portalPractica: portalPractica, fasesCol: FASES_COL, mascota: mascota, T: T, BIOMAS: BIOMAS, baldosa: baldosa, objeto: objeto, personaje: personaje, jefe: jefe, icono: icono, marca: marca, lienzo: lienzo, hash: hash, azar: azar, tono: tono, disco: disco, R: R, P: P };
 })(window);

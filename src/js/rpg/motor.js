@@ -24,6 +24,7 @@
   var cdPortal = 0;
   var estadoNPC = function () { return 'nueva'; }; /* lo define la interfaz: devuelve 'nueva' | 'hecha' | 'bloq' | null */
   var portalAbierto = function () { return true; };
+  var fasePractica = function () { return 0; };
 
   function resize() {
     var w = cv.clientWidth, h = cv.clientHeight, d = window.devicePixelRatio || 1;
@@ -315,14 +316,18 @@
       } else if (e.k === 'portal') {
         var p = e.p,
           ab = portalAbierto(p),
-          sp = Sprites.objeto(M.bioma, 'portal', 0);
+          sp = p.destino === 'practica' ? Sprites.portalPractica(fasePractica()) : Sprites.objeto(M.bioma, 'portal', 0);
         cx.globalAlpha = ab ? 1 : 0.55;
         cx.drawImage(sp, p.x * T, p.y * T - 4);
         cx.globalAlpha = 1;
         if (ab) {
           var pul = 0.35 + 0.25 * Math.sin(reloj * 4 + p.x);
-          cx.fillStyle = 'rgba(200,170,255,' + pul + ')';
-          Sprites.disco(cx, 'rgba(200,170,255,' + pul + ')', p.x * T + 16, p.y * T + 14, 5, 7);
+          if (p.destino === 'practica') {
+            var fp = fasePractica(), cpp = Sprites.fasesCol[Math.min(8, fp)];
+            cx.globalAlpha = pul; Sprites.disco(cx, cpp, p.x * T + 16, p.y * T + 14, 6, 8); cx.globalAlpha = 1;
+            for (var q = 0; q < Math.min(8, 1 + fp); q++) { var an = reloj * 1.6 + q * 2.4; cx.globalAlpha = 0.8; Sprites.disco(cx, '#fff', p.x * T + 16 + Math.cos(an) * (7 + q % 3), p.y * T + 14 + Math.sin(an) * (9 + q % 2), 1, 1); }
+            cx.globalAlpha = 1;
+          } else Sprites.disco(cx, 'rgba(200,170,255,' + pul + ')', p.x * T + 16, p.y * T + 14, 5, 7);
         } else cx.drawImage(Sprites.marca('bloq'), p.x * T + 10, p.y * T + 8);
       } else if (e.k === 'npc') {
         var n = e.n,
@@ -365,11 +370,11 @@
       cx.textAlign = 'center';
       cx.font = '700 ' + Math.round(S * 4.4) + 'px Fredoka, sans-serif';
       M.portales.forEach(function (p) {
-        var r = Mundos.REGIONES[p.region],
+        var r = p.destino === 'practica' ? { nombre: 'Práctica' } : Mundos.REGIONES[p.region],
           sx = (p.x * T + 16 - ox) * S,
           sy = (p.y * T + 46 - oy) * S;
         var ab = portalAbierto(p),
-          txt = p.region + '. ' + r.nombre;
+          txt = p.destino === 'practica' ? '✨ ' + r.nombre : p.region + '. ' + r.nombre;
         cx.fillStyle = 'rgba(10,8,24,.7)';
         var w = cx.measureText(txt).width + S * 6;
         cx.fillRect(sx - w / 2, sy - S * 5, w, S * 7);
@@ -503,6 +508,7 @@
     on: function (nombre, f) { cb[nombre] = f; },
     marcaNPC: function (f) { estadoNPC = f; },
     portalAbierto: function (f) { portalAbierto = f; },
+    fasePractica: function (f) { fasePractica = f; },
     fadeIn: function () { fade.a = 1; fade.objetivo = 0; fade.cb = function () { bloqueado = false; }; }
   };
 })(window);
