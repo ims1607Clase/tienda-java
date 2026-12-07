@@ -26,7 +26,15 @@ const API = process.env.API_URL || WEB + '/api/';
 const RELEASES = 'https://github.com/ims1607Clase/tienda-java/releases/latest';
 if (!TOKEN) { console.error('Falta DISCORD_TOKEN (créalo en el Developer Portal y ponlo en .env)'); process.exit(1); }
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });
+const INTENTS = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers];
+/* ¿Está activado «Server Members Intent» en el portal de Discord? Se comprueba antes de conectar para no fallar al iniciar */
+let CON_MIEMBROS = false;
+try {
+  const out = require('child_process').execFileSync(process.execPath, ['-e', "fetch('https://discord.com/api/v10/applications/@me',{headers:{Authorization:'Bot '+process.env.DISCORD_TOKEN}}).then(r=>r.json()).then(j=>console.log(((j.flags||0)&(16384|32768))?'si':'no')).catch(()=>console.log('no'))"], { env: process.env, timeout: 15000 }).toString().trim();
+  CON_MIEMBROS = out === 'si';
+} catch (e) { CON_MIEMBROS = false; }
+if (!CON_MIEMBROS) console.warn('⚠ «Server Members Intent» está desactivado en el portal de Discord: no podré dar el rol Aprendiz al entrar (se dará con el botón de bienvenida). Actívalo en Bot → Privileged Gateway Intents.');
+let client = new Client({ intents: CON_MIEMBROS ? INTENTS : INTENTS.slice(0, 3) });
 const EFIMERO = MessageFlags.Ephemeral;
 
 /* ---------- datos guardados (ids de roles, canales y paneles por servidor) ---------- */
@@ -189,10 +197,25 @@ client.once('clientReady', async () => {
   console.log('Bot listo como ' + client.user.tag);
   try { client.user.setPresence({ activities: [{ name: 'Reino del Código · /ayuda' }], status: 'online' }); } catch (e) { /* ignorar */ }
   for (const g of client.guilds.cache.values()) await registrar(g);
+  for (const g of client.guilds.cache.values()) {
+    try {
+      const yo = g.members.me, c = cfg(g.id), ids = Object.values(c.roles || {});
+      const alto = ids.map((id) => g.roles.cache.get(id)).filter((r) => r && yo && r.position >= yo.roles.highest.position);
+      if (alto.length) console.warn('⚠ El rol del bot está por DEBAJO de: ' + alto.map((r) => r.name).join(', ') + '. Súbelo en Ajustes → Roles o no podré darlos.');
+    } catch (e) { /* ignorar */ }
+  }
   vigilarRetos();
   vigilarAuto();
 });
 client.on('guildCreate', registrar);
+/* Rol de Aprendiz automático al entrar (si el bot tiene el permiso «Miembros del servidor» activado; si no, queda el botón de bienvenida) */
+client.on('guildMemberAdd', async (m) => {
+  try {
+    if (GUILD_ID && m.guild.id !== GUILD_ID) return;
+    const rid = cfg(m.guild.id).roles.miembro; if (!rid || m.user.bot) return;
+    await m.roles.add(rid);
+  } catch (e) { console.error('No pude dar el rol Aprendiz a', m.user && m.user.tag + ':', e.message); }
+});
 
 /* ============================================================
    /construir
@@ -396,8 +419,7 @@ async function menuRoles(i) {
     if (!quiere && tiene) quitar.push(rid);
   });
   if (!Object.keys(R).length) return i.reply({ content: 'El servidor aún no está montado.', flags: EFIMERO });
-  if (poner.length) await i.member.roles.add(poner);
-  if (quitar.length) await i.member.roles.remove(quitar);
+  try { if (poner.length) await i.member.roles.add(poner); if (quitar.length) await i.member.roles.remove(quitar); } catch (e) { console.error('Roles automáticos:', e.message); return i.reply({ content: '⚠ No puedo darte ese rol: en Ajustes del servidor → Roles, arrastra el rol del bot por encima de los roles del reino.', flags: EFIMERO }); }
   return i.reply({ flags: EFIMERO, embeds: [bonito({ color: COL.verde, titulo: '✅  Roles actualizados', desc: eleg.length ? eleg.join('\n') : 'No tienes ningún rol de este grupo.' })] });
 }
 
@@ -568,13 +590,22 @@ async function botonReto(i) {
    ============================================================ */
 const vm = require('vm');
 /* lee del propio juego (web desplegada) la lista de novedades por versión */
-async function leerVersiones() {
-  const r = await fetch(WEB + '/jugar/js/rpg/extras.js?t=' + Date.now()); if (!r.ok) throw new Error('web ' + r.status);
+async function leerUna(url) {
+  const r = await fetch(url + '?t=' + Date.now(), { headers: { 'Cache-Control': 'no-cache' } }); if (!r.ok) throw new Error(url + ' ' + r.status);
   const t = await r.text(), m = t.match(/var VERSIONES = (\[[\s\S]*?\n  \]);\s*\n\s*var VERSION_NOVEDADES/);
-  if (!m) throw new Error('no se encontró VERSIONES en el juego');
+  if (!m) throw new Error('no se encontró VERSIONES en ' + url);
   const v = vm.runInNewContext('(' + m[1] + ')', {}, { timeout: 500 });
   if (!Array.isArray(v) || !v.length) throw new Error('VERSIONES vacío');
   return v;
+}
+/* Lee del juego desplegado y también de GitHub (sale antes que Vercel): se queda con la versión más alta */
+async function leerVersiones() {
+  const fuentes = [WEB + '/jugar/js/rpg/extras.js', 'https://raw.githubusercontent.com/ims1607Clase/tienda-java/main/src/js/rpg/extras.js'];
+  const ok = [];
+  for (const u of fuentes) { try { ok.push(await leerUna(u)); } catch (e) { console.error('Versiones:', e.message); } }
+  if (!ok.length) throw new Error('no pude leer las novedades de ninguna fuente');
+  ok.sort((x, y) => (parseInt(y[0].v, 10) || 0) - (parseInt(x[0].v, 10) || 0));
+  return ok[0];
 }
 async function publicarNovedades(g, forzar) {
   const c = cfg(g.id), canal = canalDe(g, 'novedades'); if (!canal) return false;
@@ -614,7 +645,7 @@ function vigilarAuto() {
       try { await publicarRankingSemanal(g); } catch (e) { console.error('Ranking semanal:', e.message); }
     }
   };
-  setInterval(tic, 10 * 60 * 1000); setTimeout(tic, 30000);
+  setInterval(tic, 5 * 60 * 1000); setTimeout(tic, 20000);
 }
 
 /* ============================================================
@@ -695,7 +726,7 @@ client.on('interactionCreate', async (i) => {
       const id = i.customId;
       if (id === 'ver:entrar') {
         const rid = cfg(i.guild.id).roles.miembro; if (!rid) return i.reply({ content: 'El servidor aún no está montado.', flags: EFIMERO });
-        await i.member.roles.add(rid);
+        try { await i.member.roles.add(rid); } catch (e) { console.error('Rol Aprendiz:', e.message); return i.reply({ content: '⚠ No puedo darte el rol: en Ajustes del servidor → Roles, arrastra el rol del bot (Maestra Main) por encima de los demás roles. El staff ya está avisado.', flags: EFIMERO }); }
         return i.reply({ flags: EFIMERO, embeds: [bonito({ color: COL.verde, titulo: '🧙  ¡Bienvenido al reino!', desc: 'Ya puedes ver todos los canales.\n\n**Siguiente paso:** elige tus roles en <#' + cfg(i.guild.id).canales.roles + '> y preséntate en <#' + cfg(i.guild.id).canales.presentaciones + '>.' })] });
       }
       if (id === 'ticket:abrir') return i.showModal(modalTicket());
