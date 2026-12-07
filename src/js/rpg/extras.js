@@ -6,7 +6,7 @@
   'use strict';
   var P = Retos.panel, el = P.el, esc = P.esc, boton = P.boton;
   var cfg = { hud: function () {}, cerrar: function () {} };
-  var VERSION_NOVEDADES = '6';
+  var VERSION_NOVEDADES = '7';
   var NOVEDADES = [
     '📚 Apuntes con aspecto de web: índice, buscador, código coloreado y botones para practicar.',
     '🧩 Más variantes de ejercicios (no se repiten hasta verlas todas) y explicación después de cada respuesta.',
@@ -23,7 +23,10 @@
     '📦 Cofres escondidos en cada región: ábrelos una vez al día para ganar monedas y objetos.',
     '😈 Los jefes ahora se burlan de ti y no te dejan pasar hasta que ayudes a todos los aldeanos de la región.',
     '🎵 Música nueva: cada región tiene su propia melodía, bajo y batería (originales, sin derechos de autor).',
-    '🏆 Logros secretos: descúbrelos jugando.'
+    '🏆 Logros secretos: descúbrelos jugando.',
+    '📋 Encargos de los vendedores, vender y trocar objetos, capas, mascotas y colores de nombre.',
+    '🌙 Ciclo día/noche con farolas encendidas, sonido ambiente por región y copias automáticas de la partida.',
+    '📔 Diario de misiones, premios por racha y ranking online opcional.'
   ];
   var TIENDA = [
     { id: 'pocion', ico: '🧪', nombre: 'Poción de vida', desc: 'Un corazón extra en tu próximo combate contra un jefe.', precio: 25, tipo: 'inv' },
@@ -31,24 +34,65 @@
     { id: 'sombrero:capucha', ico: '🧙', nombre: 'Sombrero: capucha', desc: 'Para el sastre.', precio: 20, tipo: 'sombrero' },
     { id: 'sombrero:paja', ico: '👒', nombre: 'Sombrero: paja', desc: 'Para el sastre.', precio: 20, tipo: 'sombrero' },
     { id: 'sombrero:casco', ico: '⛑', nombre: 'Sombrero: casco', desc: 'Para el sastre.', precio: 40, tipo: 'sombrero' },
-    { id: 'sombrero:corona', ico: '👑', nombre: 'Sombrero: corona', desc: 'Para el sastre.', precio: 60, tipo: 'sombrero' }
+    { id: 'sombrero:corona', ico: '👑', nombre: 'Sombrero: corona', desc: 'Para el sastre.', precio: 60, tipo: 'sombrero' },
+    { id: 'capa:#d6336c', ico: '🟥', nombre: 'Capa carmesí', desc: 'Para el sastre.', precio: 50, tipo: 'capa' },
+    { id: 'capa:#1c7ed6', ico: '🟦', nombre: 'Capa zafiro', desc: 'Para el sastre.', precio: 50, tipo: 'capa' },
+    { id: 'capa:#2f9e44', ico: '🟩', nombre: 'Capa esmeralda', desc: 'Para el sastre.', precio: 50, tipo: 'capa' },
+    { id: 'capa:#f59f00', ico: '🟨', nombre: 'Capa dorada', desc: 'Para el sastre.', precio: 90, tipo: 'capa' },
+    { id: 'mascota:gato', ico: '🐱', nombre: 'Mascota: gato', desc: 'Te sigue a todas partes.', precio: 80, tipo: 'mascota' },
+    { id: 'mascota:buho', ico: '🦉', nombre: 'Mascota: búho', desc: 'Sabio y callado.', precio: 100, tipo: 'mascota' },
+    { id: 'mascota:slime', ico: '🟢', nombre: 'Mascota: slime', desc: 'Blandito y simpático.', precio: 70, tipo: 'mascota' },
+    { id: 'mascota:dragon', ico: '🐉', nombre: 'Mascota: dragoncito', desc: 'Pequeño pero fiero.', precio: 160, tipo: 'mascota' },
+    { id: 'color:#ffd43b', ico: '✨', nombre: 'Nombre dorado', desc: 'Tu nombre brilla en dorado.', precio: 30, tipo: 'color' },
+    { id: 'color:#ff8fab', ico: '🌸', nombre: 'Nombre rosa', desc: 'Tu nombre en rosa.', precio: 30, tipo: 'color' },
+    { id: 'color:#66d9e8', ico: '💎', nombre: 'Nombre cian', desc: 'Tu nombre en cian.', precio: 30, tipo: 'color' },
+    { id: 'color:#8ce99a', ico: '🍀', nombre: 'Nombre verde', desc: 'Tu nombre en verde.', precio: 30, tipo: 'color' }
+  ];
+  var VENTA = { pocion: 10, pergamino: 6 };
+  var TRUEQUES = [
+    { txt: '2 🧪 → 3 📜', da: { pocion: 2 }, da2: '2 🧪', recibe: { pergamino: 3 } },
+    { txt: '3 📜 → 1 🧪', da: { pergamino: 3 }, recibe: { pocion: 1 } },
+    { txt: '60 🪙 → 2 🧪 + 2 📜', da: { monedas: 60 }, recibe: { pocion: 2, pergamino: 2 } }
   ];
   function inv() { var S = Estado.get(); S.inv = S.inv || { pocion: 0, pergamino: 0 }; S.comprado = S.comprado || {}; return S; }
   function tengoSombrero(id) { return ['mago', 'gorra', 'ninguno'].indexOf(id) >= 0 || !!inv().comprado['sombrero:' + id]; }
 
-  function tienda() {
+  function tienda(pestana) {
     P.abrir(); Motor.bloquear(true);
+    var tab = pestana || 'comprar';
     function pinta() {
       var S = inv(), est = P.estructura('🛒 Mercader Cobre', null);
       est.cuerpo.appendChild(el('div', 'sub-q', '«¡Pasa, pasa! Tus monedas valen oro aquí.»  Tienes <b>' + S.monedas + ' 🪙</b> · 🧪 ' + S.inv.pocion + ' · 📜 ' + S.inv.pergamino));
+      var pes = el('div'); pes.style.cssText = 'display:flex;gap:8px;margin:6px 0 10px';
+      [['comprar', '🛍 Comprar'], ['vender', '💰 Vender'], ['trocar', '🔁 Trocar']].forEach(function (t) {
+        var b = boton(t[1], tab === t[0] ? 'oro' : '', function () { tab = t[0]; pinta(); }); b.style.padding = '6px 14px'; pes.appendChild(b);
+      });
+      est.cuerpo.appendChild(pes);
       var g = el('div', 'rejilla');
-      TIENDA.forEach(function (it) {
-        var ya = it.tipo === 'sombrero' && S.comprado[it.id];
+      if (tab === 'comprar') TIENDA.forEach(function (it) {
+        var ya = it.tipo !== 'inv' && S.comprado[it.id];
         var d = el('div', 'item' + (ya ? ' hecha' : ''), '<b>' + it.ico + ' ' + esc(it.nombre) + '</b><small>' + esc(it.desc) + '<br>' + (ya ? '✔ Comprado' : '<b>' + it.precio + ' 🪙</b>') + '</small>');
         if (!ya) d.onclick = function () {
           if (S.monedas < it.precio) { Audio2.sfx('mal'); return; }
           S.monedas -= it.precio;
           if (it.tipo === 'inv') S.inv[it.id]++; else S.comprado[it.id] = 1;
+          if (it.tipo === 'mascota' && !S.mascota) S.mascota = it.id.split(':')[1];
+          Estado.cuenta('compras'); Estado.revisarLogros(); Estado.guardar(); cfg.hud(); Audio2.sfx('compra'); pinta();
+        };
+        g.appendChild(d);
+      });
+      else if (tab === 'vender') {
+        [['pocion', '🧪 Poción de vida'], ['pergamino', '📜 Pergamino de pista']].forEach(function (v) {
+          var n = S.inv[v[0]], d = el('div', 'item' + (n ? '' : ' bloq'), '<b>' + v[1] + '</b><small>Tienes ' + n + '<br><b>Vender por ' + VENTA[v[0]] + ' 🪙</b></small>');
+          if (n) d.onclick = function () { S.inv[v[0]]--; S.monedas += VENTA[v[0]]; Estado.guardar(); cfg.hud(); Audio2.sfx('moneda'); pinta(); };
+          g.appendChild(d);
+        });
+      } else TRUEQUES.forEach(function (t) {
+        var ok = Object.keys(t.da).every(function (k) { return (k === 'monedas' ? S.monedas : S.inv[k]) >= t.da[k]; });
+        var d = el('div', 'item' + (ok ? '' : ' bloq'), '<b>🔁 ' + t.txt + '</b><small>' + (ok ? 'Pulsa para trocar' : 'No tienes lo suficiente') + '</small>');
+        if (ok) d.onclick = function () {
+          Object.keys(t.da).forEach(function (k) { if (k === 'monedas') S.monedas -= t.da[k]; else S.inv[k] -= t.da[k]; });
+          Object.keys(t.recibe).forEach(function (k) { S.inv[k] += t.recibe[k]; });
           Estado.guardar(); cfg.hud(); Audio2.sfx('compra'); pinta();
         };
         g.appendChild(d);
@@ -120,9 +164,44 @@
         if (k >= 0) { if (a.t < amigos[k].t) return pinta('Ya tienes una tarjeta más reciente de ' + a.n + '.', false); S.amigos[k] = a.raw; } else S.amigos.push(a.raw);
         Estado.guardar(); pinta('✔ Añadido: ' + a.n, true);
       }));
+      est.pie.appendChild(boton('🌐 Ranking online', '', function () { Retos.cerrar(); rankingOnline(); }));
       est.pie.appendChild(boton('Cerrar', 'oro', function () { Retos.cerrar(); if (volver) volver(); else Motor.bloquear(false); }));
     }
     pinta();
+  }
+
+  /* ---------- ranking online (opcional) ---------- */
+  var API = 'https://reinodelcodigo.vercel.app/api/ranking';
+  function uid() { try { var u = localStorage.getItem('jq-uid'); if (!u) { u = ''; for (var i = 0; i < 24; i++) u += Math.floor(Math.random() * 16).toString(16); localStorage.setItem('jq-uid', u); } return u; } catch (e) { return ''; } }
+  function rankingOnline() {
+    P.abrir(); Motor.bloquear(true);
+    function pinta(msg, ok, filas) {
+      var est = P.estructura('🌐 Ranking online', null), S = Estado.get();
+      est.cuerpo.appendChild(el('div', 'sub-q', 'Compárate con todos los jugadores. Solo se publica tu nombre, nivel, XP, misiones, jefes y racha, y solo si tú pulsas «Publicar».'));
+      if (msg) est.cuerpo.appendChild(el('div', 'cl-msg ' + (ok ? 'bien' : 'mal'), esc(msg)));
+      if (filas) {
+        var tab = el('div'); tab.innerHTML = '<div class="cl-fila cab"><span>#</span><span>Jugador</span><span>Nv</span><span>XP</span><span>Misión</span><span>Jefes</span><span>🔥</span><span></span></div>';
+        filas.forEach(function (f, i) { var r = el('div', 'cl-fila' + (f.n === limpiaNombre(S.nombre) ? ' yo' : '')); r.innerHTML = '<span>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</span><span class="nom">' + esc(f.n) + '</span><span>' + f.nv + '</span><span>' + f.xp + '</span><span>' + f.m + '/63</span><span>' + f.j + '/8</span><span>' + f.r + '</span><span></span>'; tab.appendChild(r); });
+        if (!filas.length) tab.appendChild(el('div', 'sub-q', 'Aún no hay nadie. ¡Sé el primero!'));
+        est.cuerpo.appendChild(tab);
+      }
+      est.pie.appendChild(boton('🔄 Ver ranking', '', ver));
+      var pub = boton('📤 Publicar mi puntuación', 'oro', publicar); if (!Estado.integra()) pub.disabled = true; est.pie.appendChild(pub);
+      est.pie.appendChild(boton('Cerrar', '', function () { Retos.cerrar(); Motor.bloquear(false); }));
+    }
+    function ver() {
+      fetch(API).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) { if (!x.ok) return pinta(x.j.error || 'No se pudo cargar.', false); pinta('', true, x.j.top); })
+        .catch(function () { pinta('Sin conexión con el ranking.', false); });
+    }
+    function publicar() {
+      var t = miTarjeta(); if (!t) return;
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: uid(), tarjeta: t }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) { if (!x.ok) return pinta(x.j.error || 'No se pudo publicar.', false); Audio2.sfx('ok'); ver(); })
+        .catch(function () { pinta('Sin conexión con el ranking.', false); });
+    }
+    pinta('Cargando…', true); ver();
   }
 
   /* ---------- copia de seguridad (sellada) ---------- */
@@ -191,5 +270,5 @@
   if (window.actualizador) window.actualizador.alRecibir(avisoActualizacion);
 
   function version() { try { return window.actualizador ? window.actualizador.version() : 'versión de pruebas'; } catch (e) { return '?'; } }
-  root.Extras = { version: version, probarAviso: avisoActualizacion, init: function (c) { cfg = c; }, tienda: tienda, clasificacion: clasificacion, exportar: exportar, importar: importar, novedades: novedades, tengoSombrero: tengoSombrero, miTarjeta: miTarjeta };
+  root.Extras = { version: version, probarAviso: avisoActualizacion, init: function (c) { cfg = c; }, tienda: tienda, clasificacion: clasificacion, exportar: exportar, importar: importar, novedades: novedades, tengoSombrero: tengoSombrero, TIENDA: TIENDA, miTarjeta: miTarjeta };
 })(window);

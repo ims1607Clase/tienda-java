@@ -28,7 +28,7 @@
   /* ---------- HUD ---------- */
   function hud() {
     var S = Estado.get(), nx = Estado.nivelXP(S.xp);
-    $('#hud-nombre').textContent = S.nombre + ' · Nv ' + nx.nivel;
+    $('#hud-nombre').textContent = S.nombre + ' · Nv ' + nx.nivel; $('#hud-nombre').style.color = S.colorNombre || '';
     $('#hud-xp').style.width = (nx.actual / nx.siguiente * 100) + '%';
     $('#hud-monedas b').textContent = S.monedas;
     var c = $('#hud-retrato'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 32, 32);
@@ -127,7 +127,7 @@
       Motor.cargar(m, spawn);
       marcarCofres();
       ponerRegion(id);
-      Estado.get().region = id; Estado.guardar();
+      Estado.get().region = id; Estado.get().visitas = Estado.get().visitas || {}; Estado.get().visitas[id] = 1; Estado.revisarLogros(); Estado.guardar(); revisarAvisos();
       Audio2.musica(m.bioma);
     }
     if (rapido) { hacer(); Motor.fadeIn(); } else { Audio2.sfx('portal'); Motor.transicion(hacer); }
@@ -208,7 +208,30 @@
         ok: '🏆 Ver logros', no: 'Luego', fn: abrirLogros
       }
     }[n.tipo];
-    hablar(n, d.lin, [{ txt: d.ok, cls: 'oro', fn: function () { cerrarDialogo(); d.fn(); } }, { txt: d.no, fn: cerrarDialogo }]);
+    var botones = [{ txt: d.ok, cls: 'oro', fn: function () { cerrarDialogo(); d.fn(); } }], lin = d.lin.slice();
+    var en = encargoDe(n.tipo);
+    if (en) { lin.push(en.linea); if (en.boton) botones.push(en.boton); }
+    botones.push({ txt: d.no, fn: cerrarDialogo });
+    hablar(n, lin, botones);
+  }
+  /* encargos: cada vendedor te pide, en orden, dos cosas; se cuentan desde que aceptas */
+  var ENCARGOS = {
+    tienda: [{ t: 'Abre 3 cofres escondidos por el reino', c: 'cofres', n: 3, mon: 40 }, { t: 'Acierta 20 ejercicios', c: 'aciertos', n: 20, mon: 30, item: 'pocion' }],
+    sastre: [{ t: 'Cambia de aspecto 2 veces en mi taller', c: 'aspectos', n: 2, mon: 30 }, { t: 'Compra 2 cosas en la tienda', c: 'compras', n: 2, mon: 25, item: 'pergamino' }],
+    biblioteca: [{ t: 'Abre los apuntes 3 veces', c: 'apuntes', n: 3, mon: 30 }, { t: 'Acierta 40 ejercicios', c: 'aciertos', n: 40, mon: 50, item: 'pocion' }],
+    tablon: [{ t: 'Completa una misión diaria', c: 'diarias', n: 1, mon: 35 }, { t: 'Abre 6 cofres', c: 'cofres', n: 6, mon: 50, item: 'pergamino' }]
+  };
+  function encargoDe(tipo) {
+    var S = Estado.get(), lista = ENCARGOS[tipo]; if (!lista) return null;
+    S.enc = S.enc || {}; S.cont = S.cont || {};
+    var e = S.enc[tipo] = S.enc[tipo] || { i: 0, base: null, cobrados: 0 };
+    if (e.i >= lista.length) return { linea: '📋 Ya has completado todos mis encargos. ¡Gracias, ' + S.nombre + '!' };
+    var q = lista[e.i], hecho = e.base === null ? 0 : (S.cont[q.c] || 0) - e.base, premio = q.mon + ' 🪙' + (q.item ? ' y 1 ' + (q.item === 'pocion' ? '🧪' : '📜') : '');
+    if (e.base === null) return { linea: '📋 Tengo un encargo para ti: ' + q.t + '. Te pagaré ' + premio + '.', boton: { txt: '📋 Aceptar encargo', fn: function () { e.base = S.cont[q.c] || 0; Estado.guardar(); cerrarDialogo(); toast('📋 Encargo aceptado', q.t); } } };
+    if (hecho >= q.n) return { linea: '📋 ¡Lo has conseguido! «' + q.t + '». Toma tu recompensa: ' + premio + '.', boton: { txt: '🎁 Cobrar ' + premio, cls: 'oro', fn: function () {
+      Estado.dar(0, q.mon); if (q.item) S.inv[q.item]++; e.i++; e.base = null; e.cobrados++; Estado.guardar(); cerrarDialogo(); Audio2.sfx('victoria'); toast('🎁 Encargo cumplido', '+' + premio); hud(); revisarAvisos();
+    } } };
+    return { linea: '📋 Encargo en curso: ' + q.t + ' (' + Math.min(hecho, q.n) + '/' + q.n + ').' };
   }
   function hablarQuest(n) {
     var m = marcaNPC(n);
@@ -300,7 +323,7 @@
     var est = Retos.panel.estructura('🏆 Tablón de logros', null), S = Estado.get(), nx = Estado.nivelXP(S.xp);
     est.cuerpo.appendChild(el('div', 'mision', '<b class="t">' + esc(S.nombre) + ' · Nivel ' + nx.nivel + '</b>' + Estado.contarHechos() + ' / ' + NIVELES.length + ' misiones · ' + Estado.contarJefes() + ' / 8 jefes · ' + S.monedas + ' 🪙'));
     var g = el('div', 'rejilla'); g.style.marginTop = '14px';
-    Estado.LOGROS.forEach(function (l) { var ok = !!S.logros[l.id]; g.appendChild(el('div', 'item ' + (ok ? 'hecho' : 'bloq'), '<b>' + (ok ? '🏆 ' : '🔒 ') + esc(l.nombre) + '</b><small>' + esc(l.desc) + '</small>')); });
+    Estado.LOGROS.forEach(function (l) { var ok = !!S.logros[l.id]; var oculto = l.secreto && !ok; g.appendChild(el('div', 'item ' + (ok ? 'hecho' : 'bloq'), '<b>' + (ok ? '🏆 ' : '🔒 ') + (oculto ? '???' : esc(l.nombre)) + '</b><small>' + (oculto ? 'Logro secreto: descúbrelo jugando.' : esc(l.desc)) + '</small>')); });
     est.cuerpo.appendChild(g);
     est.pie.appendChild(boton('Cerrar', 'oro', function () { Retos.cerrar(); Motor.bloquear(false); }));
   }
@@ -313,7 +336,7 @@
   var PEINADOS = [['corto', 'Corto'], ['largo', 'Largo'], ['melena', 'Melena'], ['calvo', 'Calvo']];
   function abrirSastre() {
     cerrarDialogo(); Retos.panel.abrir();
-    var S = Estado.get(), a = Object.assign({}, S.aspecto), nombre = S.nombre;
+    var S = Estado.get(), a = Object.assign({}, S.aspecto), nombre = S.nombre; a.mascota = S.mascota || ''; a.colorNombre = S.colorNombre || '';
     var est = Retos.panel.estructura('🧵 Sastre Rizos: tu aspecto', null);
     var w = el('div', 'sastre'), cv = el('canvas'); cv.width = 16; cv.height = 24; var cx = cv.getContext('2d');
     var ctl = el('div');
@@ -334,16 +357,24 @@
     ni.addEventListener('keydown', function (e) { e.stopPropagation(); });
     ctl.appendChild(el('h5', '', 'Nombre')); ctl.appendChild(ni);
     fila('Ropa', ROPAS, 'ropa', true); fila('Piel', PIELES, 'piel', true); fila('Pelo', PELOS, 'pelo', true); fila('Peinado', PEINADOS, 'peinado'); fila('Sombrero', SOMBREROS, 'sombrero');
+    function poseidos(tipo, f) { return Extras.TIENDA.filter(function (t) { return t.tipo === tipo && S.comprado[t.id]; }).map(f); }
+    var capas = poseidos('capa', function (t) { return t.id.split(':')[1]; });
+    if (capas.length) { ctl.appendChild(el('h5', '', 'Capa')); var dc = el('div', 'colores'); [''].concat(capas).forEach(function (v) { var b = el('button'); if (v) b.style.background = v; else { b.textContent = '✕'; b.style.cssText = 'background:#3d3080;color:#fff'; } if ((a.capa || '') === v) b.classList.add('sel'); b.onclick = function () { a.capa = v; Array.prototype.forEach.call(dc.children, function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); pintar(); Audio2.sfx('clic'); }; dc.appendChild(b); }); ctl.appendChild(dc); }
+    var masc = poseidos('mascota', function (t) { return [t.id.split(':')[1], t.ico]; });
+    if (masc.length) fila('Mascota', [['', 'Ninguna']].concat(masc), 'mascota');
+    var cols = poseidos('color', function (t) { return t.id.split(':')[1]; });
+    if (cols.length) { ctl.appendChild(el('h5', '', 'Color del nombre')); var dn = el('div', 'colores'); [''].concat(cols).forEach(function (v) { var b = el('button'); if (v) b.style.background = v; else { b.textContent = '✕'; b.style.cssText = 'background:#3d3080;color:#fff'; } if ((a.colorNombre || '') === v) b.classList.add('sel'); b.onclick = function () { a.colorNombre = v; Array.prototype.forEach.call(dn.children, function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); Audio2.sfx('clic'); }; dn.appendChild(b); }); ctl.appendChild(dn); }
     w.appendChild(cv); w.appendChild(ctl); est.cuerpo.appendChild(w); pintar();
     est.pie.appendChild(boton('Cancelar', '', function () { Retos.cerrar(); Motor.bloquear(false); }));
     est.pie.appendChild(boton('Guardar', 'oro', function () {
-      S.aspecto = a; S.nombre = (nombre || 'Aprendiz').trim() || 'Aprendiz'; Estado.guardar(); Motor.ponerAspecto(a); hud(); Retos.cerrar(); Motor.bloquear(false); Audio2.sfx('ok');
+      var masc2 = a.mascota, col2 = a.colorNombre; delete a.mascota; delete a.colorNombre; if (JSON.stringify(S.aspecto) !== JSON.stringify(a)) Estado.cuenta('aspectos'); S.mascota = masc2; S.colorNombre = col2; Motor.ponerMascota(masc2); S.aspecto = a; S.nombre = (nombre || 'Aprendiz').trim() || 'Aprendiz'; Estado.guardar(); Motor.ponerAspecto(a); hud(); Retos.cerrar(); Motor.bloquear(false); Audio2.sfx('ok');
     }));
   }
 
 
   /* ---------- Apuntes (visor tipo web) ---------- */
   function abrirApuntes(unidad) {
+    Estado.cuenta('apuntes');
     Motor.bloquear(true);
     Apuntes.alCerrar(function () { Motor.bloquear(!enJuego || dialogoAbierto); });
     Apuntes.alPracticar(function (id) {
@@ -407,6 +438,7 @@
       if (actual === 'sonido') {
         deslizador('Volumen general', 'general'); deslizador('Música', 'musica'); deslizador('Efectos', 'sonido', 'ok');
         interruptor('🔇 Silenciar todo', 'silencio', function () { Audio2.ajustar(); });
+        interruptor('🌿 Sonido ambiente y pasos', 'ambiente');
         seccion('Pista de música');
         cont.appendChild(el('div', 'sub-q', 'Elige qué música suena siempre, o déjala en automática para que cambie con cada región. El combate contra jefes siempre tiene su propia música.'));
         var f = el('div', 'pestanas');
@@ -417,6 +449,7 @@
         }); cont.appendChild(f);
       } else if (actual === 'juego') {
         opciones('Velocidad del texto de los diálogos', 'texto', [['lento', 'Lenta'], ['normal', 'Normal'], ['rapido', 'Rápida']]);
+        opciones('Ciclo día / noche', 'diaNoche', [['auto', '🕒 Según tu hora'], ['dia', '☀ Siempre día'], ['noche', '🌙 Siempre noche']]);
         seccion('Pantalla');
         var fs = boton('🖥 Pantalla completa (F11)', '', function () { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} });
         cont.appendChild(fs);
@@ -432,6 +465,15 @@
         f2.appendChild(boton('💾 Exportar partida', '', function () { Extras.exportar(); }));
         f2.appendChild(boton('📂 Importar partida', '', function () { Extras.importar(); }));
         cont.appendChild(f2);
+        seccion('Copias automáticas');
+        var cps = Estado.copias();
+        if (!cps.length) cont.appendChild(el('div', 'sub-q', 'Aún no hay copias automáticas. Se crean solas mientras juegas (una cada 15 minutos, las 3 últimas).'));
+        cps.forEach(function (c, ci) {
+          var o = {}; try { o = JSON.parse(c.d); } catch (e) {}
+          var row = el('div', 'ajuste', '<label>' + new Date(c.t).toLocaleString() + ' · nivel ' + Estado.nivelXP(o.xp || 0).nivel + ' · ' + Object.keys(o.hechos || {}).length + ' misiones</label>');
+          row.appendChild(boton('↩ Restaurar', '', function (b) { if (b.dataset.seguro) { Estado.restaurar(ci); mapas = {}; Retos.cerrar(); mostrarTitulo(); } else { b.dataset.seguro = 1; b.textContent = '¿Seguro? Pulsa otra vez'; } }));
+          cont.appendChild(row);
+        });
         seccion('Zona peligrosa');
         var br = boton('🗑 Borrar partida', '', function (b) { if (b.dataset.seguro) { Estado.reiniciar(); mapas = {}; Retos.cerrar(); mostrarTitulo(); } else { b.dataset.seguro = 1; b.textContent = '¿Seguro? Pulsa otra vez'; } });
         cont.appendChild(br);
@@ -503,7 +545,7 @@
     Audio2.init();
     if (nueva) { Estado.reiniciar(); mapas = {}; }
     var S = Estado.get(); S.nuevo = false; Estado.guardar();
-    Motor.ponerAspecto(S.aspecto);
+    Motor.ponerAspecto(S.aspecto); Motor.ponerMascota(S.mascota);
     $('#titulo').classList.add('oculto'); $('#hud').classList.remove('oculto');
     enJuego = true; hud();
     irA(0, null, true);
@@ -531,7 +573,7 @@
     var hay = Estado.cargar();
     Motor.init($('#mundo'));
     var ic = $('#ico-moneda').getContext('2d'); ic.imageSmoothingEnabled = false; ic.drawImage(Sprites.icono('moneda'), 0, 0);
-    Motor.ponerAspecto(Estado.get().aspecto);
+    Motor.ponerAspecto(Estado.get().aspecto); Motor.ponerMascota(Estado.get().mascota);
     Extras.init({ hud: hud });
     Entreno.init({ salir: function () { Motor.bloquear(!enJuego || dialogoAbierto); mostrarTituloRacha(); }, hud: hud });
     var vt = document.createElement('div'); vt.id = 'titulo-version'; vt.textContent = (/^\d/.test(String(Extras.version())) ? 'v' : '') + Extras.version(); $('#titulo').appendChild(vt);

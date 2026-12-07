@@ -123,7 +123,10 @@
       if (yaHecha) return finPantalla('📅 Misión diaria', 'Ya la habías completado hoy: ' + res.bien + ' de ' + res.total, 0, 0, 'Vuelve mañana para mantener la racha.', hub);
       Estado.completarDiaria();
       var rc = Estado.racha();
-      finPantalla('📅 Misión diaria', '¡Misión diaria completada! 🔥 Racha: ' + rc + (rc === 1 ? ' día' : ' días'), 30 + res.bien * 5, 12 + Math.min(rc, 7) * 2, 'Cada día seguido aumenta el premio (hasta 7 días).', hub);
+      var hito = { 3: [20, 0], 7: [50, 1], 14: [100, 1], 30: [250, 2] }[rc], extra = 'Cada día seguido aumenta el premio (hasta 7 días).';
+      if (hito) { var S2 = Estado.get(); S2.inv.pocion += hito[1]; extra = '🎁 <b>¡Hito de ' + rc + ' días seguidos!</b> +' + hito[0] + ' 🪙' + (hito[1] ? ' y +' + hito[1] + ' 🧪' : '') + '<br>' + extra; Estado.dar(0, hito[0]); }
+      Estado.revisarLogros();
+      finPantalla('📅 Misión diaria', '¡Misión diaria completada! 🔥 Racha: ' + rc + (rc === 1 ? ' día' : ' días'), 30 + res.bien * 5, 12 + Math.min(rc, 14) * 2, extra, hub);
     } });
   }
 
@@ -150,6 +153,7 @@
     sesion({ titulo: '📝 Examen · ' + nom, items: items, unico: true, segundos: u ? 900 : 1800, fin: function (r) {
       var nota = Math.round(r.bien / r.total * 100) / 10, S = Estado.get();
       if (S.examenes[u] === undefined || nota > S.examenes[u]) S.examenes[u] = nota;
+      Estado.revisarLogros();
       var rep = {};
       r.malos.forEach(function (m) { rep[m.nivel.id] = m.nivel.titulo; });
       var lista = Object.keys(rep).map(function (k) { return '• ' + esc(rep[k]); }).join('<br>');
@@ -257,7 +261,21 @@
       pend.forEach(function (id) { var n = nivelPorId(id), it = el('div', 'item practica', '<b>' + esc(n.titulo) + '</b><small>Unidad ' + n.unidad + ' · ' + S.fallos[id] + ' fallo(s)</small>'); it.onclick = function () { Retos.mision(n, { nombre: 'Maestra Main' }, function () { progreso(); }); }; gr.appendChild(it); });
       est.cuerpo.appendChild(gr);
     }
+    est.pie.appendChild(boton('📔 Diario de misiones', '', diario));
     est.pie.appendChild(boton('Volver', 'oro', hub));
+  }
+  function diario() {
+    limpiar(); var est = estructura('📔 Diario de misiones', null), S = Estado.get(), f = S.fechas || {}, grupos = {};
+    Object.keys(S.hechos).forEach(function (id) { var d = f[id] || 'antes'; (grupos[d] = grupos[d] || []).push(id); });
+    var fechas = Object.keys(grupos).sort().reverse();
+    if (!fechas.length) est.cuerpo.appendChild(el('div', 'sub-q', 'Todavía no has completado ninguna misión. ¡Habla con los aldeanos con ❗!'));
+    fechas.forEach(function (d) {
+      est.cuerpo.appendChild(el('h4', '', d === 'antes' ? 'Antes de llevar el diario' : esc(d)));
+      var g = el('div', 'rejilla');
+      grupos[d].forEach(function (id) { var n = nivelPorId(id); if (n) g.appendChild(el('div', 'item hecha', '<b>' + '⭐'.repeat(S.hechos[id] || 1) + ' ' + esc(n.titulo) + '</b><small>Unidad ' + n.unidad + '</small>')); });
+      est.cuerpo.appendChild(g);
+    });
+    est.pie.appendChild(boton('Volver', 'oro', progreso));
   }
 
   /* ---------- Menú de entrenamiento ---------- */

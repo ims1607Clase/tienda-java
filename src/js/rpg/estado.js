@@ -52,7 +52,17 @@
       localStorage.setItem(CLAVE, t);
       /* una partida manipulada sigue jugándose, pero nunca recupera un sello válido */
       localStorage.setItem(CLAVE + '-f', integra ? Firma.firmar(t) : 'manipulada');
+      /* copias automáticas: como mucho una cada 15 minutos, se guardan las 3 últimas */
+      if (integra && (S.xp > 0 || Object.keys(S.hechos).length)) {
+        var bak = copias();
+        if (!bak.length || Date.now() - bak[0].t > 15 * 60000) { bak.unshift({ t: Date.now(), d: t }); localStorage.setItem(CLAVE + '-bak', JSON.stringify(bak.slice(0, 3))); }
+      }
     } catch (e) {}
+  }
+  function copias() { try { var b = JSON.parse(localStorage.getItem(CLAVE + '-bak') || '[]'); return Array.isArray(b) ? b : []; } catch (e) { return []; } }
+  function restaurar(i) {
+    var b = copias()[i]; if (!b) return false;
+    try { var o = JSON.parse(b.d); S = Object.assign(base(), o); S.ajustes = Object.assign(base().ajustes, o.ajustes || {}); integra = true; guardar(); return true; } catch (e) { return false; }
   }
   function reiniciar() {
     var aj = S.ajustes;
@@ -87,7 +97,7 @@
   function completarDiaria() {
     if (S.diaria === hoy()) return false;
     S.racha = S.ultimoDia === ayer() ? S.racha + 1 : 1;
-    S.ultimoDia = hoy(); S.diaria = hoy();
+    S.ultimoDia = hoy(); S.diaria = hoy(); S.cont = S.cont || {}; S.cont.diarias = (S.cont.diarias || 0) + 1;
     revisarLogros(); guardar();
     return true;
   }
@@ -148,7 +158,7 @@
     get: function () { return S; },
     cargar: cargar, guardar: guardar, reiniciar: reiniciar, nivelXP: nivelXP, dar: dar, LOGROS: LOGROS, revisarLogros: revisarLogros,
     contarHechos: contarHechos, hoy: hoy, racha: racha, completarDiaria: completarDiaria, registrar: registrar, pendientesRepaso: pendientesRepaso, contarJefes: contarJefes, avisos: avisos,
-    integra: function () { return integra; },
+    integra: function () { return integra; }, copias: copias, restaurar: restaurar,
     cuenta: function (k, n) { S.cont = S.cont || {}; S.cont[k] = (S.cont[k] || 0) + (n === undefined ? 1 : n); }
   };
 })(window);

@@ -79,9 +79,19 @@
     ['k', 's', 'h'].forEach(function (x) { if (T.bat[x].charAt(k) === 'x') golpe(t, x); });
   }
   var sig = 0, pidx = 0, temaAct = null;
+  /* sonido ambiente muy suave según la región: pájaros, gotas, viento, agua */
+  function ambiente(t) {
+    if (Estado.get().ajustes.ambiente === false || tema === 'jefe' || tema === 'menu') return;
+    var r = Math.random();
+    if ((tema === 'villa' || tema === 'valle' || tema === 'bosque') && r < 0.07) { var f = 2200 + Math.random() * 1500; nota(f, t, 0.07, 'sine', 0.08, gS); nota(f * 1.25, t + 0.09, 0.07, 'sine', 0.08, gS); }
+    else if (tema === 'cueva' && r < 0.1) nota(900 + Math.random() * 300, t, 0.15, 'sine', 0.09, gS);
+    else if (tema === 'rio' && r < 0.12) nota(400 + Math.random() * 300, t, 0.2, 'sine', 0.05, gS);
+    else if ((tema === 'montana' || tema === 'torre') && r < 0.08) { var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(180, t); o.frequency.linearRampToValueAtTime(260, t + 1.2); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.6); g.gain.linearRampToValueAtTime(0.0001, t + 1.4); o.connect(g); g.connect(gS); o.start(t); o.stop(t + 1.5); }
+    else if (tema === 'fortaleza' && r < 0.04) nota(70, t, 0.4, 'sawtooth', 0.06, gS);
+  }
   function bucle() {
     if (!ctx || !temaAct) return;
-    while (sig < ctx.currentTime + 0.3) { paso8(temaAct, pidx, sig); sig += temaAct.paso; pidx++; }
+    while (sig < ctx.currentTime + 0.3) { paso8(temaAct, pidx, sig); ambiente(sig); sig += temaAct.paso; pidx++; }
   }
   function musica(nombre) {
     pedido = nombre;
@@ -104,7 +114,7 @@
     if (!ctx) return;
     var t = ctx.currentTime;
     var S = {
-      paso: [[180, 0.04, 'square', 0.15]], hablar: [[520, 0.05, 'square', 0.2], [620, 0.05, 'square', 0.2]], ok: [[523, 0.1, 'square', 0.5], [659, 0.1, 'square', 0.5], [784, 0.2, 'square', 0.5]],
+      paso: Estado.get().ajustes.ambiente === false ? null : ({ cueva: [[260, 0.03, 'square', 0.12]], torre: [[300, 0.03, 'square', 0.12]], fortaleza: [[240, 0.03, 'square', 0.12]], ciudad: [[210, 0.03, 'square', 0.12]], rio: [[110 + Math.floor(Math.random() * 30), 0.05, 'sine', 0.2]], montana: [[170, 0.05, 'sine', 0.2]] }[tema] || [[130 + Math.floor(Math.random() * 40), 0.04, 'triangle', 0.18]]), hablar: [[520, 0.05, 'square', 0.2], [620, 0.05, 'square', 0.2]], ok: [[523, 0.1, 'square', 0.5], [659, 0.1, 'square', 0.5], [784, 0.2, 'square', 0.5]],
       mal: [[220, 0.15, 'sawtooth', 0.5], [165, 0.25, 'sawtooth', 0.5]], moneda: [[988, 0.07, 'square', 0.4], [1319, 0.15, 'square', 0.4]], clic: [[700, 0.04, 'square', 0.25]],
       nivel: [[523, 0.12, 'triangle', 0.7], [659, 0.12, 'triangle', 0.7], [784, 0.12, 'triangle', 0.7], [1046, 0.35, 'triangle', 0.7]],
       compra: [[880, 0.06, 'square', 0.4], [1175, 0.06, 'square', 0.4], [1568, 0.15, 'square', 0.4]], rugido: [[90, 0.3, 'sawtooth', 0.7], [70, 0.4, 'sawtooth', 0.7]],

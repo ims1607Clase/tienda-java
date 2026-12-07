@@ -91,3 +91,7 @@ Están en `docs/apuntes/unidad-XX.md`. Tras editarlos: `node tools/generar-apunt
 ### Página web de descarga
 
 La carpeta `web/` es una página sencilla con el botón de descarga y la versión jugable en el navegador (`/jugar`). Se publica en Vercel importando este repositorio: `vercel.json` ya indica cómo construirla.
+
+## Ranking online (opcional)
+
+La función `api/ranking.js` guarda el ranking en Upstash Redis. Para activarlo, crea una base de datos en Upstash y añade en Vercel (Settings → Environment Variables) `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`. Sin ellas, el juego funciona igual y el botón avisa de que el ranking no está configurado.

@@ -11,6 +11,7 @@
   var cap = [null, null]; /* suelo prerenderizado (2 fotogramas del agua) */
   var padA = false, padS = false, padCorre = false;
   var tacX = 0, tacY = 0, tacCorre = false; /* controles táctiles */
+  var pet = { x: 0, y: 0, tipo: '', t: 0 };
   var heroe = { x: 0, y: 0, dir: 'abajo', anda: false, t: 0, hoja: null };
   var teclas = {};
   var cam = { x: 0, y: 0 };
@@ -77,6 +78,7 @@
     prerender();
     heroe.x = (spawn ? spawn.x : M.inicio.x) + 0.5;
     heroe.y = (spawn ? spawn.y : M.inicio.y) + 0.5;
+    pet.x = heroe.x - 0.8; pet.y = heroe.y;
     heroe.dir = 'abajo';
     parts = [];
     cdPortal = 1;
@@ -164,6 +166,11 @@
         if (Math.random() < 0.6) parts.push({ x: heroe.x * T, y: heroe.y * T, vx: (Math.random() - 0.5) * 8, vy: -Math.random() * 6, v: 0.4, c: 'rgba(255,255,255,.45)', r: 1 });
       }
     } else heroe.t = 0;
+    if (pet.tipo) {
+      var pdx = heroe.x - pet.x, pdy = heroe.y - pet.y, pd = Math.sqrt(pdx * pdx + pdy * pdy);
+      if (pd > 1.3) { var pv = Math.min(pd - 1.1, (pd > 4 ? 9 : 5.2) * dt); var px2 = pet.x + pdx / pd * pv, py2 = pet.y + pdy / pd * pv; if (libre(px2, pet.y)) pet.x = px2; if (libre(pet.x, py2)) pet.y = py2; pet.t += dt; if (pd > 8) { pet.x = heroe.x - 0.8; pet.y = heroe.y; } }
+      else pet.t += dt * 0.3;
+    }
     heroe.x = Math.max(0.5, Math.min(M.w - 0.5, heroe.x));
     heroe.y = Math.max(0.6, Math.min(M.h - 0.3, heroe.y));
 
@@ -291,6 +298,7 @@
       lista.push({ y: ((n.py === undefined ? n.y : n.py) + 0.7) * T, n: n, k: 'npc' });
     });
     if (M.jefe) lista.push({ y: (M.jefe.y + 0.8) * T, j: M.jefe, k: 'jefe' });
+    if (pet.tipo) lista.push({ y: pet.y * T, k: 'mascota' });
     lista.push({ y: heroe.y * T, k: 'heroe' });
     lista.sort(function (a, b) {
       return a.y - b.y;
@@ -326,6 +334,8 @@
         dibujarSprite(hoja, nfr * 16, fila * 32, 16, 32, nxp * T + 0.5 * T - 8, (nyp + 0.7) * T - 29 - bob);
         var m = n.tipo === 'quest' ? estadoNPC(n) : n.tipo === 'guia' ? 'nueva' : null;
         if (m) cx.drawImage(Sprites.marca(m), Math.round(nxp * T + T / 2 - 6), Math.round((nyp + 0.7) * T - 38 - Math.abs(Math.sin(reloj * 3)) * 2));
+      } else if (e.k === 'mascota') {
+        cx.drawImage(Sprites.mascota(pet.tipo), Math.round(pet.x * T - 8), Math.round(pet.y * T - 12 - Math.abs(Math.sin(pet.t * 9)) * 2));
       } else if (e.k === 'jefe') {
         var jf = e.j.region.jefe,
           spj = Sprites.jefe({ color: jf.color, ojos: jf.ojos, ojoColor: jf.ojoColor, cuernos: jf.cuernos, alas: jf.alas, circuitos: jf.circuitos });
@@ -375,6 +385,26 @@
       cx.fillStyle = tint;
       cx.fillRect(0, 0, cv.width, cv.height);
     }
+    var ciclo = cicloDia();
+    if (ciclo.a > 0 && M.bioma !== 'cueva') {
+      cx.fillStyle = ciclo.c.replace('A', ciclo.a);
+      cx.fillRect(0, 0, cv.width, cv.height);
+      if (ciclo.noche > 0.25) {
+        cx.globalCompositeOperation = 'lighter';
+        var luz = function (wx, wy) {
+          var sx = (wx - ox) * S, sy = (wy - oy) * S, rr = S * 30;
+          if (sx < -rr || sy < -rr || sx > cv.width + rr || sy > cv.height + rr) return;
+          var gl = cx.createRadialGradient(sx, sy, 0, sx, sy, rr);
+          gl.addColorStop(0, 'rgba(255,200,90,' + (0.55 * ciclo.noche) + ')'); gl.addColorStop(1, 'rgba(255,200,90,0)');
+          cx.fillStyle = gl; cx.fillRect(sx - rr, sy - rr, rr * 2, rr * 2);
+        };
+        var lx0 = Math.max(0, Math.floor(ox / T) - 3), lx1 = Math.min(M.w - 1, Math.ceil((ox + VW) / T) + 3), ly0 = Math.max(0, Math.floor(oy / T) - 3), ly1 = Math.min(M.h - 1, Math.ceil((oy + VH) / T) + 3);
+        for (var ly = ly0; ly <= ly1; ly++) for (var lx = lx0; lx <= lx1; lx++) { var lo = M.obj[ly * M.w + lx]; if (lo && lo.tipo === 'farola') luz(lx * T + T / 2, ly * T + 2); }
+        M.deco.forEach(function (d) { if (d.tipo === 'farola') luz(d.x * T + T / 2, d.y * T + 2); });
+        luz(heroe.x * T, heroe.y * T - 8);
+        cx.globalCompositeOperation = 'source-over';
+      }
+    }
     var gr = cx.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.45, cv.width / 2, cv.height / 2, Math.max(cv.width, cv.height) * 0.75);
     gr.addColorStop(0, 'rgba(0,0,0,0)');
     gr.addColorStop(1, 'rgba(0,0,0,.45)');
@@ -386,6 +416,16 @@
     }
   }
 
+  /* ciclo día/noche: por defecto sigue la hora real del jugador */
+  function cicloDia() {
+    var m = (Estado.get().ajustes || {}).diaNoche || 'auto', h = new Date().getHours() + new Date().getMinutes() / 60;
+    if (m === 'dia') return { a: 0, noche: 0, c: '' };
+    if (m === 'noche') h = 23;
+    var n = h >= 21 || h < 5.5 ? 1 : h >= 19 ? (h - 19) / 2 : h < 7.5 ? 1 - (h - 5.5) / 2 : 0;
+    if (n <= 0) return { a: 0, noche: 0, c: '' };
+    var atardecer = (h >= 18 && h < 21) || (h >= 5.5 && h < 8);
+    return { a: Math.round(n * 38) / 100, noche: n, c: n > 0.5 || !atardecer ? 'rgba(10,15,60,A)' : 'rgba(80,30,50,A)' };
+  }
   function bucle(t) {
     var dt = Math.min(0.033, (t - ultimo) / 1000 || 0);
     ultimo = t;
@@ -448,6 +488,7 @@
     init: init,
     cargar: cargar,
     ponerAspecto: ponerAspecto,
+    ponerMascota: function (t) { pet.tipo = t || ''; pet.x = heroe.x - 0.8; pet.y = heroe.y; },
     transicion: transicion,
     chispas: chispas,
     heroe: heroe,

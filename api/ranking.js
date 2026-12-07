@@ -1,0 +1,57 @@
+/* Ranking online de Reino del Código (función de Vercel).
+   Guarda en Upstash Redis (REST). Variables de entorno necesarias en Vercel:
+   UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN.
+   Comprobaciones: tarjeta con sello válido, datos coherentes, límite de frecuencia y de subida de XP.
+   OJO: el sello vive en el cliente, así que frena la edición casual pero no a alguien que lea el código. */
+require('../src/js/rpg/firma.js');
+const Firma = globalThis.Firma;
+const URL_ = process.env.UPSTASH_REDIS_REST_URL, TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+const MAX_XP_POR_MINUTO = 400; /* margen generoso sobre lo que se puede ganar jugando */
+
+async function redis(cmds) {
+  const r = await fetch(URL_ + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds) });
+  if (!r.ok) throw new Error('redis ' + r.status);
+  return (await r.json()).map((x) => x.result);
+}
+function nivelDe(xp) { let n = 1, req = 60; while (xp >= req) { xp -= req; n++; req = Math.round(req * 1.35); } return n; }
+function limpia(n) { return String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 14) || 'Aprendiz'; }
+function leer(t) {
+  const m = String(t).trim().match(/^JQ2:([A-Za-z0-9+/=]+)\.([0-9a-f]{32})$/);
+  if (!m || !Firma.valida(m[1], m[2])) return null;
+  const o = JSON.parse(Buffer.from(m[1], 'base64').toString('utf8'));
+  if (typeof o.n !== 'string' || !(o.xp >= 0 && o.xp < 1e6) || !(o.m >= 0 && o.m <= 63) || !(o.j >= 0 && o.j <= 8) || !(o.r >= 0 && o.r <= 400)) return null;
+  if (nivelDe(o.xp) !== o.nv) return null;
+  if (!(Math.abs(Date.now() - o.t) < 10 * 60000)) return null; /* la tarjeta tiene que ser reciente */
+  return { n: limpia(o.n), nv: o.nv | 0, xp: o.xp | 0, m: o.m | 0, j: o.j | 0, r: o.r | 0 };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (!URL_ || !TOKEN) return res.status(503).json({ error: 'El ranking online aún no está configurado.' });
+  try {
+    if (req.method === 'GET') {
+      const ids = (await redis([['ZREVRANGE', 'rk', 0, 29]]))[0] || [];
+      if (!ids.length) return res.status(200).json({ top: [] });
+      const filas = await redis(ids.map((id) => ['HGETALL', 'rk:' + id]));
+      const top = filas.map((h) => { const o = {}; for (let i = 0; i < (h || []).length; i += 2) o[h[i]] = h[i + 1]; return { n: o.n, nv: +o.nv, xp: +o.xp, m: +o.m, j: +o.j, r: +o.r }; }).filter((x) => x.n);
+      return res.status(200).json({ top });
+    }
+    if (req.method === 'POST') {
+      const b = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+      const uid = String(b.uid || ''); if (!/^[a-f0-9]{16,40}$/.test(uid)) return res.status(400).json({ error: 'Identificador no válido.' });
+      const p = leer(b.tarjeta); if (!p) return res.status(400).json({ error: 'Tarjeta no válida o caducada.' });
+      const [prev] = await redis([['HMGET', 'rk:' + uid, 'xp', 't']]);
+      const xpPrev = +(prev && prev[0]) || 0, tPrev = +(prev && prev[1]) || 0, ahora = Date.now();
+      if (tPrev && ahora - tPrev < 30000) return res.status(429).json({ error: 'Espera un poco antes de volver a publicar.' });
+      if (p.xp < xpPrev) return res.status(400).json({ error: 'Tu puntuación no puede bajar.' });
+      if (tPrev && p.xp - xpPrev > Math.max(600, ((ahora - tPrev) / 60000) * MAX_XP_POR_MINUTO)) return res.status(400).json({ error: 'Esa subida de XP no es posible tan rápido.' });
+      if (!tPrev && p.xp > 5000) return res.status(400).json({ error: 'Primera publicación con demasiada XP: juega y vuelve a probar.' });
+      await redis([['HSET', 'rk:' + uid, 'n', p.n, 'nv', p.nv, 'xp', p.xp, 'm', p.m, 'j', p.j, 'r', p.r, 't', ahora], ['ZADD', 'rk', p.xp, uid]]);
+      return res.status(200).json({ ok: true });
+    }
+    res.status(405).json({ error: 'Método no permitido' });
+  } catch (e) { res.status(500).json({ error: 'Error del servidor.' }); }
+};

@@ -374,7 +374,7 @@
       montarCodigo(est, nivel, opts, function () {
         var est3 = Math.max(1, 3 - (opts.pistas > 0 ? 1 : 0) - (opts.fallos >= 4 ? 1 : 0) - (opts.pistas >= 3 ? 1 : 0));
         var S = Estado.get(), prev = S.hechos[nivel.id] || 0;
-        S.hechos[nivel.id] = Math.max(prev, est3);
+        S.hechos[nivel.id] = Math.max(prev, est3); S.fechas = S.fechas || {}; if (!prev) S.fechas[nivel.id] = Estado.hoy();
         var xp = prev ? 4 : 20 + nivel.unidad * 4 + est3 * 4, mon = prev ? 1 : 4 + est3 * 3;
         var sub = dar(xp, mon);
         Estado.guardar(); hud();
