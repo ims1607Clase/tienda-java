@@ -186,7 +186,7 @@
       K.deco.push({ tipo: 'torreM', x: tx - 1, y: ty - 2, dx: 8, ancho: 2, alto: 3 });
     };
     /* muralla rectangular con huecos: gaps = [{lado:'N'|'S'|'E'|'O', pos, ancho}] (pos = casilla de inicio del hueco) */
-    K.muralla = function (x0, y0, x1, y1, gaps, sinTorres) {
+    K.muralla = function (x0, y0, x1, y1, gaps, sinTorres, frente) {
       function hueco(x, y) {
         return (gaps || []).some(function (g) {
           if (g.lado === 'N') return y === y0 && x >= g.pos && x < g.pos + g.ancho;
@@ -197,7 +197,7 @@
       }
       for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
         if (!(x === x0 || x === x1 || y === y0 || y === y1) || hueco(x, y)) continue;
-        var horiz = y === y0 || y === y1 || hueco(x, y + 1) === false && false;
+        var horiz = frente || y === y0 || y === y1 || hueco(x, y + 1) === false && false;
         K.poner(x, y, horiz ? 'muro' : 'muroV', (x * 5 + y * 3) % 9 === 0 ? 1 : 0);
       }
       /* los tramos verticales acaban en la cara frontal si debajo hay hueco */
@@ -497,7 +497,7 @@
     /* 4 · Torre de las Clases: patio amurallado con estatuas, libros y estandartes */
     sitio(4, 69, 8, 16, true, function (x, y, rec) {
       K.adoq(x - 5, y - 2, x + 6, y + 5); K.adoq(x, y + 6, x + 1, y + 7);
-      K.muralla(x - 6, y - 3, x + 7, y + 6, [{ lado: 'S', pos: x, ancho: 2 }]);
+      K.muralla(x - 6, y - 3, x + 7, y + 6, [{ lado: 'S', pos: x, ancho: 2 }], false, true);
       [[x - 4, y + 1, 'libros'], [x + 5, y + 1, 'libros'], [x - 4, y + 4, 'estatua'], [x + 5, y + 4, 'estatua'], [x - 4, y - 1, 'pilar'], [x + 5, y - 1, 'pilar'], [x - 1, y - 2, 'estandarte'], [x + 2, y - 2, 'estandarte'], [x - 3, y + 5, 'seto'], [x + 4, y + 5, 'seto']].forEach(function (q, k) { ya(q[0], q[1], q[2], k % 3); });
       K.torre(x - 6, y + 1); K.torre(x + 7, y + 1);
       ya(x - 2, y + 2, 'cristal', 0); ya(x + 3, y + 2, 'cristal', 1);
@@ -529,7 +529,7 @@
       K.agua(x - 7, y - 4, x + 8, y + 7); K.adoq(x - 5, y - 2, x + 6, y + 5);
       K.adoq(x - 6, y - 3, x + 7, y + 6);
       K.adoq(x, y + 6, x + 1, y + 7); K.puente(x, y + 7, x + 1, y + 7);
-      K.muralla(x - 6, y - 3, x + 7, y + 6, [{ lado: 'S', pos: x, ancho: 2 }]);
+      K.muralla(x - 6, y - 3, x + 7, y + 6, [{ lado: 'S', pos: x, ancho: 2 }], false, true);
       K.torre(x - 6, y + 1); K.torre(x + 7, y + 1); K.torre(x - 1, y - 3 + 0); K.torre(x + 2, y - 3);
       [[x - 4, y - 1, 'caja'], [x - 4, y + 3, 'caja'], [x + 5, y - 1, 'caja'], [x + 5, y + 3, 'caja'], [x - 3, y + 1, 'brasero'], [x + 4, y + 1, 'brasero'], [x - 3, y + 4, 'estandarte'], [x + 4, y + 4, 'estandarte']].forEach(function (q, k) { ya(q[0], q[1], q[2], k < 4 ? 0 : 2); });
       ya(x - 2, y + 2, 'cristal', 0); ya(x + 3, y + 2, 'cristal', 1);
