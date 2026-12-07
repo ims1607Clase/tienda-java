@@ -137,13 +137,13 @@
     if (rapido) { hacer(); Motor.fadeIn(); } else { Audio2.sfx('portal'); Motor.transicion(hacer); }
   }
   Motor.on('portal', function (p) {
-    if (p.destino === 'practica') { irA(0, { x: 8, y: 27 }, true); setTimeout(function () { Portal.abrir(); }, 60); return; }
+    if (p.destino === 'practica') { irA(0, { x: 9, y: 38 }, true); setTimeout(function () { Portal.abrir(); }, 60); return; }
     if (p.destino === 'atras') {
       var vp = mapa(0).portales.filter(function (q) { return q.region === regionActual; })[0];
       irA(0, vp ? { x: vp.x + 1, y: vp.y + 3 } : null);
     } else if (p.destino === 'siguiente') {
       if (regionActual < 8) irA(regionActual + 1);
-      else { irA(0, { x: 20, y: 17 }); setTimeout(final, 1500); }
+      else { irA(0, { x: 40, y: 37 }); setTimeout(final, 1500); }
     } else if (p.destino === 'region') irA(p.region);
   });
   Motor.on('portalCerrado', function (p) {
@@ -169,8 +169,17 @@
     var n = c.ref;
     if (n.tipo === 'quest') return hablarQuest(n);
     if (n.tipo === 'guia') return hablarGuia(n);
+    if (n.tipo === 'consejo') return hablarConsejo(n);
     if (n.tipo === 'sastre' || n.tipo === 'biblioteca' || n.tipo === 'tablon' || n.tipo === 'tienda') return hablarTienda(n);
   });
+  /* consejeros: solo hablan; cada vez que les hablas te dan un consejo distinto */
+  function hablarConsejo(n) {
+    var S = Estado.get(); S.consejos = S.consejos || {};
+    var i = S.consejos[n.id] | 0, l = n.consejos, nom = S.nombre;
+    S.consejos[n.id] = (i + 1) % l.length;
+    var saludos = ['¡Hola, ' + nom + '! Te cuento algo que me ayudó mucho.', 'Ven, ' + nom + ', un consejo de programador a programador.', '¿Tienes un momento, ' + nom + '? Esto te va a servir.', 'Buen día, ' + nom + '. Guarda esto en la cabeza:'];
+    hablar(n, [saludos[Math.floor(Math.random() * saludos.length)], '💡 ' + l[i]]);
+  }
   /* cofres: uno por sitio y día; el premio sale siempre igual para ese cofre y ese día */
   function marcarCofres() {
     var S = Estado.get(); S.cofres = S.cofres || {};

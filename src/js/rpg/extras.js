@@ -10,7 +10,9 @@
      el número siguiente y solo lo que cambia; cada jugador verá únicamente lo que no había visto. */
   var VERSIONES = [
     { v: '10', titulo: 'Portal de minijuegos', items: [
-      '🌀 Nuevo Portal de práctica en la esquina suroeste de Villa Main: empieza dormido y se va iluminando (una runa por región completada, cambia de color y brilla más) a medida que avanzas en las lecciones.',
+      '🗺 Villa Main ahora es mucho más grande: cada región tiene su propio rincón temático (prado, pinar, ciudad, torre, cantera, río, montañas y fortaleza) en vez de estar todos juntos.',
+      '💬 14 nuevos habitantes que no dan misiones: te dan consejos para aprender a programar y razonar con lógica (cada vez uno distinto).',
+      '🌀 Nuevo Portal de práctica escondido en un claro de Villa Main: empieza dormido y se va iluminando (una runa por región completada, cambia de color y brilla más) a medida que avanzas en las lecciones.',
       '🎮 Dentro del portal: Contrarreloj, Predice la salida, Rellena huecos, Ordena el código y Caza-errores. También desde el menú de pausa.',
       '📖 Historias con consecuencias: lee el código, decide y mira cómo tus fallos cambian el final. Con un final perfecto la historia te recordará.',
       '🎯 Meta diaria: completa 5 ejercicios al día para ganar premio; se ve en la barra superior.',

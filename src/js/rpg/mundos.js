@@ -216,7 +216,7 @@
     var o = { w: K.w, h: K.h, suelo: K.suelo, obj: K.obj, bloq: K.bloq, deco: K.deco, npcs: K.npcs, portales: K.portales, jefe: null };
     for (var k in extra) o[k] = extra[k];
     /* cofres del día: sitios libres y tranquilos, siempre los mismos en cada región */
-    var rr = azar(hash('cofres' + (o.reg ? o.reg.id : 'x') + (o.villa ? 'v' : ''))), quiero = o.villa ? 3 : 4, hechos = 0, intentos = 0;
+    var rr = azar(hash('cofres' + (o.reg ? o.reg.id : 'x') + (o.villa ? 'v' : ''))), quiero = o.villa ? 6 : 4, hechos = 0, intentos = 0;
     o.cofres = [];
     function lejos(x, y) {
       var lista = K.npcs.map(function (n) { return [n.x, n.y]; }).concat(K.portales.map(function (q) { return [q.x, q.y]; }), [[o.inicio.x, o.inicio.y]]);
@@ -377,63 +377,134 @@
     return resultado(K, { jefe: { x: bx, y: by, region: reg }, inicio: { x: 4, y: yA + 1 }, bioma: bio, reg: reg });
   }
 
-  /* ---------- La fortaleza central (Villa Main) ---------- */
+  /* ---------- Villa Main: un pueblo grande con un rincón temático para cada portal ---------- */
+  var CONSEJOS = [
+    ['Antes de escribir código, escribe los pasos en español o en papel. Eso es pensar el algoritmo, y es lo más importante.', 'Si no sabes explicar el problema con palabras, todavía no estás listo para programarlo.', 'Primero entiende, luego teclea: el ordenador solo hace lo que tú le dices, paso a paso.'],
+    ['Haz una traza: una tabla con el valor de cada variable después de cada línea. Con eso descubres casi cualquier error de lógica.', 'Cuando dudes de lo que hace un bucle, ejecútalo a mano con papel y lápiz las primeras vueltas.', 'Leer el código como lo lee el ordenador, línea a línea y sin adivinar, es una habilidad que se entrena.'],
+    ['Un error no es un fracaso: es una pista. Lee el mensaje entero, que casi siempre te dice la línea y el tipo de fallo.', 'Cuando algo falla, cambia una sola cosa cada vez. Si cambias cinco, no sabrás cuál arregló o rompió el programa.', 'Pregúntate antes de ejecutar: «¿qué espero que pase?». Si pasa otra cosa, ahí está el aprendizaje.'],
+    ['Divide un problema grande en problemas pequeños y resuelve uno cada vez. Casi todo ejercicio difícil es una suma de fáciles.', 'Si un ejercicio te abruma, resuelve primero el caso más simple y luego ve ampliándolo.', 'Pensar en entrada, proceso y salida te ordena la cabeza: ¿qué recibo, qué hago y qué devuelvo?'],
+    ['Con System.out.println puedes ver el valor de una variable mientras el programa corre. Es la mejor lupa del programador.', 'Pon un println antes y después de la línea sospechosa y verás dónde cambia lo que esperabas.', 'Cuando encuentres el fallo, quita los println de prueba para que el resultado quede limpio.'],
+    ['Prueba tu programa con valores límite: 0, 1, un número negativo, el mayor y el menor posible. Ahí se esconden los bugs.', 'Antes de dar un ejercicio por bueno, pruébalo con al menos tres entradas distintas.', 'Si sabes el resultado de antemano, comparar con lo que da tu programa es la forma más rápida de comprobarlo.'],
+    ['Dale nombres claros a las variables: precioTotal y edad dicen más que a y b2. Tu yo del futuro te lo agradecerá.', 'El código se lee muchas más veces de las que se escribe: déjalo ordenado, con sangría y espacios.', 'Un comentario bueno cuenta el «por qué», no repite lo que ya dice el código.'],
+    ['Cuidado: = asigna un valor y == compara. Confundirlos en un if es de los fallos más típicos.', 'Con && tienen que cumplirse las dos condiciones; con || basta con que se cumpla una.', 'Un else if solo se mira si las condiciones de antes han salido falsas. El orden importa.'],
+    ['Un for es ideal cuando sabes cuántas veces repetir; un while, cuando depende de una condición que va cambiando.', 'Si tu bucle no termina nunca, mira si la variable de la condición cambia dentro del bucle.', 'Cuidado con el «uno de más» o «uno de menos»: revisa si el bucle debe usar < o <=.'],
+    ['El resto, %, sirve para saber si un número es par, si es múltiplo de otro o para repetir un ciclo.', 'En Java, dividir dos enteros da otro entero: 7 / 2 es 3. Si quieres decimales, usa un double.', 'Una variable es una caja con nombre y tipo: guarda el tipo correcto en cada caja.'],
+    ['Practica un poco cada día: veinte minutos diarios valen más que cuatro horas un domingo.', 'Si llevas veinte minutos atascado, levántate, bebe agua y vuelve. El cerebro sigue pensando por detrás.', 'Explicar tu código en voz alta, aunque sea a un patito de goma, te hace encontrar el fallo tú solo.'],
+    ['Copiar sin entender no enseña. Escribe el ejemplo con tus palabras, cambia los valores y mira qué pasa.', 'Resolver el mismo ejercicio de dos formas distintas es una de las mejores prácticas que existen.', 'No te compares con nadie: compárate con el tú de la semana pasada.'],
+    ['Antes de un examen, haz ejercicios sin mirar los apuntes. Releer da sensación de saber, practicar da el saber.', 'Lo que más se aprende es de los ejercicios que fallas: apunta por qué fallaste y repítelos días después.', 'Si te equivocas en un test del juego, lee la explicación y vuelve a intentarlo: así se fija.'],
+    ['Programar es resolver problemas con lógica; el lenguaje es solo el idioma. Aprende a pensar y cualquier lenguaje te saldrá más fácil.', 'Pregunta sin miedo: preguntar bien (qué intentaste, qué esperabas, qué pasó) es parte del oficio.', 'Cada programador que admiras empezó sin saber qué era una variable. Paciencia: vas bien.']
+  ];
+  var CONSEJEROS = [
+    ['Sabio Pseudo', 'sabio', 24, 16], ['Dama Traza', 'astróloga', 56, 17], ['Ermitaño Depura', 'ermitaño', 40, 12], ['Cartero Divide', 'cartero', 22, 32],
+    ['Bibliotecaria Lógica', 'bibliotecaria', 58, 33], ['Monje Println', 'monje', 24, 50], ['Escriba Claro', 'escriba', 56, 51], ['Guardiana Condición', 'guardiana', 16, 24],
+    ['Herrero Bucle', 'herrero', 64, 40], ['Alquimista Resto', 'alquimista', 16, 42], ['Pastora Constante', 'pastora', 64, 24], ['Cocinero Examen', 'cocinero', 34, 32],
+    ['Pescador Paciencia', 'pescador', 40, 46], ['Maga Pregunta', 'maga', 47, 50]
+  ];
   function construirVilla() {
-    var reg = REGIONES[0], K = kit(48, 34), r = azar(77);
-    var X0 = 4, Y0 = 4, X1 = 43, Y1 = 29;
-    for (var y = 0; y < K.h; y++) for (var x = 0; x < K.w; x++) {
-      var dentro = x > X0 && x < X1 && y > Y0 && y < Y1;
-      if (!dentro && y !== Y1 + 1 && !(y === Y1 + 2 && x > 20 && x < 27) && (x < X0 - 1 || x > X1 + 1 || y < Y0 - 1 || y > Y1 + 1 || r() < 0.55)) K.poner(x, y, 'arbol', Math.floor(r() * 3));
+    var reg = REGIONES[0], W2 = 80, H2 = 60, K = kit(W2, H2), r = azar(77);
+    /* poner un objeto solo en suelo libre (nunca sobre caminos) */
+    function T(x, y, t, v) { if (K.ok(x, y) && K.suelo[K.idx(x, y)] === 0 && !K.obj[K.idx(x, y)]) K.poner(x, y, t, v); }
+    function arbusto(x, y) { if (K.ok(x, y) && K.suelo[K.idx(x, y)] === 0 && !K.obj[K.idx(x, y)]) K.arbusto(x, y); }
+    /* bosque que rodea todo el pueblo */
+    for (var y = 0; y < H2; y++) for (var x = 0; x < W2; x++) {
+      if (x < 4 || x > W2 - 5 || y < 4 || y > H2 - 5) { if (r() < 0.93) K.poner(x, y, r() < 0.6 ? 'arbol' : 'pino', Math.floor(r() * 3)); }
+      else if (r() < 0.03) K.poner(x, y, r() < 0.5 ? 'arbol' : 'pino', Math.floor(r() * 3));
     }
-    /* patio: salón de los portales, avenida central, plaza, calle transversal */
-    K.pav(X0 + 1, Y0 + 1, X1 - 1, Y0 + 5);
-    K.pav(23, Y0 + 6, 24, K.h - 1);
-    K.pav(X0 + 1, 21, X1 - 1, 22);
-    for (var yy = 11; yy <= 21; yy++) for (var xx = 17; xx <= 30; xx++) { var d = Math.sqrt((xx - 23.5) * (xx - 23.5) * 0.9 + (yy - 16) * (yy - 16) * 1.35); if (d < 4.8) K.pav(xx, yy, xx, yy); }
-    K.libre(X0 + 1, Y0 + 6, X1 - 1, Y1 - 1, false);
-    K.pav(23, Y0 + 6, 24, K.h - 1); K.pav(X0 + 1, 21, X1 - 1, 22);
-    for (var yq = 11; yq <= 21; yq++) for (var xq = 17; xq <= 30; xq++) { var dq = Math.sqrt((xq - 23.5) * (xq - 23.5) * 0.9 + (yq - 16) * (yq - 16) * 1.35); if (dq < 4.8) K.pav(xq, yq, xq, yq); }
-    K.muralla(X0, Y0, X1, Y1, [{ lado: 'S', pos: 23, ancho: 2 }]);
-    K.libre(23, Y1, 24, K.h - 1, true);
-    /* portales en el salón del norte */
-    var px = [7, 11, 16, 20, 26, 30, 35, 39];
-    px.forEach(function (x, n) {
-      K.pav(x - 1, Y0 + 1, x + 2, Y0 + 5); K.portales.push({ x: x, y: Y0 + 1, destino: 'region', region: n + 1 });
-      /* cada portal con su propia decoración, según la región */
-      var DEC = [['arbusto', 'arbol'], ['pino', 'pino'], ['caja', 'cartel'], ['pilar', 'pilar'], ['roca', 'caja'], ['libros', 'cartel'], ['roca', 'pino'], ['cristal', 'farola']][n];
-      [[x - 1, Y0 + 1, 0], [x - 1, Y0 + 2, 1], [x + 2, Y0 + 1, 1], [x + 2, Y0 + 2, 0]].forEach(function (q, k) {
-        var t = DEC[k < 2 ? 0 : 1]; if (t === 'arbusto') K.deco.push({ tipo: 'arbusto', x: q[0], y: q[1], v: 0, sinBloqueo: true }); else K.poner(q[0], q[1], t, q[2]);
-      });
+    /* caminos principales */
+    K.pav(6, 16, 73, 17); K.pav(6, 32, 73, 33); K.pav(6, 50, 73, 51);
+    K.pav(40, 6, 41, 52); K.pav(16, 16, 17, 51); K.pav(63, 16, 64, 51);
+    /* plaza central con fuente */
+    for (var yy = 24; yy <= 41; yy++) for (var xx = 32; xx <= 49; xx++) { var d = Math.sqrt((xx - 40.5) * (xx - 40.5) * 0.9 + (yy - 32.5) * (yy - 32.5) * 1.35); if (d < 6.2) K.pav(xx, yy, xx, yy); }
+    K.pav(31, 28, 39, 29); K.pav(42, 28, 50, 29); K.pav(31, 40, 39, 41); K.pav(42, 40, 50, 41);
+    K.deco.push({ tipo: 'fuente', x: 40, y: 31, ancho: 2, alto: 2 });
+    for (var fj = 0; fj < 2; fj++) for (var fi = 0; fi < 2; fi++) K.bloq[K.idx(40 + fi, 31 + fj)] = 1;
+    K.puesto(31, 24, 1, { tipo: 'sastre', id: 'sastre', nombre: 'Sastre Rizos', oficio: 'sastre', aspecto: { piel: '#f1c27d', pelo: '#b5651d', ropa: '#d6336c', sombrero: 'gorra', peinado: 'corto' } });
+    K.puesto(46, 24, 2, { tipo: 'biblioteca', id: 'biblioteca', nombre: 'Archivero Tomo', oficio: 'bibliotecario', aspecto: { piel: '#ffe0bd', pelo: '#aaaaaa', ropa: '#2b6cb0', sombrero: 'ninguno', peinado: 'calvo', baston: false } });
+    K.npcs.push({ tipo: 'guia', id: 'guia', x: 40, y: 35, nombre: 'Maestra Main', oficio: 'archimaga', aspecto: { piel: '#ffd7ad', pelo: '#e8e8f0', ropa: '#7048e8', sombrero: 'mago', sombreroColor: '#5a3ec8', baston: true, peinado: 'largo' } });
+    K.puesto(31, 36, 0, { tipo: 'tienda', id: 'tienda', nombre: 'Mercader Cobre', oficio: 'mercader', aspecto: { piel: '#c68642', pelo: '#5a3a1a', ropa: '#2f9e44', sombrero: 'paja', peinado: 'corto' } });
+    K.puesto(46, 36, 3, { tipo: 'tablon', id: 'tablon', nombre: 'Heraldo Logro', oficio: 'cronista', aspecto: { piel: '#d9a066', pelo: '#1e1e1e', ropa: '#f08c00', sombrero: 'fiesta', peinado: 'corto' } });
+    [[36, 30], [45, 30], [36, 35], [45, 35], [38, 28], [43, 28], [38, 41], [43, 41]].forEach(function (p) { K.poner(p[0], p[1], 'farola', 0); });
+    K.libre(40, 34, 41, 38, true);
+
+    /* ---- un rincón temático por región (el portal queda arriba; delante, el camino) ---- */
+    function sitio(n, x, y, ry, tema) {
+      K.pav(x - 2, y, x + 3, y + 5); K.pav(x, y + 6, x + 1, ry);
+      K.portales.push({ x: x, y: y, destino: 'region', region: n });
+      var i, j;
+      K.poner(x - 2, y, 'farola', 0); K.poner(x + 3, y, 'farola', 0);
+      tema(x, y, function (f) { for (j = y - 3; j <= y + 8; j++) for (i = x - 9; i <= x + 10; i++) f(i, j); });
+    }
+    /* 1 · Valle del Hola Mundo: prado con flores, valla y una casita */
+    sitio(1, 9, 8, 16, function (x, y, rec) {
+      rec(function (i, j) { if (r() < 0.38) arbusto(i, j); if ((i < x - 6 || i > x + 8) && r() < 0.6) T(i, j, 'arbol', (i + j) % 3); });
+      for (var i = x - 7; i <= x + 8; i++) if (i < x || i > x + 1) T(i, y + 6, 'valla', 0);
+      K.casa(x + 5, y, 1); K.pav(x + 3, y + 3, x + 7, y + 3);
+      K.poner(x - 2, y + 2, 'cristal', 0); K.poner(x + 3, y + 2, 'cartel', 0);
     });
-    [9, 18, 28, 37].forEach(function (fx) { K.poner(fx, Y0 + 5, 'farola', 0); });
-    [5, 42].forEach(function (fx) { K.poner(fx, Y0 + 2, 'pilar', 0); K.poner(fx, Y0 + 4, 'pilar', 0); });
-    /* portal de práctica, en la esquina tranquila del suroeste: se va despertando con las lecciones */
-    K.pav(6, 24, 10, 28); K.pav(10, 26, 12, 27); K.portales.push({ x: 7, y: 24, destino: 'practica' });
-    /* claro escondido: rodeado de árboles y rocas, con una sola entrada por el este, cristales y farolas */
-    for (var ty = 22; ty <= 28; ty++) { K.poner(5, ty, 'pino', ty % 3); }
-    for (var tx = 6; tx <= 10; tx++) { K.poner(tx, 22, tx % 2 ? 'arbol' : 'pino', tx % 3); K.poner(tx, 23, 'arbol', (tx + 1) % 3); }
-    [[11, 22], [11, 23], [11, 24], [12, 23], [11, 28], [12, 28]].forEach(function (q) { K.poner(q[0], q[1], q[0] === 12 ? 'roca' : 'arbol', q[1] % 3); });
-    K.poner(11, 25, 'roca', 1);
-    K.poner(6, 26, 'cristal', 0); K.poner(10, 26, 'cristal', 1); K.poner(6, 28, 'farola', 0); K.poner(10, 28, 'farola', 0);
-    /* fuente */
-    K.deco.push({ tipo: 'fuente', x: 23, y: 14, ancho: 2, alto: 2 });
-    for (var fj = 0; fj < 2; fj++) for (var fi = 0; fi < 2; fi++) K.bloq[K.idx(23 + fi, 14 + fj)] = 1;
-    /* calle de tiendas: cada vendedor está dentro de su puesto, detrás del mostrador */
-    K.pav(9, 15, 13, 16); K.pav(11, 17, 12, 21);
-    K.pav(34, 15, 38, 16); K.pav(36, 17, 37, 21);
-    K.puesto(9, 11, 1, { tipo: 'sastre', id: 'sastre', nombre: 'Sastre Rizos', oficio: 'sastre', aspecto: { piel: '#f1c27d', pelo: '#b5651d', ropa: '#d6336c', sombrero: 'gorra', peinado: 'corto' } });
-    K.puesto(34, 11, 2, { tipo: 'biblioteca', id: 'biblioteca', nombre: 'Archivero Tomo', oficio: 'bibliotecario', aspecto: { piel: '#ffe0bd', pelo: '#aaaaaa', ropa: '#2b6cb0', sombrero: 'ninguno', peinado: 'calvo', baston: false } });
-    K.npcs.push({ tipo: 'guia', id: 'guia', x: 23, y: 19, nombre: 'Maestra Main', oficio: 'archimaga', aspecto: { piel: '#ffd7ad', pelo: '#e8e8f0', ropa: '#7048e8', sombrero: 'mago', sombreroColor: '#5a3ec8', baston: true, peinado: 'largo' } });
-    K.pav(12, 27, 22, 28); K.pav(25, 27, 35, 28);
-    K.puesto(14, 23, 0, { tipo: 'tienda', id: 'tienda', nombre: 'Mercader Cobre', oficio: 'mercader', aspecto: { piel: '#c68642', pelo: '#5a3a1a', ropa: '#2f9e44', sombrero: 'paja', peinado: 'corto' } });
-    K.puesto(29, 23, 3, { tipo: 'tablon', id: 'tablon', nombre: 'Heraldo Logro', oficio: 'cronista', aspecto: { piel: '#d9a066', pelo: '#1e1e1e', ropa: '#f08c00', sombrero: 'fiesta', peinado: 'corto' } });
-    /* farolas y jardines */
-    [[21, 12], [26, 12], [21, 20], [26, 20], [21, 26], [26, 26], [8, 22], [40, 22]].forEach(function (p) { if (!K.bloq[K.idx(p[0], p[1])]) K.poner(p[0], p[1], 'farola', 0); });
-    for (var ay = Y0 + 7; ay < Y1; ay++) for (var ax = X0 + 2; ax < X1 - 1; ax++) {
-      var kk = K.idx(ax, ay);
-      if (K.suelo[kk] === 0 && !K.obj[kk] && !K.bloq[kk] && r() < 0.09) K.arbusto(ax, ay);
-    }
-    return resultado(K, { inicio: { x: 23, y: 18 }, bioma: 'villa', reg: reg, villa: true });
+    /* 2 · Bosque de las Decisiones: pinar espeso con luciérnagas (cristales) */
+    sitio(2, 28, 8, 16, function (x, y, rec) {
+      rec(function (i, j) { if (Math.abs(i - x) > 3 || j < y || j > y + 6) { if (r() < 0.82) T(i, j, r() < 0.8 ? 'pino' : 'arbol', (i * 3 + j) % 3); else if (r() < 0.4) arbusto(i, j); } });
+      [[x - 2, y + 2], [x + 3, y + 3], [x - 4, y + 5], [x + 5, y + 1], [x - 3, y - 1]].forEach(function (q) { K.poner(q[0], q[1], 'cristal', q[0] % 2); });
+    });
+    /* 3 · Ciudad de los Objetos: calle con casas, cajas y carteles */
+    sitio(3, 51, 8, 16, function (x, y, rec) {
+      K.pav(x - 10, y + 4, x + 11, y + 5);
+      K.casa(x - 8, y + 1, 0); K.casa(x + 6, y + 1, 1); K.casa(x - 8, y - 3 > 4 ? y - 3 : y - 2, 2);
+      [[x - 5, y + 3, 'caja'], [x + 5, y + 3, 'caja'], [x - 5, y + 7, 'cartel'], [x + 5, y + 7, 'cartel'], [x - 7, y + 7, 'caja'], [x + 8, y + 7, 'caja'], [x - 3, y + 6, 'farola'], [x + 4, y + 6, 'farola']].forEach(function (q) { T(q[0], q[1], q[2], 0); });
+      rec(function (i, j) { if (r() < 0.12) arbusto(i, j); });
+      K.poner(x - 2, y + 1, 'cartel', 0); K.poner(x + 3, y + 1, 'caja', 1);
+    });
+    /* 4 · Torre de las Clases: patio amurallado con estanterías y columnas */
+    sitio(4, 69, 8, 16, function (x, y, rec) {
+      K.pav(x - 5, y - 2, x + 6, y + 5); K.pav(x, y + 6, x + 1, y + 7);
+      K.muralla(x - 6, y - 3, x + 7, y + 6, [{ lado: 'S', pos: x, ancho: 2 }]);
+      [[x - 4, y + 1, 'libros'], [x + 5, y + 1, 'libros'], [x - 4, y + 4, 'pilar'], [x + 5, y + 4, 'pilar'], [x - 4, y - 1, 'pilar'], [x + 5, y - 1, 'pilar']].forEach(function (q) { K.poner(q[0], q[1], q[2], 0); });
+      K.poner(x - 2, y + 2, 'cristal', 0); K.poner(x + 3, y + 2, 'cristal', 1);
+    });
+    /* 5 · Almacén de las Cuevas: cantera de rocas, minerales y cajas */
+    sitio(5, 9, 24, 32, function (x, y, rec) {
+      rec(function (i, j) { if ((Math.abs(i - x) > 3 || j > y + 5 || j < y - 1) && r() < 0.62) T(i, j, 'roca', (i + j) % 3); else if (r() < 0.06) T(i, j, 'pino', 0); });
+      [[x - 5, y + 2, 'cristal'], [x + 6, y + 2, 'cristal'], [x - 6, y + 4, 'cristal'], [x - 4, y + 4, 'caja'], [x + 5, y + 4, 'caja'], [x + 5, y + 5, 'caja'], [x + 4, y + 6, 'cartel']].forEach(function (q) { T(q[0], q[1], q[2], 0); });
+      K.poner(x - 2, y + 2, 'cristal', 1); K.poner(x + 3, y + 2, 'caja', 0);
+    });
+    /* 6 · Río de los Ficheros: río con puente, estanque, libros y sauces */
+    sitio(6, 69, 24, 32, function (x, y, rec) {
+      K.agua(x - 4, y + 6, x + 8, y + 7); K.puente(x, y + 6, x + 1, y + 7);
+      K.agua(x + 5, y, x + 8, y + 3);
+      rec(function (i, j) { if (r() < 0.13) arbusto(i, j); if (r() < 0.07) T(i, j, 'arbol', (i + j) % 3); });
+      [[x - 4, y + 2, 'libros'], [x - 4, y + 4, 'libros'], [x + 4, y + 5, 'cartel'], [x - 5, y + 5, 'valla'], [x - 3, y + 5, 'farola'], [x + 4, y - 1, 'arbol'], [x - 4, y - 1, 'arbol']].forEach(function (q) { T(q[0], q[1], q[2], 0); });
+      K.poner(x - 2, y + 2, 'cristal', 1); K.poner(x + 3, y + 3, 'cartel', 0);
+    });
+    /* 7 · Montañas de la Herencia: peñascos, pinos y menhires */
+    sitio(7, 9, 42, 50, function (x, y, rec) {
+      rec(function (i, j) { if (j < y - 1) return; if ((i + j) % 3 === 0 && r() < 0.7) T(i, j, 'roca', (i * 2 + j) % 3); else if (r() < 0.45) T(i, j, 'pino', (i + j) % 3); });
+      [[x - 5, y + 1], [x + 6, y + 1], [x - 5, y + 4], [x + 6, y + 4]].forEach(function (q) { K.poner(q[0], q[1], 'pilar', 0); });
+      K.poner(x - 2, y + 2, 'cristal', 0); K.poner(x + 3, y + 2, 'cristal', 1);
+    });
+    /* 8 · Fortaleza de los Datos: recinto amurallado con servidores (cajas) y cristales */
+    sitio(8, 69, 42, 50, function (x, y, rec) {
+      K.pav(x - 5, y - 2, x + 6, y + 5); K.pav(x, y + 6, x + 1, y + 7);
+      K.muralla(x - 6, y - 3, x + 7, y + 6, [{ lado: 'S', pos: x, ancho: 2 }]);
+      [[x - 4, y - 1, 'caja'], [x - 4, y + 1, 'caja'], [x - 4, y + 3, 'caja'], [x + 5, y - 1, 'caja'], [x + 5, y + 1, 'caja'], [x + 5, y + 3, 'caja'], [x - 3, y + 5, 'farola'], [x + 4, y + 5, 'farola']].forEach(function (q) { K.poner(q[0], q[1], q[2], 0); });
+      K.poner(x - 2, y + 2, 'cristal', 0); K.poner(x + 3, y + 2, 'cristal', 1);
+    });
+
+    /* ---- el portal de práctica: escondido en un claro del oeste, rodeado de árboles ---- */
+    K.pav(6, 36, 11, 39); K.pav(12, 38, 17, 39); K.portales.push({ x: 8, y: 36, destino: 'practica' });
+    for (var gx = 5; gx <= 12; gx++) { K.poner(gx, 35, gx % 2 ? 'pino' : 'arbol', gx % 3); K.poner(gx, 40, gx % 2 ? 'arbol' : 'pino', gx % 3); }
+    for (var gy = 35; gy <= 40; gy++) { K.poner(5, gy, 'pino', gy % 3); if (gy < 38 || gy > 39) K.poner(12, gy, 'arbol', gy % 3); }
+    K.poner(6, 38, 'cristal', 0); K.poner(11, 37, 'cristal', 1); K.poner(6, 39, 'farola', 0); K.poner(11, 36, 'farola', 0);
+    K.poner(7, 36, 'roca', 0); K.poner(10, 36, 'roca', 1);
+    K.pav(8, 36, 9, 36);
+
+    /* ---- consejeros: solo hablan y te dan consejos para aprender a programar y razonar ---- */
+    CONSEJEROS.forEach(function (c, k) {
+      K.libre(c[2], c[3], c[2], c[3], true);
+      K.npcs.push({ tipo: 'consejo', id: 'consejo' + k, x: c[2], y: c[3], nombre: c[0], oficio: c[1], aspecto: aspectoNPC('consejo' + k, c[1]), consejos: CONSEJOS[k] });
+    });
+    /* flores y matojos sueltos por el pueblo */
+    for (var by = 5; by < H2 - 5; by++) for (var bx = 5; bx < W2 - 5; bx++) if (r() < 0.05) arbusto(bx, by);
+    return resultado(K, { inicio: { x: 40, y: 37 }, bioma: 'villa', reg: reg, villa: true });
   }
 
   root.Mundos = { REGIONES: REGIONES, construir: construir, construirVilla: construirVilla, W: W, H: H, aspectoNPC: aspectoNPC };
