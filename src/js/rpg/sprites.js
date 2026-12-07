@@ -199,13 +199,13 @@
   }
 
   /* bolas de luz del árbol de Navidad: x, y, color (el motor las hace parpadear) */
-  var LUCES_NAV = [[9, 20, '#ff4d4d'], [20, 16, '#4dabf7'], [15, 14, '#ffd43b'], [7, 28, '#4dabf7'], [14, 25, '#ff4d4d'], [23, 29, '#ffd43b'], [11, 34, '#ffd43b'], [19, 36, '#ff4d4d'], [5, 38, '#4dabf7'], [26, 38, '#ff4d4d'], [15, 9, '#ff4d4d']];
+  var LUCES_NAV = [[9, 20, '#ff4d4d', '255,77,77'], [20, 16, '#4dabf7', '77,171,247'], [15, 14, '#ffd43b', '255,212,59'], [7, 28, '#4dabf7', '77,171,247'], [14, 25, '#ff4d4d', '255,77,77'], [23, 29, '#ffd43b', '255,212,59'], [11, 34, '#ffd43b', '255,212,59'], [19, 36, '#ff4d4d', '255,77,77'], [5, 38, '#4dabf7', '77,171,247'], [26, 38, '#ff4d4d', '255,77,77'], [15, 9, '#ff4d4d', '255,77,77']];
 
   /* ---------- Objetos grandes ---------- */
   var cacheObj = {};
   function objeto(bioma, tipo, v) {
-    var k = bioma + '|' + tipo + '|' + (v || 0);
-    if (cacheObj[k]) return cacheObj[k];
+    var kc = bioma + '|' + tipo + '|' + (v || 0), k = kc;
+    if (cacheObj[kc]) return cacheObj[kc];
     var b = BIOMAS[bioma],
       r = azar(hash(k)),
       c,
@@ -636,7 +636,7 @@
       c = lienzo(16, 16);
     }
     if (NEVABLES[tipo] && nieva(bioma)) nevar(c);
-    cacheObj[k] = c;
+    cacheObj[kc] = c;
     return c;
   }
 

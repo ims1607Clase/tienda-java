@@ -28,6 +28,8 @@
 
   function resize() {
     var w = cv.clientWidth, h = cv.clientHeight, d = window.devicePixelRatio || 1;
+    /* en pantallas muy grandes o de alta densidad se dibuja a menos píxeles (el CSS lo estira nítido): el rendimiento se nota mucho */
+    d = Math.max(0.5, Math.min(d, Math.sqrt(2100000 / Math.max(1, w * h))));
     cv.width = Math.floor(w * d);
     cv.height = Math.floor(h * d);
     S = Math.max(2, Math.round(Math.min(cv.width / (T * 21), cv.height / (T * 12.5))));
@@ -285,15 +287,31 @@
     cx.drawImage(img, sx, sy, sw, sh, Math.round(dx), Math.round(dy), sw, sh);
   }
 
+  /* texturas reutilizables: un degradado se crea una sola vez y luego se estira (mucho más barato que crear uno por luz y fotograma) */
+  var glowTex = {}, vigTex = null;
+  function brillo(rgb) {
+    if (glowTex[rgb]) return glowTex[rgb];
+    var c = Sprites.lienzo(64, 64), x = c.getContext('2d'), g2 = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g2.addColorStop(0, 'rgba(' + rgb + ',1)'); g2.addColorStop(1, 'rgba(' + rgb + ',0)');
+    x.fillStyle = g2; x.fillRect(0, 0, 64, 64);
+    return (glowTex[rgb] = c);
+  }
+  function vineta() {
+    if (vigTex) return vigTex;
+    var c = Sprites.lienzo(160, 90), x = c.getContext('2d'), g2 = x.createRadialGradient(80, 45, 90 * 0.45, 80, 45, 160 * 0.75);
+    g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,.45)');
+    x.fillStyle = g2; x.fillRect(0, 0, 160, 90);
+    return (vigTex = c);
+  }
+
   /* árbol de Navidad: las bolas de luz parpadean */
   function lucesArbol(ox, oy) {
     cx.save(); cx.globalCompositeOperation = 'lighter';
     Sprites.lucesNav.forEach(function (l, i) {
       var a = Math.max(0, Math.sin(reloj * 3 + i * 1.9));
       if (a < 0.15) return;
-      var g2 = cx.createRadialGradient(ox + l[0] + 1, oy + l[1] + 1, 0, ox + l[0] + 1, oy + l[1] + 1, 5);
-      g2.addColorStop(0, l[2]); g2.addColorStop(1, 'rgba(255,255,255,0)');
-      cx.globalAlpha = a * 0.85; cx.fillStyle = g2; cx.fillRect(ox + l[0] - 4, oy + l[1] - 4, 10, 10);
+      cx.globalAlpha = a * 0.85;
+      cx.drawImage(brillo(l[3]), ox + l[0] - 4, oy + l[1] - 4, 10, 10);
     });
     cx.restore();
   }
@@ -323,7 +341,9 @@
     var ox = Math.round(cam.x * S) / S,
       oy = Math.round(cam.y * S) / S;
     cx.translate(-ox, -oy);
-    cx.drawImage(cap[Math.floor(reloj * 2) % 2], 0, 0);
+    var bx = Math.max(0, Math.floor(ox)), by = Math.max(0, Math.floor(oy)),
+      bw = Math.min(M.w * T - bx, Math.ceil(cv.width / S) + 2), bh = Math.min(M.h * T - by, Math.ceil(cv.height / S) + 2);
+    if (bw > 0 && bh > 0) cx.drawImage(cap[Math.floor(reloj * 2) % 2], bx, by, bw, bh, bx, by, bw, bh);
 
     var lista = [];
     var x0 = Math.max(0, Math.floor(cam.x / T) - 2),
@@ -449,23 +469,20 @@
         var luz = function (wx, wy) {
           var sx = (wx - ox) * S, sy = (wy - oy) * S, rr = S * 30;
           if (sx < -rr || sy < -rr || sx > cv.width + rr || sy > cv.height + rr) return;
-          var gl = cx.createRadialGradient(sx, sy, 0, sx, sy, rr);
-          gl.addColorStop(0, 'rgba(255,200,90,' + (0.55 * ciclo.noche) + ')'); gl.addColorStop(1, 'rgba(255,200,90,0)');
-          cx.fillStyle = gl; cx.fillRect(sx - rr, sy - rr, rr * 2, rr * 2);
+          cx.globalAlpha = 0.55 * ciclo.noche;
+          cx.drawImage(brillo('255,200,90'), sx - rr, sy - rr, rr * 2, rr * 2);
         };
         var lx0 = Math.max(0, Math.floor(ox / T) - 3), lx1 = Math.min(M.w - 1, Math.ceil((ox + VW) / T) + 3), ly0 = Math.max(0, Math.floor(oy / T) - 3), ly1 = Math.min(M.h - 1, Math.ceil((oy + VH) / T) + 3);
         for (var ly = ly0; ly <= ly1; ly++) for (var lx = lx0; lx <= lx1; lx++) { var lo = M.obj[ly * M.w + lx]; if (lo && lo.tipo === 'farola') luz(lx * T + T / 2, ly * T + 2); }
         M.deco.forEach(function (d) { if (d.tipo === 'farola') luz(d.x * T + T / 2, d.y * T + 2); });
         luz(heroe.x * T, heroe.y * T - 8);
-        cx.globalCompositeOperation = 'source-over';
+        cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
       }
     }
     nieve();
-    var gr = cx.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.45, cv.width / 2, cv.height / 2, Math.max(cv.width, cv.height) * 0.75);
-    gr.addColorStop(0, 'rgba(0,0,0,0)');
-    gr.addColorStop(1, 'rgba(0,0,0,.45)');
-    cx.fillStyle = gr;
-    cx.fillRect(0, 0, cv.width, cv.height);
+    cx.imageSmoothingEnabled = true;
+    cx.drawImage(vineta(), 0, 0, cv.width, cv.height);
+    cx.imageSmoothingEnabled = false;
     if (fade.a > 0) {
       cx.fillStyle = 'rgba(8,6,20,' + fade.a + ')';
       cx.fillRect(0, 0, cv.width, cv.height);
