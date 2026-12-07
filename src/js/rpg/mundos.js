@@ -489,7 +489,7 @@
     /* 3 · Ciudad de los Objetos: calle empedrada con casas, estandartes y barriles */
     sitio(3, 51, 8, 16, true, function (x, y, rec) {
       K.adoq(x - 10, y + 4, x + 11, y + 5);
-      K.casa(x - 8, y + 1, 0); K.casa(x + 6, y + 1, 1); K.casa(x - 8, y - 3 > 4 ? y - 3 : y - 2, 2);
+      K.casa(x - 8, y + 1, 0); K.casa(x + 6, y + 1, 1);
       [[x - 5, y + 3, 'barril'], [x + 5, y + 3, 'caja'], [x - 5, y + 7, 'cartel'], [x + 5, y + 7, 'cartel'], [x - 7, y + 7, 'caja'], [x + 8, y + 7, 'barril'], [x - 3, y + 6, 'farola'], [x + 4, y + 6, 'farola'], [x - 6, y + 6, 'banco'], [x + 7, y + 6, 'banco']].forEach(function (q) { T(q[0], q[1], q[2], 0); });
       rec(function (i, j) { if (r() < 0.1) arbusto(i, j); else if (r() < 0.08) flor(i, j); });
       ya(x - 2, y, 'estandarte', 0); ya(x + 3, y, 'estandarte', 1); ya(x - 2, y + 3, 'barril'); ya(x + 3, y + 3, 'caja', 1);
@@ -542,9 +542,10 @@
     K.poner(11, 37, 'cristal', 1); K.poner(6, 38, 'cristal', 0); K.poner(6, 39, 'brasero', 0); K.poner(11, 36, 'brasero', 0);
     K.poner(7, 36, 'seta', 0); K.poner(10, 36, 'seta', 0); K.poner(6, 36, 'tronco', 0); K.adoq(8, 36, 9, 36);
 
-    /* ---- adornos a lo largo de los caminos: farolas cada pocos pasos y flores ---- */
-    for (var ax = 8; ax < 73; ax += 8) { [[ax, 15], [ax, 18], [ax, 31], [ax, 34], [ax, 49], [ax, 52]].forEach(function (p) { if (libreT(p[0], p[1]) && (p[0] < 38 || p[0] > 43)) K.poner(p[0], p[1], 'farola', 0); }); }
-    for (var ay = 10; ay < 52; ay += 6) { [[15, ay], [18, ay], [59, ay], [62, ay]].forEach(function (p) { if (libreT(p[0], p[1])) K.poner(p[0], p[1], 'farola', 0); }); }
+    /* ---- adornos a lo largo de los caminos: farolas cada pocos pasos y flores (nunca delante de una casa) ---- */
+    function juntoCasa(x, y) { return K.deco.some(function (d) { return d.tipo === 'casa' && x >= d.x - 1 && x <= d.x + 3 && y >= d.y - 1 && y <= d.y + 5; }); }
+    for (var ax = 8; ax < 73; ax += 8) { [[ax, 15], [ax, 18], [ax, 31], [ax, 34], [ax, 49], [ax, 52]].forEach(function (p) { if (libreT(p[0], p[1]) && (p[0] < 38 || p[0] > 43) && !juntoCasa(p[0], p[1])) K.poner(p[0], p[1], 'farola', 0); }); }
+    for (var ay = 10; ay < 52; ay += 6) { [[15, ay], [18, ay], [59, ay], [62, ay]].forEach(function (p) { if (libreT(p[0], p[1]) && !juntoCasa(p[0], p[1])) K.poner(p[0], p[1], 'farola', 0); }); }
     for (var fx2 = 7; fx2 < 73; fx2++) { flor(fx2, 15); flor(fx2, 18); flor(fx2, 31); flor(fx2, 34); }
     /* flores y matojos sueltos */
     for (var by = 5; by < H2 - 5; by++) for (var bx = 5; bx < W2 - 5; bx++) { var u2 = r(); if (u2 < 0.035) arbusto(bx, by); else if (u2 < 0.06) flor(bx, by); }
