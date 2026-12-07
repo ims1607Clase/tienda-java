@@ -173,6 +173,7 @@ const COMANDOS = [
     .addStringOption((o) => o.setName('imagen').setDescription('Enlace de una imagen (opcional)'))
     .addBooleanOption((o) => o.setName('avisar').setDescription('Avisar al rol correspondiente')).setDMPermission(false),
   new SlashCommandBuilder().setName('reto').setDescription('(Staff) Publica ahora el siguiente reto de Java').setDMPermission(false),
+  new SlashCommandBuilder().setName('novedades').setDescription('(Staff) Publica ahora las novedades de la última versión del juego').setDMPermission(false),
   new SlashCommandBuilder().setName('ranking').setDescription('Mira el top 10 del ranking online del juego')
     .addStringOption((o) => o.setName('categoria').setDescription('Por qué se ordena').addChoices({ name: '⭐ Nivel y XP', value: 'xp' }, { name: '🪙 Monedas', value: 'c' }, { name: '📘 Misiones', value: 'm' }, { name: '👾 Jefes', value: 'j' }, { name: '🔥 Racha', value: 'r' }, { name: '🏆 Logros', value: 'l' })),
   new SlashCommandBuilder().setName('online').setDescription('Cuántos jugadores hay conectados ahora mismo'),
@@ -189,6 +190,7 @@ client.once('clientReady', async () => {
   try { client.user.setPresence({ activities: [{ name: 'Reino del Código · /ayuda' }], status: 'online' }); } catch (e) { /* ignorar */ }
   for (const g of client.guilds.cache.values()) await registrar(g);
   vigilarRetos();
+  vigilarAuto();
 });
 client.on('guildCreate', registrar);
 
@@ -560,6 +562,61 @@ async function botonReto(i) {
   }
 }
 
+
+/* ============================================================
+   Automatismos: novedades de cada versión y ranking semanal (sin que tengas que hacer nada)
+   ============================================================ */
+const vm = require('vm');
+/* lee del propio juego (web desplegada) la lista de novedades por versión */
+async function leerVersiones() {
+  const r = await fetch(WEB + '/jugar/js/rpg/extras.js?t=' + Date.now()); if (!r.ok) throw new Error('web ' + r.status);
+  const t = await r.text(), m = t.match(/var VERSIONES = (\[[\s\S]*?\n  \]);\s*\n\s*var VERSION_NOVEDADES/);
+  if (!m) throw new Error('no se encontró VERSIONES en el juego');
+  const v = vm.runInNewContext('(' + m[1] + ')', {}, { timeout: 500 });
+  if (!Array.isArray(v) || !v.length) throw new Error('VERSIONES vacío');
+  return v;
+}
+async function publicarNovedades(g, forzar) {
+  const c = cfg(g.id), canal = canalDe(g, 'novedades'); if (!canal) return false;
+  const vers = await leerVersiones(), nueva = vers[0];
+  if (!forzar && c.novedadesV === nueva.v) return false;
+  const rid = c.roles.novedades;
+  await canal.send({
+    content: rid ? '<@&' + rid + '>' : undefined, allowedMentions: { roles: rid ? [rid] : [] },
+    embeds: [bonito({ color: COL.verde, titulo: '🆕  Versión ' + nueva.v + ' · ' + nueva.titulo, img: IMG('g-villa.jpg'), hora: true,
+      desc: nueva.items.map((x) => '> ' + x).join('\n\n').slice(0, 4000),
+      campos: [campo('🌐 Web y móvil', 'Ya disponible: recarga la página.', true), campo('🖥 App de Windows', 'Se actualiza sola: acepta el aviso dentro del juego.', true)] })],
+    components: [fila(enlace('🎮 Jugar ahora', WEB + '/jugar/'), enlace('⬇ Descargar la app', RELEASES))]
+  });
+  c.novedadesV = nueva.v; guardar(); return true;
+}
+async function publicarRankingSemanal(g) {
+  const c = cfg(g.id), canal = canalDe(g, 'ranking'); if (!canal) return false;
+  const a = ahoraMadrid(), dow = new Date(a.fecha + 'T12:00:00Z').getUTCDay();
+  if (dow !== 1 || a.hora < 10 || c.rankSemana === a.fecha) return false; /* los lunes a partir de las 10:00 */
+  c.rankSemana = a.fecha; guardar();
+  const pide = async (cat) => { const r = await fetch(API + 'ranking?cat=' + cat); if (!r.ok) throw new Error('ranking ' + r.status); return r.json(); };
+  const [xp, rk, mo] = await Promise.all([pide('xp'), pide('r'), pide('c')]);
+  if (!xp.top.length) return false;
+  const med = ['🥇', '🥈', '🥉'];
+  const lista = (top, f) => top.slice(0, 3).map((p, n) => med[n] + ' **' + p.n + '** · ' + f(p)).join('\n') || '—';
+  await canal.send({ embeds: [bonito({ color: COL.oro, titulo: '🏆  Ranking de la semana', img: IMG('g-clas.jpg'), hora: true,
+    desc: 'Así empieza la semana en el reino. ¿Quién subirá al podio?',
+    campos: [campo('⭐ Nivel y XP', lista(xp.top, (p) => 'Nv ' + p.nv + ' · ' + p.xp + ' XP')), campo('🔥 Mejor racha', lista(rk.top, (p) => p.r + ' días')), campo('🪙 Más monedas', lista(mo.top, (p) => (p.c || 0) + ' monedas'))],
+    pie: xp.total + ' jugadores · Publica tu puntuación en el juego para entrar' })], components: [fila(enlace('🎮 Jugar y subir', WEB + '/jugar/'))] });
+  return true;
+}
+function vigilarAuto() {
+  const tic = async () => {
+    for (const g of client.guilds.cache.values()) {
+      if (GUILD_ID && g.id !== GUILD_ID) continue;
+      try { await publicarNovedades(g, false); } catch (e) { console.error('Novedades automáticas:', e.message); }
+      try { await publicarRankingSemanal(g); } catch (e) { console.error('Ranking semanal:', e.message); }
+    }
+  };
+  setInterval(tic, 10 * 60 * 1000); setTimeout(tic, 30000);
+}
+
 /* ============================================================
    Interacciones
    ============================================================ */
@@ -575,6 +632,12 @@ client.on('interactionCreate', async (i) => {
           if (!esStaff(i.member)) return i.reply({ content: 'Solo el staff.', flags: EFIMERO });
           await i.channel.send({ embeds: [bonito({ color: COL.morado, titulo: '🎫  Centro de soporte', desc: 'Pulsa el botón para abrir un **ticket privado** con el staff.' })], components: [fila(boton('ticket:abrir', '🎫  Abrir ticket'))] });
           return i.reply({ content: 'Panel publicado.', flags: EFIMERO });
+        }
+        case 'novedades': {
+          if (!esStaff(i.member)) return i.reply({ content: 'Solo el staff.', flags: EFIMERO });
+          await i.deferReply({ flags: EFIMERO });
+          try { const ok = await publicarNovedades(i.guild, true); return i.editReply(ok ? '✅ Novedades publicadas.' : 'No encuentro el canal de novedades. Ejecuta /construir.'); }
+          catch (e) { return i.editReply('No pude leer las novedades del juego: ' + e.message); }
         }
         case 'reto': {
           if (!esStaff(i.member)) return i.reply({ content: 'Solo el staff.', flags: EFIMERO });

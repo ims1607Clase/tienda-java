@@ -29,3 +29,9 @@ El token y el webhook son secretos: no los subas a GitHub ni los compartas.
 
 ## Retos diarios
 Cada día a las 18:00 (hora de Madrid, cámbialo con `RETO_HORA` en `.env`) el bot publica un reto de Java en `#retos` con botones de pista, solución y «Lo he resuelto». Hay 22 retos de 3 niveles (variables, condicionales y bucles) y se repiten en ciclo. El staff puede publicar uno al momento con `/reto`.
+
+## Automatismos (sin hacer nada)
+- **Novedades:** cada 10 minutos el bot lee las novedades del juego desplegado y, cuando hay una versión nueva, la publica en `#novedades-del-juego` con botones para jugar y descargar. Al subir una versión nueva basta con añadir su entrada en `VERSIONES` (`src/js/rpg/extras.js`).
+- **Ranking semanal:** los lunes a partir de las 10:00 (Madrid) publica el podio de XP, racha y monedas en `#ranking-y-logros`.
+- **Retos diarios** a las 18:00.
+- `/novedades` (staff) fuerza la publicación de la última versión.
