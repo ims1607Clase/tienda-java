@@ -107,6 +107,38 @@
   function tienda(pestana) {
     P.abrir(); Motor.bloquear(true);
     var tab = pestana || 'comprar';
+    /* Antes de comprar: se ve cómo te quedaría y hay que confirmar */
+    function confirmar(it) {
+      var S = inv(), est = P.estructura('🛒 ' + it.nombre, null);
+      var a = Object.assign({}, S.aspecto), masc = S.mascota || '', col = S.colorNombre || '', v = it.id.split(':')[1];
+      if (it.tipo === 'sombrero') { a.sombrero = v; a.baston = v === 'mago'; }
+      else if (it.tipo === 'capa') a.capa = v;
+      else if (it.tipo === 'mascota') masc = v;
+      else if (it.tipo === 'color') col = v;
+      var w = el('div'); w.style.cssText = 'display:flex;gap:24px;align-items:center;flex-wrap:wrap';
+      var cv = el('canvas'); cv.width = 30; cv.height = 24; cv.style.cssText = 'width:240px;height:192px;image-rendering:pixelated;background:#3b4a8a;border-radius:12px;border:3px solid var(--borde)';
+      var cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
+      try { cx.drawImage(Sprites.personaje(a), 0, 4, 16, 24, 2, 0, 16, 24); if (masc) cx.drawImage(Sprites.mascota(masc), 0, 0, 16, 16, 14, 8, 16, 16); } catch (e) {}
+      var info = el('div'); info.style.cssText = 'flex:1;min-width:200px';
+      var nom = esc(S.nombre || 'Aprendiz');
+      info.innerHTML = '<div style="font-size:20px;font-weight:700;margin-bottom:6px">' + it.ico + ' ' + esc(it.nombre) + '</div>' +
+        (it.tipo === 'color' ? '<div style="font-size:22px;font-weight:700;margin:10px 0;color:' + v + '">' + nom + '</div>' : '') +
+        '<div style="opacity:.85;margin-bottom:10px">' + (it.tipo === 'inv' ? esc(it.desc) : 'Así te quedaría. Lo podrás cambiar cuando quieras en el sastre.') + '</div>' +
+        '<div>Precio: <b>' + it.precio + ' 🪙</b> · Tienes <b>' + S.monedas + ' 🪙</b></div>';
+      if (it.tipo !== 'inv') w.appendChild(cv); w.appendChild(info); est.cuerpo.appendChild(w);
+      var falta = it.precio - S.monedas;
+      if (falta > 0) est.cuerpo.appendChild(el('div', 'sub-q', '<b>Te faltan ' + falta + ' 🪙</b> para comprarlo.'));
+      est.pie.appendChild(boton('Cancelar', '', function () { Audio2.sfx('clic'); pinta(); }));
+      var bc = boton('Comprar por ' + it.precio + ' 🪙', 'oro', function () {
+        var S2 = inv(); if (S2.monedas < it.precio) { Audio2.sfx('mal'); return; }
+        S2.monedas -= it.precio;
+        if (it.tipo === 'inv') S2.inv[it.id]++; else S2.comprado[it.id] = 1;
+        if (it.tipo === 'mascota' && !S2.mascota) S2.mascota = it.id.split(':')[1];
+        Estado.cuenta('compras'); Estado.revisarLogros(); Estado.guardar(); cfg.hud(); Audio2.sfx('compra'); pinta();
+      });
+      if (falta > 0) { bc.disabled = true; bc.style.opacity = '.5'; }
+      est.pie.appendChild(bc);
+    }
     function pinta() {
       var S = inv(), est = P.estructura('🛒 Mercader Cobre', null);
       est.cuerpo.appendChild(el('div', 'sub-q', '«¡Pasa, pasa! Tus monedas valen oro aquí.»  Tienes <b>' + S.monedas + ' 🪙</b> · 🧪 ' + S.inv.pocion + ' · 📜 ' + S.inv.pergamino));
@@ -119,13 +151,7 @@
       if (tab === 'comprar') TIENDA.filter(function (t) { return !t.ganado && (!t.nav || (window.Navidad && Navidad.activa())); }).forEach(function (it) {
         var ya = it.tipo !== 'inv' && S.comprado[it.id];
         var d = el('div', 'item' + (ya ? ' hecha' : ''), '<b>' + it.ico + ' ' + esc(it.nombre) + '</b><small>' + esc(it.desc) + '<br>' + (ya ? '✔ Comprado' : '<b>' + it.precio + ' 🪙</b>') + '</small>');
-        if (!ya) d.onclick = function () {
-          if (S.monedas < it.precio) { Audio2.sfx('mal'); return; }
-          S.monedas -= it.precio;
-          if (it.tipo === 'inv') S.inv[it.id]++; else S.comprado[it.id] = 1;
-          if (it.tipo === 'mascota' && !S.mascota) S.mascota = it.id.split(':')[1];
-          Estado.cuenta('compras'); Estado.revisarLogros(); Estado.guardar(); cfg.hud(); Audio2.sfx('compra'); pinta();
-        };
+        if (!ya) d.onclick = function () { Audio2.sfx('clic'); confirmar(it); };
         g.appendChild(d);
       });
       else if (tab === 'vender') {

@@ -1,8 +1,10 @@
 # Crea el INSTALADOR para Windows y lo PUBLICA como versión nueva en "Releases".
 # Los juegos ya instalados detectan esa versión solos y se actualizan (nadie tiene que descargar nada más).
 #
-# Se ejecuta SOLO cada vez que se sube un cambio del juego a la rama main.
-# También se puede lanzar a mano: pestaña "Actions" -> "Crear instalador de Windows" -> "Run workflow".
+# NO se crea una versión con cada cambio: solo cuando se lanza a mano o el mensaje del commit lleva «[release]».
+# Los arreglos pequeños se suben sin versión nueva (la web de jugar sí se actualiza sola).
+# Para publicar versión: pestaña "Actions" -> "Crear instalador de Windows" -> "Run workflow" (o commit con «[release]»).
+# Se puede lanzar a mano: pestaña "Actions" -> "Crear instalador de Windows" -> "Run workflow".
 # El instalador para compartir con los compañeros está en la pestaña "Releases" (la última versión).
 name: Crear instalador de Windows
 on:
@@ -14,6 +16,7 @@ permissions:
   contents: write
 jobs:
   windows:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
