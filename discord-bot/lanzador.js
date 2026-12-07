@@ -5,11 +5,13 @@ const { spawn } = require('child_process'), fs = require('fs'), path = require('
 
 /* Si tu bot antiguo se inicia con otro archivo, escríbelo aquí. Ejemplo: 'src/index.js'. Vacío = detectarlo. */
 const BOT_ANTIGUO = '';
+/* Carpeta donde está tu bot antiguo. Vacío = la raíz (donde está este archivo). Si lo mueves a una carpeta, escribe su nombre: 'redblok'. */
+const CARPETA_ANTIGUO = '';
 
 function archivoAntiguo() {
   if (BOT_ANTIGUO) return BOT_ANTIGUO;
   try {
-    const p = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+    const p = JSON.parse(fs.readFileSync(path.join(__dirname, CARPETA_ANTIGUO, 'package.json'), 'utf8'));
     const m = ((p.scripts && p.scripts.start) || '').match(/node\s+(\S+)/);
     if (m) return m[1];
     if (p.main) return p.main;
@@ -34,5 +36,5 @@ if (fs.existsSync(path.join(carpetaNuevo, 'package.json')) && !fs.existsSync(pat
   const r = require('child_process').spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: carpetaNuevo, stdio: 'inherit' });
   if (r.status !== 0) console.error('[lanzador] npm install falló: instala a mano discord.js dentro de reino-bot/');
 }
-lanzar('bot antiguo', archivoAntiguo(), __dirname, false);
+lanzar('bot antiguo', archivoAntiguo(), path.join(__dirname, CARPETA_ANTIGUO), false);
 lanzar('Reino del Código', 'index.js', path.join(__dirname, 'reino-bot'), true);
