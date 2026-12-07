@@ -21,6 +21,12 @@ module.exports = async (req, res) => {
       if (n > 5) return res.status(429).json({ error: 'Ya has enviado varios reportes, espera un rato.' });
       const rep = { t: new Date().toISOString(), texto, version: String(b.version || '').slice(0, 20), via: b.via === 'app' ? 'app' : 'web', contacto: String(b.contacto || '').slice(0, 80), region: String(b.region || '').slice(0, 40) };
       await redis([['LPUSH', 'fallos', JSON.stringify(rep)], ['LTRIM', 'fallos', 0, 199]]);
+      /* aviso en Discord (opcional): variable DISCORD_WEBHOOK_FALLOS */
+      if (process.env.DISCORD_WEBHOOK_FALLOS) {
+        try {
+          await fetch(process.env.DISCORD_WEBHOOK_FALLOS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'Reino del Código', embeds: [{ title: '🐞 Fallo reportado desde el juego', description: texto, color: 15761152, fields: [{ name: 'Versión', value: rep.version || '?', inline: true }, { name: 'Plataforma', value: rep.via, inline: true }, { name: 'Contacto', value: rep.contacto || 'No indicado', inline: true }], timestamp: rep.t }], allowed_mentions: { parse: [] } }) });
+        } catch (e) { /* si Discord falla, el reporte ya está guardado */ }
+      }
       return res.status(200).json({ ok: true });
     }
     if (req.method === 'GET') {

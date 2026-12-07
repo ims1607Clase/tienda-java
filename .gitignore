@@ -1,3 +1,7 @@
 node_modules/
 dist/
 web/jugar/
+
+# Bot de Discord
+discord-bot/.env
+discord-bot/datos.json
