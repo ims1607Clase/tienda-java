@@ -58,9 +58,9 @@ footer a{color:var(--suave)}
 /* Navidad: solo del 1 de diciembre al 7 de enero (o con ?navidad=1) */
 .solo-nav,.nav-hero{display:none}
 body.navidad .solo-nav{display:block}
-body.navidad .hero{position:relative;overflow:hidden;isolation:isolate;padding:104px 20px 90px;background:#0e1330}
-body.navidad .hero::before{content:"";position:absolute;inset:-12px;z-index:-2;background:url(img/navidad-hero.jpg) center 35%/cover;filter:blur(calc(var(--s,0)*5px)) brightness(calc(.9 - var(--s,0)*.4)) saturate(1.1);image-rendering:pixelated}
-body.navidad .hero>.fondo-nav{display:block;opacity:calc(.55 + var(--s,0)*.45);position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 60% at 50% 38%,#0e133000 0%,#0e133099 70%),linear-gradient(180deg,#0e1330dd 0%,#0e133088 40%,#0e1330bb 80%,#0f0a24 100%)}
+body.navidad .hero{position:relative;overflow:hidden;isolation:isolate;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:90px 20px 70px;background:#0e1330}
+body.navidad .hero::before{content:"";position:absolute;inset:-12px;z-index:-2;background:url(img/navidad-hero.jpg) center 35%/cover;filter:blur(4px) brightness(.55) saturate(1.1)}
+body.navidad .hero>.fondo-nav{display:block;position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 60% at 50% 38%,#0e133000 0%,#0e133099 70%),linear-gradient(180deg,#0e1330dd 0%,#0e133088 40%,#0e1330bb 72%,#0f0a24 100%)}
 body.navidad .hero .nav-hero{display:none}
 body.navidad h1{color:#fff;text-shadow:0 5px 0 #b3202a,0 12px 30px #000a}
 body.navidad .tag{color:#ffc9c9;margin-top:14px}
@@ -264,11 +264,6 @@ if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { document.bod
   }
   requestAnimationFrame(paso);
 })();
-</script>
-<script>
-(function(){var hero=document.querySelector('.hero');if(!hero)return;var t=0;
-function f(){t=0;var s=Math.min(1,Math.max(0,scrollY/(hero.offsetHeight*.55)));hero.style.setProperty('--s',s.toFixed(3))}
-addEventListener('scroll',function(){if(!t)t=requestAnimationFrame(f)},{passive:true});f()})();
 </script>
 </body>
 </html>
