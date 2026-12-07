@@ -45,10 +45,20 @@
     if (!ver && id !== null) { id = null; base.classList.remove('on'); knob.style.transform = ''; Motor.tactil(0, 0, corre); }
   }, 120);
 
-  /* aviso para girar el móvil */
-  var av = el('div', 'tac-girar'); av.innerHTML = '<div>📱↻<br><b>Gira el móvil</b><br>Se juega mejor en horizontal</div><button class="btn">Entendido</button>';
+  /* se puede jugar en vertical y en horizontal; en horizontal se ve más mapa, así que lo recomendamos */
+  var yaElige = false; try { yaElige = !!localStorage.getItem('jq-vertical'); } catch (e) { /* sin almacenamiento */ }
+  var av = el('div', 'tac-girar');
+  av.innerHTML = '<div>📱↻<br><b>Mejor en horizontal</b><br>Gira el móvil para ver más mapa.<br><small>También puedes jugar en vertical.</small></div><button class="btn oro">Jugar en vertical</button><button class="btn">Entendido</button>';
   document.body.appendChild(av);
-  av.querySelector('button').onclick = function () { av.dataset.ok = 1; av.style.display = 'none'; };
+  function cerrarAviso(guardar) { av.dataset.ok = 1; av.style.display = 'none'; if (guardar) { try { localStorage.setItem('jq-vertical', '1'); } catch (e) { /* ignorar */ } } }
+  av.querySelectorAll('button')[0].onclick = function () { cerrarAviso(true); };
+  av.querySelectorAll('button')[1].onclick = function () { cerrarAviso(false); };
+  /* quien ya eligió vertical ve solo un recordatorio pequeño unos segundos */
+  var pil = el('div', 'tac-pill'); pil.innerHTML = '↻ Mejor en horizontal'; document.body.appendChild(pil);
+  if (yaElige) { av.dataset.ok = 1; av.style.display = 'none'; }
+  function recuerda() { if (!(window.matchMedia && matchMedia('(orientation: portrait)').matches)) return; pil.classList.add('on'); clearTimeout(pil._t); pil._t = setTimeout(function () { pil.classList.remove('on'); }, 6000); }
+  if (yaElige) setTimeout(recuerda, 1500);
+  window.addEventListener('orientationchange', function () { setTimeout(function () { pil.classList.remove('on'); }, 50); });
 
   /* evita el zoom por doble toque y el menú contextual al mantener pulsado */
   document.addEventListener('contextmenu', function (e) { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
