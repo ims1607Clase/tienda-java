@@ -433,7 +433,7 @@
 
     /* ---- plaza central de adoquín con fuente, estatuas, bancos y jardineras ---- */
     for (var yy = 23; yy <= 42; yy++) for (var xx = 30; xx <= 51; xx++) { var d = Math.sqrt((xx - 40.5) * (xx - 40.5) * 0.85 + (yy - 32.5) * (yy - 32.5) * 1.3); if (d < 7.2) K.adoq(xx, yy, xx, yy); }
-    K.adoq(31, 28, 39, 29); K.adoq(42, 28, 50, 29); K.adoq(31, 40, 39, 41); K.adoq(42, 40, 50, 41);
+    K.adoq(31, 28, 50, 29); K.adoq(31, 40, 50, 41); K.adoq(40, 23, 41, 42);
     K.deco.push({ tipo: 'fuente', x: 40, y: 31, ancho: 2, alto: 2 });
     for (var fj = 0; fj < 2; fj++) for (var fi = 0; fi < 2; fi++) K.bloq[K.idx(40 + fi, 31 + fj)] = 1;
     K.puesto(31, 24, 1, { tipo: 'sastre', id: 'sastre', nombre: 'Sastre Rizos', oficio: 'sastre', aspecto: { piel: '#f1c27d', pelo: '#b5651d', ropa: '#d6336c', sombrero: 'gorra', peinado: 'corto' } });
@@ -551,7 +551,7 @@
 
     /* ---- consejeros: solo hablan y te dan consejos para aprender a programar y razonar ---- */
     CONSEJEROS.forEach(function (c, k) {
-      K.libre(c[2], c[3], c[2], c[3], true);
+      K.libre(c[2], c[3], c[2], c[3], false);
       K.npcs.push({ tipo: 'consejo', id: 'consejo' + k, x: c[2], y: c[3], nombre: c[0], oficio: c[1], aspecto: distinto(aspectoNPC('consejo' + k, c[1]), k), consejos: CONSEJOS[k] });
     });
     return resultado(K, { inicio: { x: 40, y: 37 }, bioma: 'villa', reg: reg, villa: true });
