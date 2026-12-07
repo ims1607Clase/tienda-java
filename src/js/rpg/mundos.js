@@ -397,9 +397,21 @@
     K.libre(23, Y1, 24, K.h - 1, true);
     /* portales en el salón del norte */
     var px = [7, 11, 16, 20, 26, 30, 35, 39];
-    px.forEach(function (x, n) { K.pav(x - 1, Y0 + 1, x + 2, Y0 + 5); K.portales.push({ x: x, y: Y0 + 1, destino: 'region', region: n + 1 }); });
+    px.forEach(function (x, n) {
+      K.pav(x - 1, Y0 + 1, x + 2, Y0 + 5); K.portales.push({ x: x, y: Y0 + 1, destino: 'region', region: n + 1 });
+      /* cada portal con su rincón: cristales a los lados y una farola delante */
+      K.poner(x - 1, Y0 + 2, 'cristal', n % 2); K.poner(x + 2, Y0 + 2, 'cristal', (n + 1) % 2);
+    });
+    [9, 18, 28, 37].forEach(function (fx) { K.poner(fx, Y0 + 5, 'farola', 0); });
+    [5, 42].forEach(function (fx) { K.poner(fx, Y0 + 2, 'pilar', 0); K.poner(fx, Y0 + 4, 'pilar', 0); });
     /* portal de práctica, en la esquina tranquila del suroeste: se va despertando con las lecciones */
-    K.pav(6, 24, 10, 28); K.pav(10, 27, 12, 28); K.portales.push({ x: 7, y: 24, destino: 'practica' });
+    K.pav(6, 24, 10, 28); K.pav(10, 26, 12, 27); K.portales.push({ x: 7, y: 24, destino: 'practica' });
+    /* claro escondido: rodeado de árboles y rocas, con una sola entrada por el este, cristales y farolas */
+    for (var ty = 22; ty <= 28; ty++) { K.poner(5, ty, 'pino', ty % 3); }
+    for (var tx = 6; tx <= 10; tx++) { K.poner(tx, 22, tx % 2 ? 'arbol' : 'pino', tx % 3); K.poner(tx, 23, 'arbol', (tx + 1) % 3); }
+    [[11, 22], [11, 23], [11, 24], [12, 23], [11, 28], [12, 28]].forEach(function (q) { K.poner(q[0], q[1], q[0] === 12 ? 'roca' : 'arbol', q[1] % 3); });
+    K.poner(11, 25, 'roca', 1);
+    K.poner(6, 26, 'cristal', 0); K.poner(10, 26, 'cristal', 1); K.poner(6, 28, 'farola', 0); K.poner(10, 28, 'farola', 0);
     /* fuente */
     K.deco.push({ tipo: 'fuente', x: 23, y: 14, ancho: 2, alto: 2 });
     for (var fj = 0; fj < 2; fj++) for (var fi = 0; fi < 2; fi++) K.bloq[K.idx(23 + fi, 14 + fj)] = 1;
