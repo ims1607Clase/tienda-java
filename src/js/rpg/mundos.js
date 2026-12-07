@@ -491,6 +491,7 @@
       K.adoq(x - 5, y - 2, x + 6, y + 5); K.adoq(x, y + 6, x + 1, y + 7);
       K.muralla(x - 6, y - 3, x + 7, y + 6, [{ lado: 'S', pos: x, ancho: 2 }]);
       [[x - 4, y + 1, 'libros'], [x + 5, y + 1, 'libros'], [x - 4, y + 4, 'estatua'], [x + 5, y + 4, 'estatua'], [x - 4, y - 1, 'pilar'], [x + 5, y - 1, 'pilar'], [x - 1, y - 2, 'estandarte'], [x + 2, y - 2, 'estandarte'], [x - 3, y + 5, 'seto'], [x + 4, y + 5, 'seto']].forEach(function (q, k) { ya(q[0], q[1], q[2], k % 3); });
+      K.torre(x - 6, y + 1); K.torre(x + 7, y + 1);
       ya(x - 2, y + 2, 'cristal', 0); ya(x + 3, y + 2, 'cristal', 1);
       for (var u = x - 8; u <= x + 9; u++) { flor(u, y + 9); }
     });
@@ -515,11 +516,14 @@
       [[x - 5, y + 1], [x + 6, y + 1], [x - 5, y + 4], [x + 6, y + 4]].forEach(function (q) { ya(q[0], q[1], 'pilar'); });
       ya(x - 2, y + 2, 'cristal', 0); ya(x + 3, y + 2, 'cristal', 1); ya(x - 2, y, 'brasero'); ya(x + 3, y, 'brasero'); ya(x + 3, y + 4, 'penasco', 1);
     });
-    /* 8 · Fortaleza de los Datos: recinto amurallado con servidores, braseros y estandartes */
+    /* 8 · Fortaleza de los Datos: castillo con foso y puente levadizo, torres intermedias, servidores y braseros */
     sitio(8, 69, 42, 50, true, function (x, y, rec) {
-      K.adoq(x - 5, y - 2, x + 6, y + 5); K.adoq(x, y + 6, x + 1, y + 7);
+      K.agua(x - 7, y - 4, x + 8, y + 7); K.adoq(x - 5, y - 2, x + 6, y + 5);
+      K.adoq(x - 6, y - 3, x + 7, y + 6);
+      K.adoq(x, y + 6, x + 1, y + 7); K.puente(x, y + 7, x + 1, y + 7);
       K.muralla(x - 6, y - 3, x + 7, y + 6, [{ lado: 'S', pos: x, ancho: 2 }]);
-      [[x - 4, y - 1, 'caja'], [x - 4, y + 1, 'caja'], [x - 4, y + 3, 'caja'], [x + 5, y - 1, 'caja'], [x + 5, y + 1, 'caja'], [x + 5, y + 3, 'caja'], [x - 3, y + 5, 'brasero'], [x + 4, y + 5, 'brasero'], [x - 1, y - 2, 'estandarte'], [x + 2, y - 2, 'estandarte']].forEach(function (q, k) { ya(q[0], q[1], q[2], k < 6 ? 0 : 2); });
+      K.torre(x - 6, y + 1); K.torre(x + 7, y + 1); K.torre(x - 1, y - 3 + 0); K.torre(x + 2, y - 3);
+      [[x - 4, y - 1, 'caja'], [x - 4, y + 3, 'caja'], [x + 5, y - 1, 'caja'], [x + 5, y + 3, 'caja'], [x - 3, y + 1, 'brasero'], [x + 4, y + 1, 'brasero'], [x - 3, y + 4, 'estandarte'], [x + 4, y + 4, 'estandarte']].forEach(function (q, k) { ya(q[0], q[1], q[2], k < 4 ? 0 : 2); });
       ya(x - 2, y + 2, 'cristal', 0); ya(x + 3, y + 2, 'cristal', 1);
     });
 
