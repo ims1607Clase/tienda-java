@@ -399,7 +399,7 @@
   var CONSEJEROS = [
     ['Sabio Pseudo', 'sabio', 24, 16], ['Dama Traza', 'astróloga', 56, 17], ['Ermitaño Depura', 'ermitaño', 40, 12], ['Cartero Divide', 'cartero', 22, 32],
     ['Bibliotecaria Lógica', 'bibliotecaria', 58, 33], ['Monje Println', 'monje', 24, 50], ['Escriba Claro', 'escriba', 56, 51], ['Guardiana Condición', 'guardiana', 16, 24],
-    ['Herrero Bucle', 'herrero', 64, 40], ['Alquimista Resto', 'alquimista', 16, 42], ['Pastora Constante', 'pastora', 64, 24], ['Cocinero Examen', 'cocinero', 34, 32],
+    ['Herrero Bucle', 'herrero', 61, 40], ['Alquimista Resto', 'alquimista', 16, 42], ['Pastora Constante', 'pastora', 61, 24], ['Cocinero Examen', 'cocinero', 34, 32],
     ['Pescador Paciencia', 'pescador', 40, 46], ['Maga Pregunta', 'maga', 47, 50]
   ];
   function construirVilla() {
@@ -421,7 +421,7 @@
 
     /* ---- caminos principales ---- */
     K.pav(6, 16, 73, 17); K.pav(6, 32, 73, 33); K.pav(6, 50, 73, 51);
-    K.pav(40, 6, 41, 52); K.pav(16, 16, 17, 51); K.pav(63, 16, 64, 51);
+    K.pav(40, 6, 41, 52); K.pav(16, 16, 17, 51); K.pav(60, 16, 61, 51);
 
     /* ---- plaza central de adoquín con fuente, estatuas, bancos y jardineras ---- */
     for (var yy = 23; yy <= 42; yy++) for (var xx = 30; xx <= 51; xx++) { var d = Math.sqrt((xx - 40.5) * (xx - 40.5) * 0.85 + (yy - 32.5) * (yy - 32.5) * 1.3); if (d < 7.2) K.adoq(xx, yy, xx, yy); }
@@ -532,7 +532,7 @@
 
     /* ---- adornos a lo largo de los caminos: farolas cada pocos pasos y flores ---- */
     for (var ax = 8; ax < 73; ax += 8) { [[ax, 15], [ax, 18], [ax, 31], [ax, 34], [ax, 49], [ax, 52]].forEach(function (p) { if (libreT(p[0], p[1]) && (p[0] < 38 || p[0] > 43)) K.poner(p[0], p[1], 'farola', 0); }); }
-    for (var ay = 10; ay < 52; ay += 6) { [[15, ay], [18, ay], [62, ay], [65, ay]].forEach(function (p) { if (libreT(p[0], p[1])) K.poner(p[0], p[1], 'farola', 0); }); }
+    for (var ay = 10; ay < 52; ay += 6) { [[15, ay], [18, ay], [59, ay], [62, ay]].forEach(function (p) { if (libreT(p[0], p[1])) K.poner(p[0], p[1], 'farola', 0); }); }
     for (var fx2 = 7; fx2 < 73; fx2++) { flor(fx2, 15); flor(fx2, 18); flor(fx2, 31); flor(fx2, 34); }
     /* flores y matojos sueltos */
     for (var by = 5; by < H2 - 5; by++) for (var bx = 5; bx < W2 - 5; bx++) { var u2 = r(); if (u2 < 0.035) arbusto(bx, by); else if (u2 < 0.06) flor(bx, by); }
