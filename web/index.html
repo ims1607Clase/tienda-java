@@ -56,23 +56,44 @@ footer{text-align:center;color:var(--suave);font-size:14px;padding:26px 20px 40p
 footer a{color:var(--suave)}
 
 /* Navidad: solo del 1 de diciembre al 7 de enero (o con ?navidad=1) */
-.solo-nav{display:none}
+.solo-nav,.nav-hero{display:none}
 body.navidad .solo-nav{display:block}
-body.navidad .hero{background:linear-gradient(rgba(15,10,36,.35),var(--fondo) 96%),url(img/navidad-hero.jpg) center/cover;image-rendering:pixelated}
-body.navidad .hero::before{content:"";position:absolute;left:0;right:0;top:0;height:22px;background:radial-gradient(circle at 12px 12px,#ff4d4d 0 4px,transparent 5px) 0 0/48px 22px,radial-gradient(circle at 36px 12px,#ffd43b 0 4px,transparent 5px) 0 0/48px 22px,radial-gradient(circle at 24px 12px,#4dabf7 0 4px,transparent 5px) 0 0/48px 22px,linear-gradient(#0000 10px,#0000);animation:luces 1.6s steps(2) infinite}
-body.navidad .hero::after{content:"";position:absolute;left:0;right:0;top:11px;height:2px;background:#1b3a2a}
-@keyframes luces{50%{filter:brightness(.55)}}
-body.navidad h1{color:#fff;text-shadow:0 5px 0 #b3202a,0 10px 24px #0009}
-body.navidad .tag{color:#ffb3b3}
-.nav-aviso{max-width:640px;margin:0 auto 22px;background:rgba(26,19,56,.88);border:2px solid #c0392b;border-radius:14px;padding:12px 18px;font-size:16px;color:#ffe3e3}
-.nav-aviso b{color:#fff}
+body.navidad .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);column-gap:44px;align-items:center;text-align:left;padding:100px max(24px,calc((100% - 1180px)/2)) 150px;background:radial-gradient(ellipse 60% 70% at 78% 45%,#27508a66,transparent 70%),linear-gradient(180deg,#0e1330 0%,#14224a 62%,#1b2f5c 100%)}
+body.navidad .hero>*{grid-column:1}
+body.navidad .hero .nav-hero{display:block;grid-column:2;grid-row:1/span 9;position:relative;align-self:center}
+body.navidad .hero img.logo{margin:0 0 6px;justify-self:start}
+body.navidad .sub{margin:16px 0 26px;max-width:520px}
+body.navidad .botones,body.navidad .stats{justify-content:flex-start}
+body.navidad .botones .btn{font-size:18px;padding:14px 22px}
+body.navidad .movil-nota{margin-left:0}
+body.navidad h1{color:#fff;font-size:clamp(40px,6vw,76px);text-shadow:0 4px 0 #b3202a,0 10px 28px #0007}
+body.navidad .tag{color:#ffc9c9;margin-top:10px}
+body.navidad .hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:92px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20360%2090%27%20preserveAspectRatio%3D%27none%27%3E%3Cg%20fill%3D%27%230f0a24%27%3E%3Cpath%20d%3D%27M0%2090V70l14-22%20-6%200%2014-22%20-6%200%2014-24%2014%2024%20-6%200%2014%2022%20-6%200%2014%2022V90z%27/%3E%3Cpath%20d%3D%27M80%2090V74l12-18%20-5%200%2012-20%20-5%200%2012-20%2012%2020%20-5%200%2012%2020%20-5%200%2012%2018V90z%27/%3E%3Cpath%20d%3D%27M170%2090V66l16-24%20-7%200%2016-26%20-7%200%2016-24%2016%2024%20-7%200%2016%2026%20-7%200%2016%2024V90z%27/%3E%3Cpath%20d%3D%27M262%2090V72l12-18%20-5%200%2012-20%20-5%200%2012-18%2012%2018%20-5%200%2012%2020%20-5%200%2012%2018V90z%27/%3E%3Cpath%20d%3D%27M320%2090V76l10-14%20-4%200%2010-16%2010%2016%20-4%200%2010%2014V90z%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23eaf3fb%27%3E%3Cpath%20d%3D%27M36%202l-8%2014%205%200%20-4%206%2014%200%20-4%20-6%205%200z%27/%3E%3Cpath%20d%3D%27M106%2014l-8%2014%205%200%20-3%206%2012%200%20-3%20-6%205%200z%27/%3E%3Cpath%20d%3D%27M202%200l-9%2016%206%200%20-5%208%2016%200%20-5%20-8%206%200z%27/%3E%3Cpath%20d%3D%27M286%2018l-8%2014%205%200%20-3%206%2012%200%20-3%20-6%205%200z%27/%3E%3Cpath%20d%3D%27M340%2030l-7%2012%205%200%20-3%205%2010%200%20-3%20-5%205%200z%27/%3E%3C/g%3E%3C/svg%3E") repeat-x bottom/360px 92px;pointer-events:none}
+.nav-badge{display:inline-flex;align-items:center;gap:9px;justify-self:start;background:#ffffff14;border:1px solid #ffffff33;border-radius:999px;padding:6px 16px 6px 12px;font-size:14px;color:#ffe3e3;letter-spacing:.02em;margin:0 0 14px}
+body.navidad .nav-badge{display:inline-flex}
+.nav-badge i{width:9px;height:9px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 0 3px #ff4d4d33;animation:latido 1.8s ease-in-out infinite}
+@keyframes latido{50%{box-shadow:0 0 0 6px #ff4d4d11}}
+.marco{position:relative;border:3px solid #8fb4e8;border-radius:14px;background:#0b1430;box-shadow:0 22px 50px #0009,0 0 0 6px #ffffff10}
+.marco img{display:block;width:100%;border-radius:11px;image-rendering:auto}
+.marco::before{content:"";position:absolute;left:-6px;right:-6px;top:-17px;height:24px;border-radius:14px 14px 4px 4px;background:radial-gradient(circle at 18px 18px,#f4f9ff 0 13px,transparent 14px) 0 0/44px 24px repeat-x,linear-gradient(#f4f9ff,#f4f9ff) 0 12px/100% 12px no-repeat;filter:drop-shadow(0 2px 0 #b9cde6)}
+#guirnalda{position:absolute;left:0;top:0;width:100%;height:78px;pointer-events:none;overflow:hidden;z-index:2}
+#guirnalda .b{animation:bulbo 2.4s ease-in-out infinite}
+@keyframes bulbo{0%,100%{opacity:1}50%{opacity:.45}}
 #nieve{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.nav-sec .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:0 0 30px}
+.nav-sec .tarjeta{background:var(--caja);border:2px solid #3a3170;border-top:5px solid #e03131;border-radius:14px;padding:18px}
+.nav-sec .tarjeta:nth-child(2n){border-top-color:#2f9e44}
+.nav-sec .tarjeta b{display:block;margin-bottom:4px;font-size:18px}
+.nav-sec .tarjeta p{margin:0;color:var(--suave);font-size:15px}
 .nav-sec .capturas{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-.nav-sec ul{max-width:640px;margin:0 auto 26px;padding:0;list-style:none;color:var(--suave)}
-.nav-sec li{padding:7px 0 7px 22px;position:relative}
-.nav-sec li::before{content:"";position:absolute;left:2px;top:15px;width:9px;height:9px;border-radius:50%;background:#ff4d4d}
-.nav-sec li:nth-child(2n)::before{background:#37b24d}
-@media (prefers-reduced-motion:reduce){body.navidad .hero::before{animation:none}#nieve{display:none}}
+@media (max-width:900px){
+  body.navidad .hero{grid-template-columns:1fr;text-align:center;padding:84px 20px 130px}
+  body.navidad .hero .nav-hero{grid-column:1;grid-row:auto;order:20;margin:34px auto 0;max-width:520px}
+  body.navidad .botones,body.navidad .stats{justify-content:center}
+  body.navidad .hero img.logo,body.navidad .nav-badge{justify-self:center}
+  body.navidad .sub{margin-left:auto;margin-right:auto}
+}
+@media (prefers-reduced-motion:reduce){#guirnalda .b,.nav-badge i{animation:none}#nieve{display:none}}
 </style>
 </head>
 <body>
@@ -86,6 +107,9 @@ body.navidad .tag{color:#ffb3b3}
 <canvas id="nieve" class="solo-nav" aria-hidden="true"></canvas>
 
 <header class="hero">
+  <div id="guirnalda" class="solo-nav" aria-hidden="true"></div>
+  <div class="nav-hero"><div class="marco"><img src="img/g-navidad-1.jpg" alt="La plaza de Villa Main nevada, con Papá Noel y los árboles de Navidad"></div></div>
+  <div class="nav-badge solo-nav"><i></i>Actualización de Navidad · hasta el 7 de enero</div>
   <img class="logo" src="img/icono.png" alt="">
   <div class="tag">Una aventura para aprender a programar</div>
   <h1>Reino del Código</h1>
@@ -95,7 +119,7 @@ body.navidad .tag{color:#ffb3b3}
     <a class="btn mor" href="jugar/">▶ Jugar en el navegador</a>
   </div>
   <div class="mini">Gratis · Sin registro · Se actualiza solo</div>
-  <div class="nav-aviso solo-nav" style="margin-top:18px"><b>Actualización de Navidad.</b> Villa Main nevada, árboles con luces, Papá Noel y cosméticos navideños hasta el 7 de enero.</div>
+  
   <div class="movil-nota" id="movil-nota" hidden>📱 <b>Estás en el móvil:</b> pulsa «Jugar» y, para tenerlo como app, abre el menú del navegador y elige <b>«Añadir a pantalla de inicio»</b>. El instalador de Windows es solo para ordenador.</div>
   <div class="stats" id="stats" hidden><span>⬇ <b id="n-desc">0</b> descargas</span><span>🏷 versión <b id="n-ver">-</b></span><span id="en-linea" hidden>🟢 <b id="n-on">0</b> jugando ahora</span></div>
 </header>
@@ -103,12 +127,12 @@ body.navidad .tag{color:#ffb3b3}
 <section class="nav-sec solo-nav" id="navidad">
   <h2>Navidad en Villa Main</h2>
   <p class="lead">El reino se ha llenado de nieve. Hasta el 7 de enero.</p>
-  <ul>
-    <li>Nieve cayendo, estanque helado y árboles de Navidad con luces.</li>
-    <li>Papá Noel, en la plaza: un regalo cada día que le hables.</li>
-    <li>Sombreros de reno, elfo y acebo; capas, mascotas y colores de nombre navideños.</li>
-    <li>Con sus regalos ganas el gorro de Papá Noel, un título y la capa de nieve.</li>
-  </ul>
+  <div class="tarjetas">
+    <div class="tarjeta"><b>Villa nevada</b><p>Nieve cayendo, estanque helado y árboles de Navidad con luces.</p></div>
+    <div class="tarjeta"><b>Papá Noel</b><p>Está en la plaza y te da un regalo cada día que le hablas.</p></div>
+    <div class="tarjeta"><b>Cosméticos</b><p>Sombreros de reno, elfo y acebo; capas, mascotas y colores de nombre.</p></div>
+    <div class="tarjeta"><b>Se ganan</b><p>Con sus regalos consigues el gorro de Papá Noel, un título y la capa de nieve.</p></div>
+  </div>
   <div class="capturas">
     <img src="img/g-navidad-1.jpg" alt="La plaza de Villa Main nevada, con Papá Noel y los árboles de Navidad" loading="lazy">
     <img src="img/g-navidad-2.jpg" alt="El Valle del Hola Mundo bajo la nieve" loading="lazy">
@@ -199,6 +223,27 @@ if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { document.bod
       pinta(d);
     })
     .catch(function () { /* sin conexión con GitHub: no se muestra el contador */ });
+})();
+</script>
+<script>
+(function () {
+  var g = document.getElementById('guirnalda');
+  if (!g || !document.body.classList.contains('navidad')) return;
+  var C = ['#ff4d4d', '#ffd43b', '#4dabf7', '#51cf66', '#ff8fab'];
+  function pinta() {
+    var W = g.clientWidth || innerWidth, tramo = W < 700 ? 90 : 130, n = Math.ceil(W / tramo), caida = W < 700 ? 22 : 30, cable = '', bulbos = '';
+    for (var i = 0; i < n; i++) {
+      var x0 = i * tramo, x1 = x0 + tramo, xc = x0 + tramo / 2, y0 = 6, yc = 6 + caida * 2;
+      cable += (i ? ' ' : 'M' + x0 + ' ' + y0 + ' ') + 'Q' + xc + ' ' + yc + ' ' + x1 + ' ' + y0;
+      for (var k = 1; k <= 4; k++) {
+        var t = k / 5, px = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * xc + t * t * x1, py = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * yc + t * t * y0;
+        var col = C[(i * 4 + k) % C.length], d = ((i * 7 + k * 3) % 10) / 10 * 2.4;
+        bulbos += '<g class="b" style="animation-delay:-' + d.toFixed(2) + 's"><circle cx="' + px.toFixed(1) + '" cy="' + (py + 8).toFixed(1) + '" r="9" fill="' + col + '" opacity=".28"/><rect x="' + (px - 1.5).toFixed(1) + '" y="' + (py - 1).toFixed(1) + '" width="3" height="4" fill="#1a2a22"/><ellipse cx="' + px.toFixed(1) + '" cy="' + (py + 7).toFixed(1) + '" rx="3.6" ry="5" fill="' + col + '"/><ellipse cx="' + (px - 1).toFixed(1) + '" cy="' + (py + 5).toFixed(1) + '" rx="1" ry="1.6" fill="#fff" opacity=".7"/></g>';
+      }
+    }
+    g.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="78"><path d="' + cable + '" fill="none" stroke="#3b6b52" stroke-width="2"/>' + bulbos + '</svg>';
+  }
+  pinta(); var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(pinta, 150); });
 })();
 </script>
 <script>
