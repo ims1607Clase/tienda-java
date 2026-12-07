@@ -27,5 +27,12 @@ function lanzar(nombre, archivo, carpeta, limpiarEnv) {
   h.on('exit', (c) => { console.log('[lanzador] ' + nombre + ' se detuvo (código ' + c + '). Reiniciando en 5 s…'); setTimeout(() => lanzar(nombre, archivo, carpeta, limpiarEnv), 5000); });
 }
 
+/* el bot nuevo lleva sus propias dependencias: si faltan, las instala solo la primera vez (no toca las del bot antiguo) */
+const carpetaNuevo = path.join(__dirname, 'reino-bot');
+if (fs.existsSync(path.join(carpetaNuevo, 'package.json')) && !fs.existsSync(path.join(carpetaNuevo, 'node_modules', 'discord.js'))) {
+  console.log('[lanzador] Instalando dependencias de Reino del Código (solo la primera vez)…');
+  const r = require('child_process').spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: carpetaNuevo, stdio: 'inherit' });
+  if (r.status !== 0) console.error('[lanzador] npm install falló: instala a mano discord.js dentro de reino-bot/');
+}
 lanzar('bot antiguo', archivoAntiguo(), __dirname, false);
 lanzar('Reino del Código', 'index.js', path.join(__dirname, 'reino-bot'), true);
