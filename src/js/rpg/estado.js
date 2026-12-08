@@ -25,7 +25,13 @@
     { id: 'coleccion', nombre: 'Coleccionista', desc: 'Compra todos los sombreros de la tienda.', secreto: true },
     { id: 'encargos', nombre: 'Manitas', desc: 'Completa 6 encargos de los vendedores.', secreto: true },
     { id: 'racha7', nombre: 'Imparable', desc: 'Mantén una racha de 7 días.', secreto: true },
-    { id: 'perfecto', nombre: 'Matrícula de honor', desc: 'Saca un 10 en un examen.', secreto: true }
+    { id: 'perfecto', nombre: 'Matrícula de honor', desc: 'Saca un 10 en un examen.', secreto: true },
+    { id: 'pasos', nombre: 'Buen comienzo', desc: 'Completa los primeros pasos.' },
+    { id: 'compras5', nombre: 'Cliente fiel', desc: 'Haz 5 compras en la tienda.' },
+    { id: 'aciertos100', nombre: 'Cerebrito', desc: 'Acierta 100 ejercicios.' },
+    { id: 'estrellas10', nombre: 'Perfeccionista', desc: 'Consigue 3 estrellas en 10 misiones.' },
+    { id: 'nivel10', nombre: 'Maestro del reino', desc: 'Llega al nivel 10.' },
+    { id: 'racha14', nombre: 'Fuego eterno', desc: 'Mantén una racha de 14 días.', secreto: true }
   ];
   var base = function () {
     return { v: 1, nombre: 'Aprendiz', aspecto: { ropa: '#4263eb', sombrero: 'mago', sombreroColor: '#5a3ec8', peinado: 'corto', pelo: '#4a3320', piel: '#ffd7ad', baston: true }, hechos: {}, jefes: {}, xp: 0, monedas: 0, logros: {}, tiempo: 0, ajustes: { musica: 0.5, sonido: 0.8, general: 1, pista: 'auto', texto: 'normal', silencio: false, discord: true, diaNoche: 'auto', ambiente: true, online: true }, tutorial: false, region: 0, nuevo: true, fallos: {}, stats: {}, racha: 0, ultimoDia: '', diaria: '', examenes: {}, depurados: 0, logica: 0, vistos: {}, inv: { pocion: 0, pergamino: 0 }, comprado: {}, amigos: [], novedades: '', cofres: {}, enc: {}, cont: { sinpistas: 0, compras: 0, apuntes: 0, aciertos: 0, aspectos: 0, cofres: 0 }, fechas: {}, mascota: '', colorNombre: '', visitas: {}, meta: { f: '', n: 0, ok: 0, tot: 0, rc: 0, u: '' }, rep: {}, portal: {}, hist: {}, cosm: {}, titulo: '' };
@@ -179,6 +185,12 @@
     if (Object.keys(S.enc || {}).reduce(function (a, k) { return a + (S.enc[k].cobrados || 0); }, 0) >= 6) desbloquear('encargos');
     if (S.racha >= 7) desbloquear('racha7');
     if (Object.keys(S.examenes).some(function (k) { return S.examenes[k] >= 10; })) desbloquear('perfecto');
+    if (S.pasos && S.pasos.fin) desbloquear('pasos');
+    if ((c.compras || 0) >= 5) desbloquear('compras5');
+    if ((c.aciertos || 0) >= 100) desbloquear('aciertos100');
+    if (Object.keys(S.hechos).filter(function (k) { return S.hechos[k] >= 3; }).length >= 10) desbloquear('estrellas10');
+    if (nivelXP(S.xp).nivel >= 10) desbloquear('nivel10');
+    if (S.racha >= 14) desbloquear('racha14');
   }
   function dar(xp, monedas) {
     var antes = nivelXP(S.xp).nivel;

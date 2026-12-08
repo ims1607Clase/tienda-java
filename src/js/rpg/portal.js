@@ -54,7 +54,7 @@
   /* ============================================================
      COLECCIÓN
      ============================================================ */
-  var TITULOS = { duende: 'Duende de Navidad', amigo: 'Amigo del troll', minero: 'Minero de oro', mercader: 'Mercader astuto', relampago: 'Relámpago', constante: 'Constante', archivista: 'Archivista', cazabugs: 'Cazador de bugs' };
+  var TITULOS = { duende: 'Duende de Navidad', amigo: 'Amigo del troll', minero: 'Minero de oro', mercader: 'Mercader astuto', relampago: 'Relámpago', constante: 'Constante', archivista: 'Archivista', cazabugs: 'Cazador de bugs', cerebrito: 'Cerebrito', imparable: 'Imparable', maestro: 'Maestro del reino' };
   function perf(id) { return !!hist(id).perfecto; }
   function terminadas() { return ['puente', 'mina', 'mercado'].every(function (id) { return hist(id).veces > 0 && (hist(id).fin.heroe || hist(id).fin.paso); }); }
   function noel() { return (S().noel && S().noel.n) || 0; }
@@ -81,7 +81,10 @@
     { id: 'titulo:relampago', tipo: 'Título', ico: '⚡', nombre: TITULOS.relampago, cond: '12 aciertos en una Contrarreloj', ok: function () { return mejor() >= 12; }, prog: function () { return Math.min(12, mejor()) + '/12'; } },
     { id: 'titulo:constante', tipo: 'Título', ico: '📆', nombre: TITULOS.constante, cond: '5 metas diarias seguidas', ok: function () { return metaMax() >= 5; }, prog: function () { return Math.min(5, metaMax()) + '/5'; } },
     { id: 'titulo:archivista', tipo: 'Título', ico: '📚', nombre: TITULOS.archivista, cond: '50 repasos acertados', ok: function () { return repasos() >= 50; }, prog: function () { return Math.min(50, repasos()) + '/50'; } },
-    { id: 'titulo:cazabugs', tipo: 'Título', ico: '🐞', nombre: TITULOS.cazabugs, cond: '20 errores arreglados en Caza-errores', ok: function () { return (por().bugs || 0) >= 20; }, prog: function () { return Math.min(20, por().bugs || 0) + '/20'; } }
+    { id: 'titulo:cazabugs', tipo: 'Título', ico: '🐞', nombre: TITULOS.cazabugs, cond: '20 errores arreglados en Caza-errores', ok: function () { return (por().bugs || 0) >= 20; }, prog: function () { return Math.min(20, por().bugs || 0) + '/20'; } },
+    { id: 'titulo:cerebrito', tipo: 'Título', ico: '🧠', nombre: TITULOS.cerebrito, cond: 'Acierta 100 ejercicios', ok: function () { return ((S().cont || {}).aciertos || 0) >= 100; }, prog: function () { return Math.min(100, (S().cont || {}).aciertos || 0) + '/100'; } },
+    { id: 'titulo:imparable', tipo: 'Título', ico: '🔥', nombre: TITULOS.imparable, cond: 'Racha de 14 días', ok: function () { return S().racha >= 14; }, prog: function () { return Math.min(14, Estado.racha()) + '/14'; } },
+    { id: 'titulo:maestro', tipo: 'Título', ico: '🎓', nombre: TITULOS.maestro, cond: 'Llega al nivel 10', ok: function () { return Estado.nivelXP(S().xp).nivel >= 10; } }
   ];
   function revisarColeccion() {
     var s = S(); s.cosm = s.cosm || {}; s.comprado = s.comprado || {}; var nuevos = [];

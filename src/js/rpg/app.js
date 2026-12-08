@@ -21,6 +21,51 @@
     $('#toasts').appendChild(t);
     setTimeout(function () { t.style.transition = 'opacity .5s'; t.style.opacity = 0; setTimeout(function () { t.remove(); }, 600); }, 4200);
   }
+  /* ---------- Primeros pasos: objetivos para los primeros minutos, con premio ---------- */
+  var PASOS = [
+    { id: 'reto', t: 'Supera tu primer reto de código', ayuda: 'Habla con la guía y entra en una misión.', mon: 15, ok: function (S) { return Estado.contarHechos() >= 1; } },
+    { id: 'cofre', t: 'Abre un cofre escondido', ayuda: 'Hay cofres por todo el reino: mira en los rincones.', mon: 10, ok: function (S) { return (S.cont.cofres || 0) >= 1; } },
+    { id: 'sastre', t: 'Cambia tu aspecto con el sastre', ayuda: 'El sastre Rizos está en la calle de tiendas.', mon: 10, ok: function (S) { return (S.cont.aspectos || 0) >= 1; } },
+    { id: 'tienda', t: 'Compra algo en la tienda', ayuda: 'El Mercader Cobre vende pociones, sombreros y mascotas.', mon: 10, ok: function (S) { return (S.cont.compras || 0) >= 1; } },
+    { id: 'apuntes', t: 'Abre los apuntes', ayuda: 'Desde el menú principal o con la biblioteca.', mon: 10, ok: function (S) { return (S.cont.apuntes || 0) >= 1; } }
+  ];
+  var PASOS_BONUS = 40;
+  function revisarPasos() {
+    var S = Estado.get(), p = $('#hud-pasos'); if (!p) return;
+    S.pasos = S.pasos || {}; S.cont = S.cont || {};
+    if (S.pasos.fin) { p.style.display = 'none'; return; }
+    /* quien ya lleva camino hecho no necesita esta guía */
+    if (!S.pasos.visto && Estado.contarHechos() >= 5) { S.pasos.fin = 1; Estado.guardar(); p.style.display = 'none'; return; }
+    S.pasos.visto = 1;
+    var cambios = false;
+    PASOS.forEach(function (q) {
+      if (!S.pasos[q.id] && q.ok(S)) { S.pasos[q.id] = 1; S.monedas += q.mon; cambios = true; toast('✔ Paso cumplido', q.t + ' · +' + q.mon + ' monedas'); Audio2.sfx('moneda'); }
+    });
+    var hechos = PASOS.filter(function (q) { return S.pasos[q.id]; }).length;
+    if (hechos === PASOS.length && !S.pasos.fin) {
+      S.pasos.fin = 1; S.monedas += PASOS_BONUS; S.inv = S.inv || { pocion: 0, pergamino: 0 }; S.inv.pocion++; cambios = true; Estado.revisarLogros();
+      setTimeout(function () { toast('🎉 ¡Primeros pasos completados!', '+' + PASOS_BONUS + ' monedas y una poción de vida.'); Audio2.sfx('victoria'); }, 1200);
+    }
+    if (cambios) { Estado.guardar(); $('#hud-monedas b').textContent = S.monedas; }
+    p.style.display = S.pasos.fin ? 'none' : '';
+    p.innerHTML = '🧭 <b>' + hechos + '/' + PASOS.length + '</b>';
+    p.title = 'Primeros pasos';
+  }
+  function abrirPasos() {
+    var S = Estado.get(); Retos.panel.abrir(); Motor.bloquear(true);
+    var est = Retos.panel.estructura('🧭 Primeros pasos', null);
+    est.cuerpo.appendChild(el('div', 'sub-q', 'Cumple estos objetivos para empezar con buen pie. Cada uno da monedas, y al terminar todos hay un <b>bonus de ' + PASOS_BONUS + ' monedas y una poción</b>.'));
+    var g = el('div'); g.style.cssText = 'display:grid;gap:10px;margin-top:10px';
+    PASOS.forEach(function (q) {
+      var h = !!(S.pasos && S.pasos[q.id]);
+      var d = el('div', 'meta-caja', '<b>' + (h ? '✔ ' : '▫ ') + esc(q.t) + '</b> <span style="float:right;color:#ffd43b">+' + q.mon + ' 🪙</span><br><small style="color:#b9b0e6">' + esc(q.ayuda) + '</small>');
+      if (h) { d.style.borderColor = '#51cf66'; d.style.opacity = '.75'; }
+      g.appendChild(d);
+    });
+    est.cuerpo.appendChild(g);
+    est.pie.appendChild(boton('Cerrar', 'oro', function () { Retos.cerrar(); Motor.bloquear(false); }));
+  }
+  var _pasosBtn = $('#hud-pasos'); if (_pasosBtn) _pasosBtn.onclick = function () { Audio2.sfx('clic'); abrirPasos(); };
   function revisarAvisos() {
     while (Estado.avisos.length) { var l = Estado.avisos.shift(); toast('🏆 Logro: ' + l.nombre, l.desc); }
   }
@@ -34,6 +79,7 @@
     var c = $('#hud-retrato'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 32, 32);
     x.drawImage(Sprites.personaje(S.aspecto), 0, 2, 16, 16, 0, 0, 32, 32);
     if (window.Portal) Portal.pintaMeta();
+    revisarPasos();
     revisarAvisos();
   }
   Retos.ponerHud(hud);
@@ -399,7 +445,7 @@
     w.appendChild(cv); w.appendChild(ctl); est.cuerpo.appendChild(w); pintar();
     est.pie.appendChild(boton('Cancelar', '', function () { Retos.cerrar(); Motor.bloquear(false); }));
     est.pie.appendChild(boton('Guardar', 'oro', function () {
-      var masc2 = a.mascota, col2 = a.colorNombre; delete a.mascota; delete a.colorNombre; if (JSON.stringify(S.aspecto) !== JSON.stringify(a)) Estado.cuenta('aspectos'); S.mascota = masc2; S.colorNombre = col2; Motor.ponerMascota(masc2); S.aspecto = a; S.nombre = (nombre || 'Aprendiz').trim() || 'Aprendiz'; Estado.guardar(); Motor.ponerAspecto(a); hud(); Retos.cerrar(); Motor.bloquear(false); Audio2.sfx('ok');
+      var masc2 = a.mascota, col2 = a.colorNombre; delete a.mascota; delete a.colorNombre; if (JSON.stringify(S.aspecto) !== JSON.stringify(a)) Estado.cuenta('aspectos'); S.mascota = masc2; S.colorNombre = col2; Motor.ponerMascota(masc2); S.aspecto = a; var nn = (nombre || '').replace(/\s+/g, ' ').trim(); if (nn === S.nombre) {} else if (Nombres.valido(nn)) S.nombre = nn; else toast('Nombre no válido', 'Se queda «' + S.nombre + '». Usa 2-14 letras o números y sin palabras feas.'); Estado.guardar(); Motor.ponerAspecto(a); hud(); Retos.cerrar(); Motor.bloquear(false); Audio2.sfx('ok');
     }));
   }
 
@@ -590,7 +636,7 @@
     ping(); setInterval(ping, 60000);
   }
   /* El nombre sale en el ranking público: nadie puede quedarse con «Aprendiz». Se pide al empezar (y a quien aún lo tenga así). */
-  function nombreValido(n) { return /^[\p{L}\p{N}][\p{L}\p{N} ._-]{1,13}$/u.test(n) && n.toLowerCase() !== 'aprendiz'; }
+  function nombreValido(n) { return Nombres.valido(n); }
   function pedirNombre(listo) {
     var S = Estado.get();
     if (S.nombre && S.nombre !== 'Aprendiz') { listo(); return; }
@@ -604,7 +650,7 @@
     var er = el('div', '', ''); er.style.cssText = 'color:#ff8787;min-height:20px;margin:8px 0 6px;font-size:14px';
     var ok = Retos.panel.boton('Empezar', 'oro', function () {
       var n = ni.value.replace(/\s+/g, ' ').trim();
-      if (!nombreValido(n)) { er.textContent = n.toLowerCase() === 'aprendiz' ? 'Ese nombre no vale: elige uno tuyo.' : 'Usa de 2 a 14 letras o números.'; Audio2.sfx('mal'); return; }
+      if (!nombreValido(n)) { er.textContent = !Nombres.forma(n) ? 'Usa de 2 a 14 letras o números.' : 'Ese nombre no está permitido: elige otro.'; Audio2.sfx('mal'); return; }
       S.nombre = n; Estado.guardar(); hud(); vel.remove(); Motor.bloquear(false); Audio2.sfx('ok'); listo();
     });
     ok.style.cssText += ';width:100%;padding:10px 0;font-size:18px';

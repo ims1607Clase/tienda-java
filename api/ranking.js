@@ -4,11 +4,14 @@
    Comprobaciones: tarjeta con sello válido, datos coherentes, límite de frecuencia y de subida de XP.
    OJO: el sello vive en el cliente, así que frena la edición casual pero no a alguien que lea el código. */
 require('../src/js/rpg/firma.js');
-const Firma = globalThis.Firma;
+require('../src/js/rpg/nombres.js');
+const Firma = globalThis.Firma, Nombres = globalThis.Nombres;
 const URL_ = process.env.UPSTASH_REDIS_REST_URL, TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
 /* una clasificación por categoría: clave de Redis y campo de la tarjeta (el empate se resuelve por XP) */
 const CATS = { xp: ['rk', 'xp'], c: ['rk:c', 'c'], m: ['rk:m', 'm'], j: ['rk:j', 'j'], r: ['rk:r', 'r'], l: ['rk:l', 'l'] };
 const puntos = (cat, p) => (cat === 'xp' ? p.xp : p[CATS[cat][1]] * 1e6 + p.xp);
+/* semana ISO (lunes a domingo, en UTC): el ranking semanal se reinicia cada lunes */
+function semana(d) { const t = new Date(Date.UTC((d || new Date()).getUTCFullYear(), (d || new Date()).getUTCMonth(), (d || new Date()).getUTCDate())); const dia = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dia); const ini = Date.UTC(t.getUTCFullYear(), 0, 1); return t.getUTCFullYear() + '-' + String(Math.ceil(((t - ini) / 86400000 + 1) / 7)).padStart(2, '0'); }
 const MAX_XP_POR_MINUTO = 400; /* margen generoso sobre lo que se puede ganar jugando */
 
 async function redis(cmds) {
@@ -39,14 +42,17 @@ module.exports = async (req, res) => {
   if (!URL_ || !TOKEN) return res.status(503).json({ error: 'El ranking online aún no está configurado.' });
   try {
     if (req.method === 'GET') {
-      const cat = CATS[req.query && req.query.cat] ? req.query.cat : 'xp', clave = CATS[cat][0];
+      const q = (req.query && req.query.cat) || 'xp', semanal = q === 'w';
+      const cat = semanal ? 'w' : (CATS[q] ? q : 'xp'), clave = semanal ? 'rk:w:' + semana() : CATS[cat][0];
       const uid = String((req.query && req.query.uid) || '');
-      const cmds = [['ZREVRANGE', clave, 0, 29], ['ZCARD', clave]];
+      const cmds = [semanal ? ['ZREVRANGE', clave, 0, 29, 'WITHSCORES'] : ['ZREVRANGE', clave, 0, 29], ['ZCARD', clave]];
       if (/^[a-f0-9]{16,40}$/.test(uid)) cmds.push(['ZREVRANK', clave, uid]);
-      const [ids, total, pos] = await redis(cmds);
+      const [lista, total, pos] = await redis(cmds);
+      const ids = semanal ? (lista || []).filter((_, i) => i % 2 === 0) : lista, ganado = {};
+      if (semanal) for (let i = 0; i < (lista || []).length; i += 2) ganado[lista[i]] = Math.round(+lista[i + 1]) || 0;
       if (!(ids || []).length) return res.status(200).json({ top: [], total: 0, cat, yo: null });
       const filas = await redis(ids.map((id) => ['HGETALL', 'rk:' + id]));
-      const top = filas.map((h) => { const o = {}; for (let i = 0; i < (h || []).length; i += 2) o[h[i]] = h[i + 1]; return { n: o.n, nv: +o.nv, xp: +o.xp, m: +o.m, j: +o.j, r: +o.r, c: +o.c || 0, l: +o.l || 0 }; }).filter((x) => x.n);
+      const top = filas.map((h, k) => { const o = {}; for (let i = 0; i < (h || []).length; i += 2) o[h[i]] = h[i + 1]; return { n: o.n, nv: +o.nv, xp: +o.xp, m: +o.m, j: +o.j, r: +o.r, c: +o.c || 0, l: +o.l || 0, g: ganado[ids[k]] || 0 }; }).filter((x) => x.n);
       return res.status(200).json({ top, total: total || 0, cat, yo: pos === null || pos === undefined ? null : { pos: pos + 1 } });
     }
     if (req.method === 'POST') {
@@ -57,12 +63,24 @@ module.exports = async (req, res) => {
       if (nip === 1) await redis([['EXPIRE', 'rk:lim:' + ip(req), 3600]]);
       if (nip > 40) return res.status(429).json({ error: 'Demasiadas publicaciones desde tu conexión, espera un rato.' });
       const p = leer(b.tarjeta); if (!p) return res.status(400).json({ error: 'Tarjeta no válida o caducada.' });
-      const [prev] = await redis([['HMGET', 'rk:' + uid, 'xp', 't']]);
+      if (!Nombres.valido(p.n)) return res.status(400).json({ error: 'Ese nombre no está permitido en el ranking: cámbialo con el sastre.' });
+      const [prev] = await redis([['HMGET', 'rk:' + uid, 'xp', 't', 'n']]);
       const xpPrev = +(prev && prev[0]) || 0, tPrev = +(prev && prev[1]) || 0, ahora = Date.now();
       if (tPrev && ahora - tPrev < 30000) return res.status(429).json({ error: 'Espera un poco antes de volver a publicar.' });
       if (p.xp < xpPrev) return res.status(400).json({ error: 'Tu puntuación no puede bajar.' });
       if (tPrev && p.xp - xpPrev > Math.max(600, ((ahora - tPrev) / 60000) * MAX_XP_POR_MINUTO)) return res.status(400).json({ error: 'Esa subida de XP no es posible tan rápido.' });
       if (!tPrev && p.xp > 5000) return res.status(400).json({ error: 'Primera publicación con demasiada XP: juega y vuelve a probar.' });
+      /* un nombre solo puede tenerlo una persona (se libera al cambiarlo) */
+      const nk = 'rk:nom:' + Nombres.clave(p.n);
+      const [tomado] = await redis([['SET', nk, uid, 'NX']]);
+      if (!tomado) { const [dueno] = await redis([['GET', nk]]); if (dueno !== uid) return res.status(409).json({ error: 'Ese nombre ya lo usa otra persona: elige otro con el sastre.' }); }
+      const nPrev = prev && prev[2];
+      if (nPrev && Nombres.clave(nPrev) !== Nombres.clave(p.n)) { const ok = 'rk:nom:' + Nombres.clave(nPrev); const [d2] = await redis([['GET', ok]]); if (d2 === uid) await redis([['DEL', ok]]); }
+      /* ranking semanal: XP ganada desde tu primera publicación de la semana */
+      const sem = semana(), wb = 'rk:wb:' + sem, wz = 'rk:w:' + sem;
+      await redis([['HSETNX', wb, uid, tPrev && ahora - tPrev < 7 * 86400000 ? xpPrev : p.xp]]);
+      const [base] = await redis([['HGET', wb, uid]]);
+      await redis([['ZADD', wz, Math.max(0, p.xp - (+base || 0)), uid], ['EXPIRE', wb, 1296000], ['EXPIRE', wz, 1296000]]);
       await redis([['HSET', 'rk:' + uid, 'n', p.n, 'nv', p.nv, 'xp', p.xp, 'm', p.m, 'j', p.j, 'r', p.r, 'c', p.c, 'l', p.l, 't', ahora]].concat(Object.keys(CATS).map((k) => ['ZADD', CATS[k][0], puntos(k, p), uid])));
       return res.status(200).json({ ok: true });
     }

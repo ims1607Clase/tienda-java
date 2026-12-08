@@ -9,6 +9,12 @@
   /* Novedades por versión (la más nueva, primero). Para publicar una actualización: añade aquí una entrada nueva ARRIBA con
      el número siguiente y solo lo que cambia; cada jugador verá únicamente lo que no había visto. */
   var VERSIONES = [
+    { v: '12', titulo: 'Primeros pasos y ranking semanal', items: [
+      'Al empezar eliges tu nombre (sin palabras feas) y en el ranking cada nombre es único.',
+      'Primeros pasos guiados: una lista corta en la barra superior con premio al completarla.',
+      'Nuevo ranking «Esta semana»: cuenta la XP ganada y se reinicia cada lunes.',
+      '6 logros nuevos y 3 títulos nuevos (Cerebrito, Imparable y Maestro del reino).'
+    ] },
     { v: '11', titulo: 'Navidad en Villa Main', items: [
       'Villa Main se llena de nieve: suelo nevado, estanque helado, copos que caen y árboles con nieve encima (hasta el 7 de enero).',
       'Árboles de Navidad con luces que parpadean en la plaza y en cada rincón, regalos y muñecos de nieve por el mapa.',
@@ -261,8 +267,8 @@
   /* ---------- ranking online (opcional) ---------- */
   var API = 'https://reinodelcodigo.vercel.app/api/ranking';
   function uid() { try { var u = localStorage.getItem('jq-uid'); if (!u) { u = ''; for (var i = 0; i < 24; i++) u += Math.floor(Math.random() * 16).toString(16); localStorage.setItem('jq-uid', u); } return u; } catch (e) { return ''; } }
-  var CATS = [['xp', '⭐ Nivel y XP'], ['c', '🪙 Monedas'], ['m', '📘 Misiones'], ['j', '👾 Jefes'], ['r', '🔥 Racha'], ['l', '🏆 Logros']];
-  var CAT_TXT = { xp: 'experiencia', c: 'monedas', m: 'misiones superadas', j: 'jefes derrotados', r: 'racha de días', l: 'logros' };
+  var CATS = [['xp', '⭐ Nivel y XP'], ['w', '📅 Esta semana'], ['c', '🪙 Monedas'], ['m', '📘 Misiones'], ['j', '👾 Jefes'], ['r', '🔥 Racha'], ['l', '🏆 Logros']];
+  var CAT_TXT = { xp: 'experiencia', w: 'XP ganada esta semana', c: 'monedas', m: 'misiones superadas', j: 'jefes derrotados', r: 'racha de días', l: 'logros' };
   var catActual = 'xp';
   function rankingOnline() {
     P.abrir(); Motor.bloquear(true);
@@ -277,12 +283,13 @@
       if (datos) {
         if (datos.yo) est.cuerpo.appendChild(el('div', 'rk-yo', '📍 Vas el <b>nº ' + datos.yo.pos + '</b> de ' + datos.total + ' jugadores en ' + CAT_TXT[catActual] + '.'));
         else if (datos.total) est.cuerpo.appendChild(el('div', 'sub-q', 'Aún no apareces aquí: pulsa «Publicar mi puntuación» para entrar en la clasificación (' + datos.total + ' jugadores).'));
+        if (catActual === 'w') est.cuerpo.appendChild(el('div', 'sub-q', 'Cuenta la XP que ganas desde tu primera publicación de la semana. Se reinicia cada lunes: ¡todos empiezan de cero!'));
         var tab = el('div');
         var col = function (k, t) { return '<span' + (catActual === k ? ' class="act"' : '') + '>' + t + '</span>'; };
-        tab.innerHTML = '<div class="cl-fila on cab"><span>#</span><span>Jugador</span>' + col('xp', 'Nv') + col('xp', 'XP') + col('c', '🪙') + col('m', '📘') + col('j', '👾') + col('r', '🔥') + col('l', '🏆') + '</div>';
+        tab.innerHTML = '<div class="cl-fila on cab"><span>#</span><span>Jugador</span>' + col('xp', 'Nv') + col('xp', catActual === 'w' ? '+XP' : 'XP') + col('c', '🪙') + col('m', '📘') + col('j', '👾') + col('r', '🔥') + col('l', '🏆') + '</div>';
         datos.top.forEach(function (f, i) {
           var r = el('div', 'cl-fila on' + (f.n === yoNombre ? ' yo' : ''));
-          r.innerHTML = '<span>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</span><span class="nom">' + esc(f.n) + '</span>' + col('xp', f.nv) + col('xp', f.xp) + col('c', f.c) + col('m', f.m + '/63') + col('j', f.j + '/8') + col('r', f.r) + col('l', f.l);
+          r.innerHTML = '<span>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</span><span class="nom">' + esc(f.n) + '</span>' + col('xp', f.nv) + col('xp', catActual === 'w' ? '+' + (f.g || 0) : f.xp) + col('c', f.c) + col('m', f.m + '/63') + col('j', f.j + '/8') + col('r', f.r) + col('l', f.l);
           tab.appendChild(r);
         });
         if (!datos.top.length) tab.appendChild(el('div', 'sub-q', 'Aún no hay nadie. ¡Sé el primero!'));
