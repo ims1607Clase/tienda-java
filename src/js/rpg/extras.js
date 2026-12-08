@@ -107,37 +107,50 @@
   function tienda(pestana) {
     P.abrir(); Motor.bloquear(true);
     var tab = pestana || 'comprar';
-    /* Antes de comprar: se ve cómo te quedaría y hay que confirmar */
+    /* Antes de comprar: tarjeta con cómo te quedaría; hay que confirmar */
+    var TIPOS = { sombrero: 'Sombrero', capa: 'Capa', mascota: 'Mascota', color: 'Color del nombre', inv: 'Objeto' };
     function confirmar(it) {
-      var S = inv(), est = P.estructura('🛒 ' + it.nombre, null);
-      var a = Object.assign({}, S.aspecto), masc = S.mascota || '', col = S.colorNombre || '', v = it.id.split(':')[1];
+      var S = inv(), a = Object.assign({}, S.aspecto), masc = S.mascota || '', col = S.colorNombre || '', v = it.id.split(':')[1];
       if (it.tipo === 'sombrero') { a.sombrero = v; a.baston = v === 'mago'; }
       else if (it.tipo === 'capa') a.capa = v;
       else if (it.tipo === 'mascota') masc = v;
       else if (it.tipo === 'color') col = v;
-      var w = el('div'); w.style.cssText = 'display:flex;gap:24px;align-items:center;flex-wrap:wrap';
-      var cv = el('canvas'); cv.width = 30; cv.height = 24; cv.style.cssText = 'width:240px;height:192px;image-rendering:pixelated;background:#3b4a8a;border-radius:12px;border:3px solid var(--borde)';
-      var cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
-      try { cx.drawImage(Sprites.personaje(a), 0, 4, 16, 24, 2, 0, 16, 24); if (masc) cx.drawImage(Sprites.mascota(masc), 0, 0, 16, 16, 14, 8, 16, 16); } catch (e) {}
-      var info = el('div'); info.style.cssText = 'flex:1;min-width:200px';
-      var nom = esc(S.nombre || 'Aprendiz');
-      info.innerHTML = '<div style="font-size:20px;font-weight:700;margin-bottom:6px">' + it.ico + ' ' + esc(it.nombre) + '</div>' +
-        (it.tipo === 'color' ? '<div style="font-size:22px;font-weight:700;margin:10px 0;color:' + v + '">' + nom + '</div>' : '') +
-        '<div style="opacity:.85;margin-bottom:10px">' + (it.tipo === 'inv' ? esc(it.desc) : 'Así te quedaría. Lo podrás cambiar cuando quieras en el sastre.') + '</div>' +
-        '<div>Precio: <b>' + it.precio + ' 🪙</b> · Tienes <b>' + S.monedas + ' 🪙</b></div>';
-      if (it.tipo !== 'inv') w.appendChild(cv); w.appendChild(info); est.cuerpo.appendChild(w);
       var falta = it.precio - S.monedas;
-      if (falta > 0) est.cuerpo.appendChild(el('div', 'sub-q', '<b>Te faltan ' + falta + ' 🪙</b> para comprarlo.'));
-      est.pie.appendChild(boton('Cancelar', '', function () { Audio2.sfx('clic'); pinta(); }));
-      var bc = boton('Comprar por ' + it.precio + ' 🪙', 'oro', function () {
+      var vel = el('div'); vel.style.cssText = 'position:fixed;inset:0;z-index:900;background:#0c0818d9;display:flex;align-items:center;justify-content:center;padding:16px';
+      var t = el('div'); t.style.cssText = 'width:100%;max-width:560px;background:linear-gradient(180deg,#2a2152,#1c1540);border:3px solid #6a58c9;border-radius:22px;padding:22px;box-shadow:0 20px 60px #000b;display:flex;gap:22px;flex-wrap:wrap;align-items:center;justify-content:center';
+      function cerrar() { vel.remove(); document.removeEventListener('keydown', tecla, true); }
+      function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } }
+      document.addEventListener('keydown', tecla, true);
+      vel.onclick = function (e) { if (e.target === vel) cerrar(); };
+      if (it.tipo !== 'inv') {
+        var cv = el('canvas'); cv.width = 30; cv.height = 24;
+        cv.style.cssText = 'width:210px;height:168px;image-rendering:pixelated;border-radius:16px;border:3px solid #6a58c9;background:radial-gradient(ellipse at 50% 85%,#5b6fc4 0%,#3b4a8a 55%,#2c386e 100%)';
+        var cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
+        cx.fillStyle = 'rgba(0,0,0,.22)'; cx.beginPath(); cx.ellipse(10, 22.5, 6, 1.3, 0, 0, 7); cx.fill();
+        try { cx.drawImage(Sprites.personaje(a), 0, 4, 16, 24, 2, 0, 16, 24); if (masc) cx.drawImage(Sprites.mascota(masc), 0, 0, 16, 16, 14, 8, 16, 16); } catch (e) {}
+        t.appendChild(cv);
+      }
+      var d = el('div'); d.style.cssText = 'flex:1;min-width:210px;text-align:left';
+      var chip = '<span style="display:inline-block;background:#3d3080;color:#d9d2ff;border-radius:999px;padding:2px 12px;font-size:13px;margin-bottom:8px">' + TIPOS[it.tipo] + (it.nav ? ' · Navidad' : '') + '</span>';
+      var nom = esc(S.nombre || 'Aprendiz');
+      d.innerHTML = chip +
+        '<div style="font-size:24px;font-weight:700;line-height:1.15">' + it.ico + ' ' + esc(it.nombre.replace(/^[^:]+: /, '')) + '</div>' +
+        (it.tipo === 'color' ? '<div style="font-size:22px;font-weight:700;margin:8px 0;color:' + v + '">' + nom + '</div>' : '') +
+        '<div style="color:#b9b0e6;margin:8px 0 14px;font-size:15px;line-height:1.35">' + (it.tipo === 'inv' ? esc(it.desc) : 'Así te quedaría. Lo puedes cambiar cuando quieras en el sastre.') + '</div>' +
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="background:#120c28;border:2px solid #4a3d99;border-radius:12px;padding:6px 14px;font-size:20px;font-weight:700;color:#ffd43b">' + it.precio + ' 🪙</span>' +
+        '<span style="font-size:14px;color:' + (falta > 0 ? '#ff8787' : '#b9b0e6') + '">' + (falta > 0 ? 'Te faltan <b>' + falta + ' 🪙</b>' : 'Te quedarán <b>' + (S.monedas - it.precio) + ' 🪙</b>') + '</span></div>';
+      var fila = el('div'); fila.style.cssText = 'display:flex;gap:10px;margin-top:16px';
+      var bn = boton('Ahora no', '', function () { Audio2.sfx('clic'); cerrar(); });
+      var bc = boton('Comprar', 'oro', function () {
         var S2 = inv(); if (S2.monedas < it.precio) { Audio2.sfx('mal'); return; }
         S2.monedas -= it.precio;
         if (it.tipo === 'inv') S2.inv[it.id]++; else S2.comprado[it.id] = 1;
         if (it.tipo === 'mascota' && !S2.mascota) S2.mascota = it.id.split(':')[1];
-        Estado.cuenta('compras'); Estado.revisarLogros(); Estado.guardar(); cfg.hud(); Audio2.sfx('compra'); pinta();
+        Estado.cuenta('compras'); Estado.revisarLogros(); Estado.guardar(); cfg.hud(); Audio2.sfx('compra'); cerrar(); pinta();
       });
-      if (falta > 0) { bc.disabled = true; bc.style.opacity = '.5'; }
-      est.pie.appendChild(bc);
+      bc.style.flex = '1'; bn.style.flex = '0 0 auto';
+      if (falta > 0) { bc.disabled = true; bc.style.opacity = '.45'; bc.style.cursor = 'not-allowed'; }
+      fila.appendChild(bn); fila.appendChild(bc); d.appendChild(fila); t.appendChild(d); vel.appendChild(t); document.body.appendChild(vel);
     }
     function pinta() {
       var S = inv(), est = P.estructura('🛒 Mercader Cobre', null);
@@ -151,6 +164,7 @@
       if (tab === 'comprar') TIENDA.filter(function (t) { return !t.ganado && (!t.nav || (window.Navidad && Navidad.activa())); }).forEach(function (it) {
         var ya = it.tipo !== 'inv' && S.comprado[it.id];
         var d = el('div', 'item' + (ya ? ' hecha' : ''), '<b>' + it.ico + ' ' + esc(it.nombre) + '</b><small>' + esc(it.desc) + '<br>' + (ya ? '✔ Comprado' : '<b>' + it.precio + ' 🪙</b>') + '</small>');
+        if (!ya && S.monedas < it.precio) d.style.opacity = '.6';
         if (!ya) d.onclick = function () { Audio2.sfx('clic'); confirmar(it); };
         g.appendChild(d);
       });
