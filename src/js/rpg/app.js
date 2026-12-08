@@ -594,20 +594,23 @@
   function pedirNombre(listo) {
     var S = Estado.get();
     if (S.nombre && S.nombre !== 'Aprendiz') { listo(); return; }
-    cerrarDialogo(); Retos.panel.abrir(); Motor.bloquear(true);
-    var est = Retos.panel.estructura('¿Cómo te llamas?', null);
-    est.cuerpo.appendChild(el('div', 'sub-q', 'Este nombre es el que verán los demás en el <b>ranking público</b>. Elige uno que te identifique: de 2 a 14 letras o números (no vale «Aprendiz»). Después lo puedes cambiar con el sastre.'));
-    var ni = el('input'); ni.type = 'text'; ni.maxLength = 14; ni.placeholder = 'Tu nombre'; ni.style.cssText = 'font:inherit;font-size:20px;background:#120c28;border:2px solid #4a3d99;color:#fff;border-radius:10px;padding:10px 14px;width:100%;max-width:360px;margin-top:10px;user-select:text';
-    var er = el('div', 'sub-q', ''); er.style.cssText = 'color:#ff8787;min-height:22px;margin-top:8px';
-    est.cuerpo.appendChild(ni); est.cuerpo.appendChild(er);
+    cerrarDialogo(); Motor.bloquear(true);
+    var vel = el('div'); vel.style.cssText = 'position:fixed;inset:0;z-index:900;background:#0c0818cc;display:flex;align-items:center;justify-content:center;padding:16px';
+    var tarj = el('div'); tarj.style.cssText = 'width:100%;max-width:400px;background:linear-gradient(180deg,#2a2152,#1c1540);border:3px solid #6a58c9;border-radius:20px;padding:22px 24px 20px;box-shadow:0 18px 50px #000a;text-align:center';
+    tarj.appendChild(el('div', '', '<b style="font-size:24px">¿Cómo te llamas?</b>'));
+    tarj.appendChild(el('div', '', 'Tu nombre aparece en el <b>ranking público</b>.<br>De 2 a 14 letras o números.')).style.cssText = 'margin:8px 0 14px;font-size:15px;color:#b9b0e6;line-height:1.4';
+    var ni = el('input'); ni.type = 'text'; ni.maxLength = 14; ni.placeholder = 'Tu nombre'; ni.style.cssText = 'font:inherit;font-size:20px;text-align:center;background:#120c28;border:2px solid #4a3d99;color:#fff;border-radius:12px;padding:10px 14px;width:100%;user-select:text;outline:none';
+    ni.onfocus = function () { ni.style.borderColor = '#ffd43b'; }; ni.onblur = function () { ni.style.borderColor = '#4a3d99'; };
+    var er = el('div', '', ''); er.style.cssText = 'color:#ff8787;min-height:20px;margin:8px 0 6px;font-size:14px';
     var ok = Retos.panel.boton('Empezar', 'oro', function () {
       var n = ni.value.replace(/\s+/g, ' ').trim();
       if (!nombreValido(n)) { er.textContent = n.toLowerCase() === 'aprendiz' ? 'Ese nombre no vale: elige uno tuyo.' : 'Usa de 2 a 14 letras o números.'; Audio2.sfx('mal'); return; }
-      S.nombre = n; Estado.guardar(); hud(); Retos.cerrar(); Motor.bloquear(false); Audio2.sfx('ok'); listo();
+      S.nombre = n; Estado.guardar(); hud(); vel.remove(); Motor.bloquear(false); Audio2.sfx('ok'); listo();
     });
+    ok.style.cssText += ';width:100%;padding:10px 0;font-size:18px';
     ni.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') ok.click(); });
     ni.addEventListener('keyup', function (e) { e.stopPropagation(); });
-    est.pie.appendChild(ok);
+    tarj.appendChild(ni); tarj.appendChild(er); tarj.appendChild(ok); vel.appendChild(tarj); document.body.appendChild(vel);
     setTimeout(function () { ni.focus(); }, 50);
   }
   function empezar(nueva) {
