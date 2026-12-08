@@ -162,6 +162,49 @@
     } });
   }
 
+
+  /* ---------- Reto de amigos: mismo código = mismas preguntas; se compara nota y tiempo ---------- */
+  function codigoNuevo(u) { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c = u; for (var i = 0; i < 4; i++) c += a[Math.floor(Math.random() * a.length)]; return c; }
+  function amigos() {
+    limpiar(); var est = estructura('⚔ Reto de amigos', null), S = Estado.get();
+    est.cuerpo.appendChild(el('div', 'sub-q', 'Todos los que usen el <b>mismo código</b> reciben las mismas 8 preguntas. Cuando acabes, copia tu resultado y pásaselo a tus amigos para ver quién acierta más (y quién es más rápido).'));
+    var caja = el('div', 'cl-caja'); caja.appendChild(el('div', 'sub-q', '<b>Crear un reto</b>: elige la unidad.'));
+    var g = el('div', 'rejilla');
+    for (var u = 1; u <= 8; u++) (function (u) {
+      var it = el('div', 'item practica', '<b>' + u + '. ' + esc(Mundos.REGIONES[u].nombre) + '</b><small>' + esc(Mundos.REGIONES[u].tema) + '</small>');
+      it.onclick = function () { Audio2.sfx('clic'); retoAmigos(codigoNuevo(u)); }; g.appendChild(it);
+    })(u);
+    caja.appendChild(g); est.cuerpo.appendChild(caja);
+    var caja2 = el('div', 'cl-caja'); caja2.appendChild(el('div', 'sub-q', '<b>Unirme a un reto</b>: escribe el código que te ha pasado tu amigo (5 caracteres, p. ej. <b>3KQZM</b>).'));
+    var inp = el('input'); inp.type = 'text'; inp.maxLength = 5; inp.placeholder = '3KQZM'; inp.style.cssText = 'width:100%;font-size:22px;letter-spacing:3px;text-transform:uppercase';
+    ['keydown', 'keyup'].forEach(function (ev) { inp.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+    var msg = el('div', 'cl-msg mal'); msg.style.display = 'none';
+    function unirme() { var c = inp.value.trim().toUpperCase(); if (!/^[1-8][A-Z0-9]{4}$/.test(c)) { msg.textContent = 'El código son 5 caracteres: un número del 1 al 8 y 4 letras o números.'; msg.style.display = ''; return; } retoAmigos(c); }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') unirme(); });
+    caja2.appendChild(inp); caja2.appendChild(msg); est.cuerpo.appendChild(caja2);
+    var rs = S.retosAmigos || {}, ks = Object.keys(rs);
+    if (ks.length) est.cuerpo.appendChild(el('div', 'sub-q', '<b>Tus retos:</b> ' + ks.slice(-6).reverse().map(function (k) { return k + ' → ' + rs[k].b + '/' + rs[k].t + ' en ' + tiempoTxt(rs[k].s); }).join(' · ')));
+    est.pie.appendChild(boton('Unirme', 'oro', unirme)); est.pie.appendChild(boton('Volver', '', hub));
+  }
+  function tiempoTxt(s) { return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function retoAmigos(cod) {
+    var u = +cod[0], r = Sprites.azar(Sprites.hash('amigos-' + cod)), niv = nivelesDe(u);
+    niv = niv.map(function (n) { return [r(), n]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (p) { return p[1]; });
+    var items = [];
+    for (var k = 0; k < niv.length && items.length < 8; k++) { var o = itemsDeNivel(niv[k]); if (o.length) items.push(o[Math.floor(r() * o.length)]); }
+    if (!items.length) return amigos();
+    var t0 = Date.now();
+    sesion({ titulo: '⚔ Reto ' + cod, items: items, unico: true, volver: amigos, fin: function (res) {
+      var S = Estado.get(), seg = Math.round((Date.now() - t0) / 1000), prim = !(S.retosAmigos && S.retosAmigos[cod]);
+      S.retosAmigos = S.retosAmigos || {}; var ant = S.retosAmigos[cod];
+      if (!ant || res.bien > ant.b || (res.bien === ant.b && seg < ant.s)) S.retosAmigos[cod] = { b: res.bien, t: res.total, s: seg };
+      var txt = '⚔ Reto ' + cod + ' de Reino del Código: ' + res.bien + '/' + res.total + ' en ' + tiempoTxt(seg) + ' — ' + S.nombre + '. ¿Me superas? Entrenamiento › Reto de amigos › código ' + cod;
+      var copiar = { txt: '📋 Copiar resultado', fn: function () { try { navigator.clipboard.writeText(txt); Audio2.sfx('ok'); } catch (e) {} } };
+      finPantalla('⚔ Reto ' + cod, res.bien + ' de ' + res.total + ' aciertos en ' + tiempoTxt(seg), prim ? res.bien * 4 : 0, prim ? res.bien : 0,
+        (prim ? 'Premio de la primera vez con este código.<br>' : 'Este código ya lo habías jugado: no da premio, pero cuenta tu mejor marca.<br>') + '<br><i style="opacity:.85">' + esc(txt) + '</i>', amigos, 'Más retos', copiar);
+    } });
+  }
+
   function repasarFallos(malos) {
     var items = malos.map(function (m) {
       if (m.tipo === 'logica') return m;
@@ -290,6 +333,7 @@
       ['📅 Misión diaria', (hecha ? '✓ Hecha hoy. ' : 'Un reto corto cada día. ') + '🔥 Racha: ' + rc + (rc === 1 ? ' día' : ' días'), diaria, !hecha],
       ['🔁 Repaso', pend ? 'Hoy te tocan ' + pend + ' temas (fallos y repasos vencidos)' : 'Nada pendiente: mezcla de temas ya vistos', repaso, pend > 0],
       ['📝 Modo examen', '10 preguntas, 15 minutos, nota sobre 10', examenElegir],
+      ['⚔ Reto de amigos', 'Mismo código, mismas preguntas: compara nota y tiempo', amigos],
       ['🧩 Lógica sin código', 'Sigue el programa a mano: bucles, condiciones, operadores', logica],
       ['🐞 Depurador', 'Ejecuta paso a paso y mira cambiar las variables', function () { depurador(null, '', unidadMax()); }],
       ['📊 Mi progreso', 'Aciertos por unidad, puntos flojos y qué repasar', progreso]

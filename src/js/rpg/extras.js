@@ -13,7 +13,10 @@
       'Al empezar eliges tu nombre (sin palabras feas) y en el ranking cada nombre es único.',
       'Primeros pasos guiados: una lista corta en la barra superior con premio al completarla.',
       'Nuevo ranking «Esta semana»: cuenta la XP ganada y se reinicia cada lunes.',
-      '6 logros nuevos y 3 títulos nuevos (Cerebrito, Imparable y Maestro del reino).'
+      '6 logros nuevos y 3 títulos nuevos (Cerebrito, Imparable y Maestro del reino).',
+      'Mi perfil: guarda o copia una imagen con tu personaje y tus estadísticas para enseñarla en Discord, y comparte tu perfil público con un enlace.',
+      'Reto de amigos (Entrenamiento): con el mismo código todos reciben las mismas 8 preguntas; compara nota y tiempo.',
+      'Eventos de temporada: cosméticos de Halloween (15 oct - 2 nov) y de verano (21 jun - 15 sep), además de los de Navidad.'
     ] },
     { v: '11', titulo: 'Navidad en Villa Main', items: [
       'Villa Main se llena de nieve: suelo nevado, estanque helado, copos que caen y árboles con nieve encima (hasta el 7 de enero).',
@@ -93,6 +96,20 @@
     { id: 'mascota:pinguino', ico: '🐧', nombre: 'Mascota: pingüino', desc: 'Navidad · con bufanda.', precio: 100, tipo: 'mascota', nav: true },
     { id: 'color:#ff4d4d', ico: '🎁', nombre: 'Nombre rojo navideño', desc: 'Navidad · tu nombre en rojo.', precio: 30, tipo: 'color', nav: true },
     { id: 'color:#d8f0ff', ico: '❄️', nombre: 'Nombre nevado', desc: 'Navidad · tu nombre en blanco hielo.', precio: 30, tipo: 'color', nav: true },
+    /* Halloween (15 oct - 2 nov) */
+    { id: 'sombrero:bruja', ico: '🧙‍♀️', nombre: 'Sombrero: bruja', desc: 'Halloween · para el sastre.', precio: 45, tipo: 'sombrero', temp: 'halloween' },
+    { id: 'sombrero:calabaza', ico: '🎃', nombre: 'Sombrero: calabaza', desc: 'Halloween · para el sastre.', precio: 45, tipo: 'sombrero', temp: 'halloween' },
+    { id: 'capa:#5f3dc4', ico: '🦇', nombre: 'Capa de murciélago', desc: 'Halloween · para el sastre.', precio: 60, tipo: 'capa', temp: 'halloween' },
+    { id: 'mascota:murcielago', ico: '🦇', nombre: 'Mascota: murciélago', desc: 'Halloween · vuela contigo.', precio: 100, tipo: 'mascota', temp: 'halloween' },
+    { id: 'mascota:fantasma', ico: '👻', nombre: 'Mascota: fantasma', desc: 'Halloween · muy amistoso.', precio: 110, tipo: 'mascota', temp: 'halloween' },
+    { id: 'color:#ff922b', ico: '🎃', nombre: 'Nombre calabaza', desc: 'Halloween · tu nombre en naranja.', precio: 30, tipo: 'color', temp: 'halloween' },
+    /* Verano (21 jun - 15 sep) */
+    { id: 'sombrero:sol', ico: '😎', nombre: 'Sombrero: gafas de sol', desc: 'Verano · para el sastre.', precio: 40, tipo: 'sombrero', temp: 'verano' },
+    { id: 'sombrero:flores', ico: '🌺', nombre: 'Sombrero: corona de flores', desc: 'Verano · para el sastre.', precio: 45, tipo: 'sombrero', temp: 'verano' },
+    { id: 'capa:#fab005', ico: '🏖', nombre: 'Capa de playa', desc: 'Verano · para el sastre.', precio: 55, tipo: 'capa', temp: 'verano' },
+    { id: 'mascota:cangrejo', ico: '🦀', nombre: 'Mascota: cangrejo', desc: 'Verano · camina de lado.', precio: 90, tipo: 'mascota', temp: 'verano' },
+    { id: 'mascota:helado', ico: '🍦', nombre: 'Mascota: helado', desc: 'Verano · no se derrite (casi).', precio: 90, tipo: 'mascota', temp: 'verano' },
+    { id: 'color:#22b8cf', ico: '🌊', nombre: 'Nombre mar', desc: 'Verano · tu nombre en turquesa.', precio: 30, tipo: 'color', temp: 'verano' },
     /* se ganan jugando (Portal de minijuegos → Colección): no salen a la venta */
     { id: 'capa:#1a1b41', ico: '🌌', nombre: 'Capa de la noche', precio: 0, tipo: 'capa', ganado: true },
     { id: 'capa:#e8590c', ico: '🔥', nombre: 'Capa de brasas', precio: 0, tipo: 'capa', ganado: true },
@@ -167,7 +184,7 @@
       });
       est.cuerpo.appendChild(pes);
       var g = el('div', 'rejilla');
-      if (tab === 'comprar') TIENDA.filter(function (t) { return !t.ganado && (!t.nav || (window.Navidad && Navidad.activa())); }).forEach(function (it) {
+      if (tab === 'comprar') TIENDA.filter(function (t) { return !t.ganado && (!window.Navidad || Navidad.disponible(t)); }).forEach(function (it) {
         var ya = it.tipo !== 'inv' && S.comprado[it.id];
         var d = el('div', 'item' + (ya ? ' hecha' : ''), '<b>' + it.ico + ' ' + esc(it.nombre) + '</b><small>' + esc(it.desc) + '<br>' + (ya ? '✔ Comprado' : '<b>' + it.precio + ' 🪙</b>') + '</small>');
         if (!ya && S.monedas < it.precio) d.style.opacity = '.6';
@@ -295,6 +312,7 @@
         if (!datos.top.length) tab.appendChild(el('div', 'sub-q', 'Aún no hay nadie. ¡Sé el primero!'));
         est.cuerpo.appendChild(tab);
       }
+      est.pie.appendChild(boton('👤 Mi perfil', '', function () { perfil(); }));
       est.pie.appendChild(boton('🔄 Actualizar', '', ver));
       var pub = boton('📤 Publicar mi puntuación', 'oro', publicar); if (!Estado.integra()) pub.disabled = true; est.pie.appendChild(pub);
       est.pie.appendChild(boton('Cerrar', '', function () { Retos.cerrar(); Motor.bloquear(false); }));
@@ -312,6 +330,50 @@
         .catch(function () { pinta('Sin conexión con el ranking.', false); });
     }
     pinta('Cargando…', true); ver();
+  }
+
+
+  /* ---------- Mi perfil: tarjeta compartible como imagen + enlace público ---------- */
+  var PERFIL_URL = 'https://reinodelcodigo.vercel.app/perfil?n=';
+  function dibujaTarjeta() {
+    var S = Estado.get(), n = Estado.nivelXP(S.xp), cv = document.createElement('canvas'); cv.width = 900; cv.height = 480;
+    var c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 900, 480); g.addColorStop(0, '#2c2470'); g.addColorStop(1, '#0f1033');
+    c.fillStyle = g; c.fillRect(0, 0, 900, 480);
+    c.fillStyle = 'rgba(255,255,255,.05)'; for (var i = 0; i < 40; i++) { c.beginPath(); c.arc((i * 193) % 900, (i * 89) % 480, 2 + i % 3, 0, 7); c.fill(); }
+    c.strokeStyle = '#6a58c9'; c.lineWidth = 6; c.strokeRect(10, 10, 880, 460);
+    /* personaje */
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(200, 415, 90, 14, 0, 0, 7); c.fill();
+    c.imageSmoothingEnabled = false;
+    try { var a = Object.assign({}, S.aspecto); c.drawImage(Sprites.personaje(a), 0, 4, 16, 24, 100, 120, 200, 300); if (S.mascota) c.drawImage(Sprites.mascota(S.mascota), 0, 0, 16, 16, 280, 320, 100, 100); } catch (e) {}
+    c.imageSmoothingEnabled = true;
+    var tit = ''; try { tit = Portal.tituloActual() || ''; } catch (e) {}
+    c.textBaseline = 'alphabetic'; c.fillStyle = S.colorNombre || '#ffffff'; c.font = '700 54px system-ui, sans-serif'; c.fillText(limpiaNombre(S.nombre), 430, 120);
+    if (tit) { c.fillStyle = '#ffd43b'; c.font = '600 26px system-ui, sans-serif'; c.fillText('« ' + tit + ' »', 430, 160); }
+    c.fillStyle = '#b8b0ff'; c.font = '600 28px system-ui, sans-serif'; c.fillText('Nivel ' + n.nivel, 430, 215);
+    var pct = n.siguiente ? Math.min(1, n.actual / n.siguiente) : 1;
+    c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(430, 232, 400, 18); c.fillStyle = '#ffd43b'; c.fillRect(430, 232, 400 * pct, 18);
+    var st = [['📘', Estado.contarHechos() + '/63', 'misiones'], ['👾', Estado.contarJefes() + '/8', 'jefes'], ['🔥', Estado.racha(), 'racha'], ['🏆', Object.keys(S.logros || {}).length, 'logros']];
+    st.forEach(function (x, k) { var X = 430 + (k % 2) * 210, Y = 305 + Math.floor(k / 2) * 80; c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(X, Y - 36, 190, 66); c.fillStyle = '#fff'; c.font = '700 30px system-ui, sans-serif'; c.fillText(x[0] + ' ' + x[1], X + 10, Y); c.fillStyle = '#b8b0ff'; c.font = '16px system-ui, sans-serif'; c.fillText(x[2], X + 12, Y + 22); });
+    c.fillStyle = '#ffd43b'; c.font = '700 26px system-ui, sans-serif'; c.fillText('REINO DEL CÓDIGO', 40, 60);
+    c.fillStyle = '#b8b0ff'; c.font = '16px system-ui, sans-serif'; c.fillText('Aprende Java jugando · reinodelcodigo.vercel.app', 40, 462);
+    return cv;
+  }
+  function perfil() {
+    P.abrir(); Motor.bloquear(true);
+    var S = Estado.get(), est = P.estructura('👤 Mi perfil', null), cv = dibujaTarjeta();
+    cv.style.cssText = 'width:100%;max-width:640px;border-radius:14px;display:block;margin:0 auto';
+    est.cuerpo.appendChild(cv);
+    var msg = el('div', 'cl-msg bien'); msg.style.display = 'none'; est.cuerpo.appendChild(msg);
+    function di(t, ok) { msg.className = 'cl-msg ' + (ok ? 'bien' : 'mal'); msg.textContent = t; msg.style.display = ''; }
+    est.cuerpo.appendChild(el('div', 'sub-q', 'Tu perfil público (si has publicado tu puntuación en el ranking): <b>' + esc(PERFIL_URL + encodeURIComponent(limpiaNombre(S.nombre))) + '</b>'));
+    est.pie.appendChild(boton('⬇ Guardar imagen', 'oro', function () {
+      cv.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'mi-perfil-reino-del-codigo.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); di('✔ Imagen guardada: súbela a Discord.', true); });
+    }));
+    est.pie.appendChild(boton('📋 Copiar imagen', '', function () {
+      try { cv.toBlob(function (b) { navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).then(function () { di('✔ Imagen copiada: pégala en Discord con Ctrl+V.', true); }, function () { di('Tu navegador no deja copiar imágenes: usa «Guardar imagen».', false); }); }); } catch (e) { di('Tu navegador no deja copiar imágenes: usa «Guardar imagen».', false); }
+    }));
+    est.pie.appendChild(boton('🔗 Copiar enlace', '', function () { try { navigator.clipboard.writeText(PERFIL_URL + encodeURIComponent(limpiaNombre(S.nombre))); di('✔ Enlace copiado. Funciona cuando has publicado en el ranking.', true); } catch (e) { di('No se pudo copiar.', false); } }));
+    est.pie.appendChild(boton('Cerrar', '', function () { Retos.cerrar(); Motor.bloquear(false); }));
   }
 
   /* ---------- guardado en la nube con código ---------- */
@@ -471,5 +533,5 @@
   if (window.actualizador) window.actualizador.alRecibir(avisoActualizacion);
 
   function version() { try { return window.actualizador ? window.actualizador.version() : 'versión de pruebas'; } catch (e) { return '?'; } }
-  root.Extras = { version: version, probarAviso: avisoActualizacion, init: function (c) { cfg = c; }, tienda: tienda, clasificacion: clasificacion, exportar: exportar, importar: importar, novedades: novedades, uid: uid, nube: nube, reportar: reportar, compartir: compartir, tengoSombrero: tengoSombrero, TIENDA: TIENDA, miTarjeta: miTarjeta };
+  root.Extras = { perfil: perfil, version: version, probarAviso: avisoActualizacion, init: function (c) { cfg = c; }, tienda: tienda, clasificacion: clasificacion, exportar: exportar, importar: importar, novedades: novedades, uid: uid, nube: nube, reportar: reportar, compartir: compartir, tengoSombrero: tengoSombrero, TIENDA: TIENDA, miTarjeta: miTarjeta };
 })(window);

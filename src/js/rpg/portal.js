@@ -99,7 +99,7 @@
 
   function coleccion() {
     revisarColeccion();
-    var est = estructura('🎒 Colección', null), s = S(), tienda = Extras.TIENDA.filter(function (t) { return t.tipo !== 'inv' && !t.ganado && (!t.nav || Navidad.activa() || S().comprado[t.id]); });
+    var est = estructura('🎒 Colección', null), s = S(), tienda = Extras.TIENDA.filter(function (t) { return t.tipo !== 'inv' && !t.ganado && (Navidad.disponible(t) || S().comprado[t.id]); });
     var tot = COSM.length + tienda.length, tengo = COSM.filter(function (c) { return s.cosm[c.id]; }).length + tienda.filter(function (t) { return s.comprado[t.id]; }).length;
     est.cuerpo.appendChild(el('div', 'sub-q', 'Tienes <b>' + tengo + ' de ' + tot + '</b>. Los cosméticos se ponen con el <b>sastre Rizos</b>; los <b>títulos</b> se eligen aquí y aparecen bajo tu nombre en el menú.'));
     var bar = el('div', 'pp-barra'); bar.innerHTML = '<i style="width:' + Math.round(tengo / tot * 100) + '%"></i>'; bar.style.margin = '6px 0 12px'; est.cuerpo.appendChild(bar);

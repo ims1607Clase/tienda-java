@@ -410,7 +410,7 @@
   var ROPAS = ['#4263eb', '#e8590c', '#2b8a3e', '#c2255c', '#7048e8', '#0c8599', '#f08c00', '#343a40'];
   var PIELES = ['#ffd7ad', '#f1c27d', '#d9a066', '#c68642', '#8d5524', '#ffe0bd'];
   var PELOS = ['#4a3320', '#1e1e1e', '#b5651d', '#e0b04a', '#c0392b', '#aaaaaa', '#2b6cb0'];
-  var SOMBREROS = [['mago', 'Mago'], ['gorra', 'Gorra'], ['casco', 'Casco'], ['corona', 'Corona'], ['paja', 'Paja'], ['capucha', 'Capucha'], ['cocinero', 'Cocinero'], ['fiesta', 'Fiesta'], ['gorro', 'Papá Noel'], ['reno', 'Reno'], ['elfo', 'Elfo'], ['acebo', 'Acebo'], ['ninguno', 'Sin sombrero']];
+  var SOMBREROS = [['mago', 'Mago'], ['gorra', 'Gorra'], ['casco', 'Casco'], ['corona', 'Corona'], ['paja', 'Paja'], ['capucha', 'Capucha'], ['cocinero', 'Cocinero'], ['fiesta', 'Fiesta'], ['gorro', 'Papá Noel'], ['reno', 'Reno'], ['elfo', 'Elfo'], ['acebo', 'Acebo'], ['bruja', 'Bruja'], ['calabaza', 'Calabaza'], ['sol', 'Gafas de sol'], ['flores', 'Flores'], ['ninguno', 'Sin sombrero']];
   var PEINADOS = [['corto', 'Corto'], ['largo', 'Largo'], ['melena', 'Melena'], ['calvo', 'Calvo']];
   function abrirSastre() {
     cerrarDialogo(); Retos.panel.abrir();

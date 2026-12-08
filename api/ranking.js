@@ -41,6 +41,16 @@ module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (!URL_ || !TOKEN) return res.status(503).json({ error: 'El ranking online aún no está configurado.' });
   try {
+    if (req.method === 'GET' && req.query && req.query.perfil) {
+      const nombre = String(req.query.perfil).slice(0, 20);
+      if (!Nombres.forma(nombre)) return res.status(404).json({ error: 'Jugador no encontrado.' });
+      const [dueno] = await redis([['GET', 'rk:nom:' + Nombres.clave(nombre)]]);
+      if (!dueno) return res.status(404).json({ error: 'Ese jugador aún no ha publicado su puntuación.' });
+      const [h, pos, total] = await redis([['HGETALL', 'rk:' + dueno], ['ZREVRANK', CATS.xp[0], dueno], ['ZCARD', CATS.xp[0]]]);
+      const o = {}; for (let i = 0; i < (h || []).length; i += 2) o[h[i]] = h[i + 1];
+      if (!o.n) return res.status(404).json({ error: 'Jugador no encontrado.' });
+      return res.status(200).json({ n: o.n, nv: +o.nv, xp: +o.xp, m: +o.m, j: +o.j, r: +o.r, c: +o.c || 0, l: +o.l || 0, pos: pos === null || pos === undefined ? null : pos + 1, total: total || 0 });
+    }
     if (req.method === 'GET') {
       const q = (req.query && req.query.cat) || 'xp', semanal = q === 'w';
       const cat = semanal ? 'w' : (CATS[q] ? q : 'xp'), clave = semanal ? 'rk:w:' + semana() : CATS[cat][0];

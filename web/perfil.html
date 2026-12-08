@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfil · Reino del Código</title>
+<meta property="og:title" content="Perfil de jugador · Reino del Código">
+<meta property="og:image" content="img/titulo.png">
+<link rel="icon" href="img/icono.png">
+<style>
+@font-face{font-family:Fredoka;font-weight:600;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Fredoka;font-weight:700;src:url(fonts/fredoka-latin-700-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Fredoka,system-ui,sans-serif;font-weight:600;color:#fff;background:linear-gradient(rgba(15,10,36,.7),#0f0a24),url(img/valle.png) center/cover;padding:20px}
+.tarj{width:100%;max-width:560px;background:#1a1338;border:3px solid #5a4bc0;border-radius:22px;padding:28px;box-shadow:0 14px 50px #000a;text-align:center}
+.logo{color:#ffd43b;letter-spacing:.14em;font-size:13px;font-weight:700;text-transform:uppercase}
+h1{margin:10px 0 2px;font-size:40px;word-break:break-word}
+.nv{color:#b9b0ef;font-size:20px}
+.barra{height:12px;background:#ffffff1f;border-radius:99px;margin:14px auto 22px;overflow:hidden;max-width:360px}
+.barra i{display:block;height:100%;background:#ffd43b}
+.rej{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rej div{background:#ffffff14;border-radius:14px;padding:12px;font-size:26px}
+.rej small{display:block;color:#b9b0ef;font-size:14px}
+.pos{margin:18px 0 0;color:#ffd43b;font-size:18px}
+a.btn{display:inline-block;margin-top:22px;background:#ffd43b;color:#2a1d00;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:14px}
+.err{color:#ffb4b4}
+</style>
+</head>
+<body>
+<div class="tarj" id="t"><div class="logo">Reino del Código</div><p>Cargando…</p></div>
+<script>
+(function () {
+  var t = document.getElementById('t'), n = new URLSearchParams(location.search).get('n') || '';
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function falta(m) { t.innerHTML = '<div class="logo">Reino del Código</div><h1>🤔</h1><p class="err">' + esc(m) + '</p><a class="btn" href="/jugar/">¡Jugar ahora!</a>'; }
+  if (!n) return falta('Falta el nombre del jugador.');
+  document.title = n + ' · Reino del Código';
+  fetch('/api/ranking?perfil=' + encodeURIComponent(n)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (x) {
+    if (!x.ok) return falta(x.j.error || 'No se pudo cargar.');
+    var j = x.j, req = 60, xp = j.xp, k = 1; while (xp >= req) { xp -= req; k++; req = Math.round(req * 1.35); }
+    t.innerHTML = '<div class="logo">Reino del Código</div><h1>' + esc(j.n) + '</h1><div class="nv">Nivel ' + j.nv + ' · ' + j.xp + ' XP</div>' +
+      '<div class="barra"><i style="width:' + Math.round(xp / req * 100) + '%"></i></div>' +
+      '<div class="rej"><div>📘 ' + j.m + '/63<small>misiones</small></div><div>👾 ' + j.j + '/8<small>jefes</small></div><div>🔥 ' + j.r + '<small>racha</small></div><div>🏆 ' + j.l + '<small>logros</small></div></div>' +
+      (j.pos ? '<p class="pos">📍 Nº ' + j.pos + ' de ' + j.total + ' jugadores</p>' : '') + '<a class="btn" href="/jugar/">¡Juega y supérale!</a>';
+  }).catch(function () { falta('Sin conexión.'); });
+})();
+</script>
+</body>
+</html>
