@@ -589,6 +589,27 @@
     }
     ping(); setInterval(ping, 60000);
   }
+  /* El nombre sale en el ranking público: nadie puede quedarse con «Aprendiz». Se pide al empezar (y a quien aún lo tenga así). */
+  function nombreValido(n) { return /^[\p{L}\p{N}][\p{L}\p{N} ._-]{1,13}$/u.test(n) && n.toLowerCase() !== 'aprendiz'; }
+  function pedirNombre(listo) {
+    var S = Estado.get();
+    if (S.nombre && S.nombre !== 'Aprendiz') { listo(); return; }
+    cerrarDialogo(); Retos.panel.abrir(); Motor.bloquear(true);
+    var est = Retos.panel.estructura('¿Cómo te llamas?', null);
+    est.cuerpo.appendChild(el('div', 'sub-q', 'Este nombre es el que verán los demás en el <b>ranking público</b>. Elige uno que te identifique: de 2 a 14 letras o números (no vale «Aprendiz»). Después lo puedes cambiar con el sastre.'));
+    var ni = el('input'); ni.type = 'text'; ni.maxLength = 14; ni.placeholder = 'Tu nombre'; ni.style.cssText = 'font:inherit;font-size:20px;background:#120c28;border:2px solid #4a3d99;color:#fff;border-radius:10px;padding:10px 14px;width:100%;max-width:360px;margin-top:10px;user-select:text';
+    var er = el('div', 'sub-q', ''); er.style.cssText = 'color:#ff8787;min-height:22px;margin-top:8px';
+    est.cuerpo.appendChild(ni); est.cuerpo.appendChild(er);
+    var ok = Retos.panel.boton('Empezar', 'oro', function () {
+      var n = ni.value.replace(/\s+/g, ' ').trim();
+      if (!nombreValido(n)) { er.textContent = n.toLowerCase() === 'aprendiz' ? 'Ese nombre no vale: elige uno tuyo.' : 'Usa de 2 a 14 letras o números.'; Audio2.sfx('mal'); return; }
+      S.nombre = n; Estado.guardar(); hud(); Retos.cerrar(); Motor.bloquear(false); Audio2.sfx('ok'); listo();
+    });
+    ni.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') ok.click(); });
+    ni.addEventListener('keyup', function (e) { e.stopPropagation(); });
+    est.pie.appendChild(ok);
+    setTimeout(function () { ni.focus(); }, 50);
+  }
   function empezar(nueva) {
     Audio2.init();
     if (nueva) { Estado.reiniciar(); mapas = {}; }
@@ -597,8 +618,10 @@
     $('#titulo').classList.add('oculto'); $('#hud').classList.remove('oculto');
     enJuego = true; hud(); latido();
     irA(0, null, true);
-    if (nueva) setTimeout(function () { var g = mapa(0).npcs.filter(function (q) { return q.tipo === 'guia'; })[0]; hablarGuia(g); }, 700);
-    else setTimeout(function () { Extras.novedades(); }, 900);
+    pedirNombre(function () {
+      if (nueva) setTimeout(function () { var g = mapa(0).npcs.filter(function (q) { return q.tipo === 'guia'; })[0]; hablarGuia(g); }, 300);
+      else setTimeout(function () { Extras.novedades(); }, 400);
+    });
     if (window.Navidad && Navidad.activa() && S.navVisto !== Navidad.anio()) { S.navVisto = Navidad.anio(); Estado.guardar(); setTimeout(function () { toast('¡Feliz Navidad!', 'Villa Main se ha llenado de nieve. Papá Noel te espera en la plaza con regalos.'); }, 4200); }
   }
   $('#t-nueva').onclick = function () {
