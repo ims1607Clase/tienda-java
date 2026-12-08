@@ -117,7 +117,7 @@ body.navidad .nav-badge{display:flex}
   <div class="mini">Gratis · Sin registro · Se actualiza solo</div>
   
   <div class="movil-nota" id="movil-nota" hidden>📱 <b>Estás en el móvil:</b> pulsa «Jugar» y, para tenerlo como app, abre el menú del navegador y elige <b>«Añadir a pantalla de inicio»</b>. El instalador de Windows es solo para ordenador.</div>
-  <div class="stats" id="stats" hidden><span>⬇ <b id="n-desc">0</b> descargas</span><span>🏷 versión <b id="n-ver">-</b></span><span id="en-linea" hidden>🟢 <b id="n-on">0</b> jugando ahora</span></div>
+  <div class="stats" id="stats" hidden><span>⬇ <b id="n-desc">0</b> descargas</span><span>🏷 versión <b id="n-ver">-</b></span></div>
 </header>
 
 <section class="nav-sec solo-nav" id="navidad">
@@ -187,19 +187,6 @@ body.navidad .nav-badge{display:flex}
 </section>
 
 <footer><span class="solo-nav">Felices fiestas · </span>Reino del Código · hecho para practicar Programación de 1º DAM · <a href="https://github.com/ims1607Clase/tienda-java">código en GitHub</a></footer>
-<script>
-(function () {
-  function on() {
-    fetch('/api/online').then(function (r) { return r.json(); }).then(function (d) {
-      if (d.web === undefined) return;
-      document.getElementById('stats').hidden = false;
-      document.getElementById('en-linea').hidden = false;
-      document.getElementById('n-on').textContent = (d.web + d.app) + ' (' + d.web + ' web · ' + d.app + ' app)';
-    }).catch(function () {});
-  }
-  on(); setInterval(on, 30000);
-})();
-</script>
 <script>
 if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { document.body.classList.add('movil'); document.getElementById('movil-nota').hidden = false; }
 (function () {
